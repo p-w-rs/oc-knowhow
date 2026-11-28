@@ -206,6 +206,31 @@ test("a source tree keeps only the listed paths and indexes code and READMEs", a
   assert.equal((await lib.stored())[0]!.meta.edition, "dev-2026-11")
 })
 
+test("after the 1.7.8 upgrade only Jai source trees are read again (their splitting was fixed)", async () => {
+  const root = await scratch()
+  await writeFile(join(root, "module.jai"), "report :: () {\n    log_error(#string END\ntext\nEND, 1);\n}\nlater :: 2;\n")
+  await writeFile(join(root, "a.odin"), "package a\n\nPool :: struct { x: int }\n")
+  const data = await scratch()
+  const sources = [
+    { id: "jai-tree", title: "Jai tree", kind: "source-tree", path: root, version: "abc", paths: ["module.jai"], extensions: [".jai"] },
+    { id: "odin-tree", title: "Odin tree", kind: "source-tree", path: root, version: "abc", paths: ["a.odin"], extensions: [".odin"] },
+  ] as const
+  const library = new Library(data, async () => undefined)
+  assert.equal((await library.sync([{ id: "references", name: "Free", sources }])).added, 2)
+  // What 1.7.7 stored: the same fingerprints with the old tree token.
+  const { readFile: read, writeFile: write } = await import("node:fs/promises")
+  for (const id of ["jai-tree", "odin-tree"]) {
+    const file = join(data, "library", "sources", `references--${id}.jsonl`)
+    const [first, ...rest] = (await read(file, "utf8")).split("\n")
+    const item = JSON.parse(first!) as { fingerprint: string }
+    item.fingerprint = item.fingerprint.replace(/:v4$/, ":v3")
+    await write(file, [JSON.stringify(item), ...rest].join("\n"))
+    await rm(join(data, "library", "info", `references--${id}.json`), { force: true })
+  }
+  const report = await new Library(data, async () => undefined).sync([{ id: "references", name: "Free", sources }])
+  assert.deepEqual({ updated: report.updated, unchanged: report.unchanged }, { updated: 1, unchanged: 1 })
+})
+
 test("source trees skip unit tests unless the reference keeps a test folder on purpose", async () => {
   const root = await scratch()
   await mkdir(join(root, "pkg", "tests"), { recursive: true })
@@ -272,6 +297,27 @@ private_helper :: () {}
   assert.equal(jaiDeclarationName("#run main();"), "#run main")
   // The generic splitter is used for .jai through codeUnits too.
   assert.ok(codeUnits("x.jai", "foo :: () {}\nbar :: 3;\n").some(u => /foo/.test(u.heading[1]!)))
+  // Code after a here-string's terminator on the same line still counts: here it closes the call. 1.7.7 skipped the
+  // whole line, so every later declaration of the file became part of `report` (seen in forbear.jai).
+  const after = jaiUnits("after.jai", `report :: (n: int) {
+    log_error(#string END
+Too many (%), keep it under %.
+END, n, LIMIT);
+}
+
+LIMIT :: 8;
+
+next_proc :: () {
+    print(#string X
+one
+    X);
+}
+
+last :: 3;
+`, 120)
+  // Small neighbours share a section ("report, LIMIT (line 1)"): every declaration must be named in some heading.
+  const names = after.flatMap(u => u.heading[1]!.replace(/\s*\(line \d+\).*$/, "").split(/,\s*/))
+  assert.deepEqual(names, ["report", "LIMIT", "next_proc", "last"])
 })
 
 test("a changelog becomes one section per version", () => {
@@ -343,6 +389,40 @@ test("copies of this module side by side (OpenCode loads one per project locatio
   assert.equal(Library.shared(data, runtime), first, "still shared while one copy uses it")
   first.release()
   assert.notEqual(Library.shared(data, runtime), first, "let go after the last release")
+})
+
+test("updates run one at a time; a waiting update reads its libraries when it starts, and later requests join it", async () => {
+  // 1.7.7: a request queued behind a running update kept the libraries from when it was made, so an older request
+  // could run last and drop what a newer one added (until the next hourly check).
+  const folder = await libraryFolder()
+  const sources = await folderSources(folder)
+  let engineReady = () => {}
+  const engine = new Promise<undefined>(resolve => { engineReady = () => resolve(undefined) })
+  const library = new Library(await scratch(), () => engine)
+  const first = library.sync([{ id: "mine", name: "Mine", sources: sources.slice(1) }])
+  for (let i = 0; i < 400 && library.progress?.step !== "Building the index"; i++) await new Promise(r => setTimeout(r, 25))
+  assert.equal(library.progress?.step, "Building the index", "the first update waits for the search engine")
+  const reads: string[] = []
+  const older = library.reconcile(async () => { reads.push("older"); return [{ id: "mine", name: "Mine", sources: sources.slice(1) }] })
+  const newer = library.reconcile(async () => { reads.push("newer"); return [{ id: "mine", name: "Mine", sources }] })
+  assert.equal(newer, older, "a request made while another waits joins it")
+  await new Promise(r => setTimeout(r, 50))
+  assert.deepEqual(reads, [], "a waiting update has not read its libraries yet")
+  assert.ok(library.updating)
+  engineReady()
+  assert.equal((await first).added, 2)
+  const result = await newer
+  assert.deepEqual(reads, ["newer"], "only the latest request's libraries are read, when the update starts")
+  assert.equal(result.libraries[0]!.sources.length, 3, "the libraries it synced")
+  assert.equal(result.report.added, 1)
+  assert.equal((await library.stored()).length, 3)
+  assert.equal((await library.search("bootstrap resample", { mode: "keyword" })).hits[0]?.source, "notes")
+  assert.ok(!library.updating)
+  assert.equal(library.progress, undefined)
+  // Asked again while an update with the same libraries runs: the waiting request reuses its result.
+  const again = library.reconcile([{ id: "mine", name: "Mine", sources }])
+  const same = library.reconcile(async () => [{ id: "mine", name: "Mine", sources }])
+  assert.equal(await same, await again, "same libraries as the update before it: its result")
 })
 
 test("search spreads results over sources, but goes deep when sources are named", async () => {

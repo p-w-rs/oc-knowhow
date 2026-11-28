@@ -275,13 +275,17 @@ Check :: #import "Check";
   the compiler's `modules/`. The first match wins for every importer, so a local `modules/Hash.jai` also replaces the
   bundled Hash inside the bundled Hash_Table. In a build.jai, put your own folders at the front of
   `options.import_path` (relative entries resolve against build.jai's folder).
-- Plugins (40): `jai main.jai +Name opts… +Autorun`, with plugins last. `-plug` fails with "Unknown argument '-plug'."
+- Plugins (40): `jai main.jai +Name opts… +Autorun`, with plugins last: options after `+Name` belong to that plugin
+  ("Plugin 'forbear' takes no options, but these options were given: ["-quiet"]", then "A plugin init() failed.
+  Exiting."). `-plug` fails with "Unknown argument '-plug'."
   (43; changed in 0.2.012). A plugin module defines `get_plugin() -> *Metaprogram_Plugin` with `init(p, options) ->
   bool`, `before_intercept`, `add_source`, `message`, `finish`, `shutdown`, `log_help`. Plugins load in the
   **metaprogram's** workspace, which `-import_dir` does not reach: put them in `modules/` next to the first file, or
   pass the compiler developer option `--- import_dir DIR` (searched before that `modules/`). If init
   fails, the compiler prints "A plugin init() failed. Exiting." and **exits 0**. Bundled plugins: Check (on unless
-  `-no_check`), Autorun, Program_Print, Codex, Iprof, Rewrite (+Rewrite migrates `<<`; needs `-no_dce`).
+  `-no_check`), Autorun, Program_Print, Codex, Iprof, Rewrite (+Rewrite migrates `<<`; needs `-no_dce`). A large
+  third-party one: forbear's `+forbear` (`forbear-source`, `get_plugin` in forbear.jai) rewrites every call of a
+  procedure noted `@component` (or `@hook`, `@scope`) into a scope around the call, so state and hooks work per call.
 - Command-line plugins attach to the workspace Default_Metaprogram created. With `jai build.jai +Autorun` that is
   build.jai's own NO_OUTPUT workspace, so the plugin never sees yours ("[Autorun] Not running anything, because the
   Build_Options.output_type of Workspace 2 is NO_OUTPUT."). To support plugins in a build.jai, call

@@ -46,9 +46,10 @@ Everything stays on your computer; nothing is included in the plugin, its releas
   unpacked at `~/jai/current` (or a folder set in Settings → Know-how → Jai, or `$OC_KNOWHOW_JAI`), its `how_to`
   lessons, module source, examples and CHANGELOG are indexed on this computer as `jai-how-to`, `jai-modules-src`,
   `jai-examples-src` and `jai-changelog`, labelled with the installed version. The Jai skills say which version they
-  were validated with and tell agents to check the changelog when yours is newer. Openly licensed community
-  projects (The Way to Jai, Jails, rluba's modules, Smári McCarthy's modules, Focus, …) are free references like
-  the others.
+  were validated with and tell agents to check the changelog when yours is newer. Agents may copy and adapt bundle
+  code freely in your private work, but never into anything public. Community projects whose source is published
+  (The Way to Jai, Jails, rluba's modules, Smári McCarthy's modules, Focus, forbear, …) are free references like the
+  others; forbear is source-available (free to use, with a royalty above USD 100k revenue a year; see its LICENSE).
 - OpenCode's read permissions apply to your folders and to the Jai folder.
 - Agents get a one-line reminder to check the library before quoting or citing anything (exact wording, numbers,
   syntax), instead of relying on memory.

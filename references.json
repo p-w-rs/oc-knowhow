@@ -4614,22 +4614,44 @@
       ],
       "status": "dated",
       "useFor": "finding community libraries and tools by topic",
-      "note": "Checked Nov 2026: still maintained are forbear (GUI), jai.vim, uniform, stubborn, jaison, jai-csv and smari's libraries; the VS Code extensions, jai-lsp, raylib, sokol, Vulkan and ImGui bindings are from 2020-23 or archived. For VS Code use Jails (jails-source). Check each repo's last commit."
+      "note": "Checked Nov 2026: still maintained are forbear (GUI; forbear-source), jai.vim, uniform, stubborn, jaison, jai-csv and smari's libraries; the VS Code extensions, jai-lsp, raylib, sokol, Vulkan and ImGui bindings are from 2020-23 or archived. For VS Code use Jails (jails-source). Check each repo's last commit."
     },
     {
-      "id": "jai-forbear",
-      "title": "forbear: immediate-mode GUI library written in Jai",
+      "id": "forbear-source",
+      "title": "forbear, immediate-mode GUI library for Jai (commit 00d65b5)",
       "authors": "Gabriel Miranda",
       "year": 2026,
-      "kind": "link",
-      "url": "https://github.com/gabrielmfern/forbear",
-      "license": "forbear License v0.4 (not open source: royalty above USD 100k revenue, no standalone redistribution, and its code may not be given to AI tools to build a competing framework)",
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/gabrielmfern/forbear/tar.gz/00d65b500205e98795dcb862fc281213db69fc7d",
+      "version": "00d65b5",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "to-do.txt",
+        "forbear.jai",
+        "c-api.jai",
+        "generate.jai",
+        "release.jai",
+        "tests.jai",
+        "playground.jai",
+        "modules",
+        "www/quick-start",
+        "adapters/javascript/javascript.jai"
+      ],
+      "extensions": [
+        ".jai",
+        ".c",
+        ".txt"
+      ],
+      "exclude": [],
+      "license": "forbear License v0.4 (LICENSE): source available, not open source. Free to use, copy, modify and ship inside your own programs; forbear itself may not be redistributed as a standalone library, framework or SDK (libraries built on top of it may); a product pays 1% of its revenue above USD 100,000 a year (none for internal tools, OSI open-source products, personal projects without revenue, or nonprofits). Full terms in LICENSE.",
       "fields": [
-        "jai"
+        "jai",
+        "source"
       ],
       "status": "current",
-      "useFor": "an actively developed native Jai GUI library (declarative elements, flexbox-like layout, hooks; Windows, Linux Wayland, macOS; also a C API)",
-      "note": "Link only: do not download, index or paste its code into an AI tool (license clause 3). Check the license before suggesting it for a product."
+      "useFor": "a large, current Jai GUI library: React-like components and hooks (state, transitions), HTML-like styles with flexbox-like layout, immediate-mode events as if-statements, text shaping (FreeType + kb_text_shape), OpenGL windows on macOS and Windows and Wayland/EGL on Linux, a C API; metaprogramming worth reading: the +forbear compiler plugin that wraps every @component procedure, children passed as #code, generate.jai building native libraries with BuildCpp and bindings with Bindings_Generator",
+      "note": "compiles with beta 0.2.032: after a one-word fix (forbear.jai: NewArray(..., initialized = false) -> initialize, renamed in 0.2.032); then `jai tests.jai -output_path .build +forbear` builds (compiler flags go before +forbear: options after it go to the plugin) and its 19 tests pass on macOS arm64; the Linux build compiles on Arch (needs libEGL, libgbm and libxkbcommon development links; running needs a Wayland session). Build the native libraries first with `jai generate.jai` (vendored FreeType and kb_text_shape, 10 s; it also rewrites this OS's part of bindings.jai, and on Linux needs the wayland-protocols package). The GitHub release packages (forbear-jai-<os>.tar.gz, e.g. release b7637a3) ship the module with prebuilt libraries: the quick-start (`jai main.jai +forbear` with the package unpacked into modules/forbear and Inter.ttf next to main.jai) built and ran unchanged on macOS and built on Arch Linux. The indexed copy leaves out bindings.jai (1.5 MB of generated bindings), vendor/ and the website."
     },
     {
       "id": "jai-blog-forrest-aoc",

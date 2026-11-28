@@ -20,7 +20,10 @@ description: Jai modules, libraries and platforms (beta 0.2.032) — #import for
   `["jai-examples-src"]` (dll, output_types, import_replacement, wasm, ios_library); "when did X change?"
   `["jai-changelog"]`; then `library_read`. Or grep: `grep -n "^table_find ::" ~/jai/current/modules/Hash_Table.jai`.
   **Never guess a name, a parameter or the order of multiple return values**: several changed in 2025–26.
-- The bundle is private (Copyright.txt): read it locally, never paste its text or code into public files.
+- The bundle is private (Copyright.txt: "for private distribution only"): on this computer and in the user's private
+  projects, read, copy and adapt any of it freely (a patched module copy, a vendored module, code taken from an
+  example). Never put its text or code anywhere public (public repositories, gists, posts, issues); check where a
+  project is published (`git remote -v`, `gh repo view --json visibility`) before copying bundle code into it.
 - Deep dives (relative to this skill): `reference/module-map.md` (all 133 modules), `reference/writing-modules.md`,
   `reference/everyday-modules.md`, `reference/c-interop.md`, `reference/bindings-generator.md`,
   `reference/platforms-and-cross-compiling.md`.
@@ -151,6 +154,10 @@ immediate-mode widgets on top. Example 41 opens a window, draws offscreen, check
 - Widgets: GetRect_LeftHanded (`ui_init()`, `ui_per_frame_update(window, w, h, time)` each frame, then `button`,
   `slider`, `label`, `text_input`, `dropdown`, `color_picker` on rectangles from `get_rect`); start from its
   `examples/` folder. GetRect is the same with right-handed coordinates.
+- Richer UIs: forbear (`forbear-source`, third party) is a current Jai GUI library with web-like styling, flexbox-like
+  layout, components and hooks; its own windowing is OpenGL on macOS and Windows and Wayland/EGL on Linux (no X11).
+  Quick start: unpack the `forbear-jai-<os>.tar.gz` release into `modules/forbear`, then `jai main.jai +forbear`
+  (compiler flags before `+forbear`). License: free, but a product pays a royalty above USD 100k revenue a year.
 - Renderer: Simp uses OpenGL by default on every OS (module parameter `render_api`); `Simp/examples/` in the bundle
   shows several windows and render-to-texture.
 - Linux without the `libGL.so`/`libX11.so` development links (Ubuntu without `-dev` packages fails with "unable to
@@ -256,10 +263,13 @@ reducer :: (acc: s32, v: s32, user: *void) -> s32 #c_call {           // callbac
   `Context`, `allocator =` arguments, `#foreign_library`, `value, found := table_find`, `initialized =`, x64 `#asm`
   without a CPU guard). 0.2.032's `initialized` → `initialize` rename broke uniform (`uniform-regex-source`),
   jai-postgres and focus (`focus-editor-source`, GPL-3.0) the week it shipped: rename that argument in your copy
-  (focus: 21 `New`/`NewArray` calls, then its release build works).
+  (focus: 21 `New`/`NewArray` calls, then its release build works; forbear at 00d65b5: one call in forbear.jai).
 - Current on 0.2.032: jaison, stubborn (`stubborn-source`), jai-simplehttp (`jai-simplehttp-source`, needs uniform),
   jai-xml (`jai-xml-source`; arm64 needs `(USE_SIMD_STRING_SEARCH = false)`), jai-csv (`jai-csv-source`), hyperserve
-  (`hyperserve-source`, unfinished), jai-on-linux (`jai-on-linux-source`, Linux bindings). Find more: `awesome-jai`,
+  (`hyperserve-source`, unfinished), jai-on-linux (`jai-on-linux-source`, Linux bindings), forbear (`forbear-source`,
+  GUI; its release packages build unchanged, its source needs the `initialize` rename; its own tests then pass on
+  macOS: `jai generate.jai` builds the native libraries, then `jai tests.jai -output_path .build +forbear`;
+  Linux builds need the libEGL, libgbm and libxkbcommon development links). Find more: `awesome-jai`,
   `jai-community-wiki` (dated), `jai-encyclopedia-of-examples` (current); `the-way-to-jai` (Apache-2.0, dated
   after §8).
 

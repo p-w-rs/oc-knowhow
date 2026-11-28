@@ -5,7 +5,7 @@ import { isAbsolute, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Backend, type Runtime } from "./backend.js"
 import { compareJai, detectJai, detectJails, JAI_LIBRARY, jaiSkillNote, jaiSources, VALIDATED_JAI } from "./jai.js"
-import { folderSources, Library, libraryId, type LibrarySpec, type SyncReport } from "./library.js"
+import { folderSources, Library, libraryId, type LibrarySpec, type Progress, type SyncReport } from "./library.js"
 import { downloadReferences, downloadRunning, loadReferences, lockDownloads, readDownloadErrors, referenceSources, referenceStates, REFERENCES_LIBRARY, refreshReferences, type DownloadTools } from "./references.js"
 import { KnowhowRpc, type StateView } from "./rpc.js"
 import { dataDirectory, DEFAULTS, GROUPS, PLUGIN_ID, SettingsStore, VERSION, type Group } from "./settings.js"
@@ -131,12 +131,20 @@ export function createPlugin(): Plugin.Plugin {
           ...(settings.current().jai && jai ? [{ id: JAI_LIBRARY, name: `Jai ${jai.version} (installed)`, sources: jaiSources(jai) }] : []),
           ...await Promise.all(settings.current().folders.map(async folder => ({ id: libraryId(folder.path), name: folder.name, sources: await folderSources(folder.path) }))),
         ]
+        // The libraries are read when the update starts: one queued behind a running update syncs what is on disk then.
         const sync = async () => {
-          const wanted = await specs()
-          const report = await library.sync(wanted)
+          const { report, libraries } = await library.reconcile(specs)
           lastSync = { ...report, at: new Date().toISOString() }
-          syncedAt.set(data, { key: specsKey(wanted), at: Date.now() })
+          syncedAt.set(data, { key: specsKey(libraries), at: Date.now() })
           return report
+        }
+        /** Download steps for the settings page, cleared afterwards unless an update has taken the display over. */
+        const downloadProgress = () => {
+          let shown: Progress | undefined
+          return {
+            report: (step: string, done: number, total: number) => { shown = { step, done, total }; library.progress = shown },
+            done: () => { if (shown && library.progress === shown && !library.updating) library.progress = undefined },
+          }
         }
         // Background work runs one task at a time. A request made meanwhile waits its turn instead of being dropped (a
         // folder added during a long download is still indexed); repeated requests of one kind run once.
@@ -264,13 +272,17 @@ export function createPlugin(): Plugin.Plugin {
         const refresh = async (): Promise<boolean> => {
           const current = settings.current()
           if (!current.library || !current.autoDownload) return false
-          const result = await refreshReferences(downloads, references, { signal: stopped.signal, tools: downloadTools, onProgress: (step, done, total) => { library.progress = { step, done, total } } })
-          if (!result.attempted.length) return false
-          referenceErrors = await readDownloadErrors(downloads)
-          const failed = Object.keys(result.errors).length
-          lastDownload = { at: new Date().toISOString(), downloaded: result.attempted.length - failed, failed }
-          if (failed) problems.report(`could not download ${Object.entries(result.errors).map(([id, error]) => `${id} (${error})`).join(", ")}; retrying later`)
-          return result.attempted.length > failed
+          // When every download fails no update follows, so nothing else would clear the last download step.
+          const progress = downloadProgress()
+          try {
+            const result = await refreshReferences(downloads, references, { signal: stopped.signal, tools: downloadTools, onProgress: progress.report })
+            if (!result.attempted.length) return false
+            referenceErrors = await readDownloadErrors(downloads)
+            const failed = Object.keys(result.errors).length
+            lastDownload = { at: new Date().toISOString(), downloaded: result.attempted.length - failed, failed }
+            if (failed) problems.report(`could not download ${Object.entries(result.errors).map(([id, error]) => `${id} (${error})`).join(", ")}; retrying later`)
+            return result.attempted.length > failed
+          } finally { progress.done() }
         }
         // Downloads first, so the index is built once with the new files. Another window or the terminal may be
         // downloading right now: then this check waits for the next round instead of indexing half-done work.
@@ -301,10 +313,13 @@ export function createPlugin(): Plugin.Plugin {
           },
           changed: () => background("sync", sync),
           downloadReferences: () => background("download", async () => {
-            library.progress = { step: "Waiting for another download to finish", done: 0, total: 1 }
-            const lock = await lockDownloads(downloads, { wait: true, signal: stopped.signal })
-            try { await downloadReferences(downloads, references, { signal: stopped.signal, tools: downloadTools, onProgress: (step, done, total) => { library.progress = { step, done, total } } }) }
-            finally { await lock?.release() }
+            const progress = downloadProgress()
+            try {
+              progress.report("Waiting for another download to finish", 0, 1)
+              const lock = await lockDownloads(downloads, { wait: true, signal: stopped.signal })
+              try { await downloadReferences(downloads, references, { signal: stopped.signal, tools: downloadTools, onProgress: progress.report }) }
+              finally { await lock?.release() }
+            } finally { progress.done() }
             referenceErrors = await readDownloadErrors(downloads)
             await sync()
           }),

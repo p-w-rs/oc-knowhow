@@ -204,6 +204,59 @@ test("while the library is being updated, library_search says that results may b
   } finally { engineReady(); await h.cleanup() }
 })
 
+test("an update asked for while another runs syncs what is on disk when its turn comes", async () => {
+  // 1.7.7: a second project location's request kept the references it saw when it asked, so a reference that
+  // finished downloading meanwhile stayed out of the library until the next hourly check.
+  const data = await scratch()
+  let engineReady = () => {}
+  const engine = new Promise<undefined>(resolve => { engineReady = () => resolve(undefined) })
+  Library.shared(data, () => engine)
+  const a = await host({ data })
+  const b = await host({ data })
+  try {
+    await a.rpc().reindex({})
+    await a.until(async () => (await a.rpc().state({})).progress?.step === "Building the index")
+    await b.rpc().reindex({})
+    await new Promise(r => setTimeout(r, 300))
+    // Another window or the terminal finishes downloading a reference now.
+    await mkdir(join(data, "references"), { recursive: true })
+    await writeFile(join(data, "references", "colour.html"), "<h1>Colour maps</h1><p>Perceptually uniform colour maps avoid distorting data; rainbow maps mislead readers.</p>")
+    engineReady()
+    await a.until(async () => !(await a.rpc().state({})).progress)
+    assert.ok((await a.rpc().state({})).sources.some((s: { id: string }) => s.id === "colour"), "the waiting update read the references when it started")
+    assert.match(await b.call("library_search", { query: "perceptually uniform colour maps", mode: "keyword" }), /Colour Paper/)
+  } finally { engineReady(); await b.cleanup(); await a.cleanup() }
+})
+
+test("a failed background download leaves no download step behind on the settings page", async () => {
+  // 1.7.7: when every retried download failed and nothing else had changed, no update followed and the page kept
+  // showing "Downloading …" until the next one.
+  const data = await scratch()
+  await mkdir(join(data, "references"), { recursive: true })
+  await writeFile(join(data, "references", "stats-guide.pdf"), Buffer.from(pdf(["Effect sizes with confidence intervals should be reported instead of significance verdicts."])))
+  const kept = [
+    { id: "stats-guide", title: "Stats Guide", kind: "pdf", url: `${base}/stats.pdf`, status: "current", fields: ["statistics"] },
+    { id: "online-book", title: "Online Book", kind: "link", url: "https://example.org/book", status: "current", fields: ["causal"] },
+  ]
+  // This process synced these references a moment ago (another project location).
+  const first = await host({ data, references: JSON.stringify({ sources: kept }) })
+  try {
+    await first.rpc().reindex({})
+    await first.until(async () => { const s = await first.rpc().state({}); return !s.progress && !!s.lastSync && s.sources.some((x: { id: string }) => x.id === "stats-guide") })
+  } finally { await first.cleanup() }
+  // A new reference that cannot be downloaded: the background update tries it, fails, and has nothing new to index.
+  const h = await host({ data, startupDelayMs: 0, references: JSON.stringify({ sources: [...kept, { id: "broken2", title: "Broken Two", kind: "pdf", url: `${base}/missing2.pdf`, status: "current" }] }) })
+  try {
+    await h.until(async () => !!(await h.rpc().state({})).lastDownload)
+    const state = await h.rpc().state({})
+    assert.deepEqual(state.lastDownload && { downloaded: state.lastDownload.downloaded, failed: state.lastDownload.failed }, { downloaded: 0, failed: 1 })
+    assert.equal(state.lastSync, undefined, "nothing new to index: no update ran")
+    assert.equal(state.progress, undefined, "no download step left behind")
+    await new Promise(r => setTimeout(r, 200))
+    assert.equal((await h.rpc().state({})).progress, undefined)
+  } finally { await h.cleanup() }
+})
+
 test("a part that cannot start does not take the others down; the problem is reported", async () => {
   const h = await host({ references: "{ not json" })
   try {

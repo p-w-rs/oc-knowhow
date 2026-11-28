@@ -20,8 +20,10 @@ implemented by `~/jai/current/modules/Default_Metaprogram.jai`: read it when a f
   `crt1.o`, `ld-linux-x86-64.so.2`). The README says "built on Ubuntu 18.04"; since 0.2.029 the compiler is built on
   Ubuntu 20.04, so it needs at least that glibc (fine on glibc 2.44). System libraries are found through
   `/etc/ld.so.conf`; install `-dev` packages for libraries you bind to. No Linux arm64 build.
-- Put `bin` on PATH if you like; tools that look for `jai-macos`/`jai-linux` on PATH (Jails) otherwise need the root
-  passed explicitly.
+- A plain `jai` command: link the binary into a folder already on PATH, e.g. `ln -s ~/jai/current/bin/jai-macos
+  ~/.local/bin/jai` (`jai-linux` on Linux). The compiler finds its `modules/` through the link (checked on 0.2.032,
+  also when found by PATH lookup from another folder), and the link follows `~/jai/current` to a new beta. Or put
+  `bin` on PATH; tools that look for `jai-macos`/`jai-linux` on PATH (Jails) otherwise need the root passed explicitly.
 
 ## 2. Check the version
 

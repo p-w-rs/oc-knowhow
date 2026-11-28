@@ -25,7 +25,10 @@ description: Write, build, explain, modernize and probe Jai (Jonathan Blow's lan
   `sources=["jai-how-to"]` (lessons), `["jai-changelog"]` ("when did X change?"), `["jai-examples-src"]`, then
   `library_read`. Or grep: `grep -rn "^array_add ::" ~/jai/current/modules/Basic`. **Read the module source for
   exact signatures; never guess.**
-- The bundle is private (Copyright.txt): read it locally; never paste its text or code into public files.
+- The bundle is private (Copyright.txt: "for private distribution only"): on this computer and in the user's private
+  projects, read, copy and adapt any of it freely (lessons, module code, examples). Never put its text or code
+  anywhere public (public repositories, gists, posts, issues); check where a project is published (`git remote -v`,
+  `gh repo view --json visibility`) before copying bundle code into it.
 
 ## Status and history (as of 28 Nov 2026)
 
@@ -65,7 +68,8 @@ description: Write, build, explain, modernize and probe Jai (Jonathan Blow's lan
   the program ran 1.25 s / 0.68 s / 0.34 s.
 - Flags: `-exe name`, `-output_path dir` (must exist), `-import_dir dir`, `-add "X :: 1;"`, `-run 'code'`,
   `-no_check`, `-output_ir` (`.ll` into `.build/`), `-no_split`, `-no_inline`, `-natvis`, `-verbose`; plugins after
-  the options (`+Autorun` runs the program, `+Rewrite` migrates `<<`); arguments after a lone `-` go to the
+  the options (`+Autorun` runs the program, `+Rewrite` migrates `<<`): options after `+Name` go to that plugin ("Plugin
+  'forbear' takes no options, but these options were given: ["-quiet"]"); arguments after a lone `-` go to the
   metaprogram (`get_build_options().compile_time_command_line`). `jai -- help` lists the hidden developer options.
 - A **build file** (`jai build.jai`) creates its own workspace and sets `Build_Options` in code; it must call
   `set_build_options_dc(.{do_output = false});` (else "No program entry point was found"). The print-checking

@@ -52,6 +52,10 @@ export interface SearchHit {
   readonly note?: string
 }
 export interface Progress { step: string; done: number; total: number }
+/** The libraries to sync, or a function that gives them when the update starts (it may wait for an earlier one). */
+export type Libraries = readonly LibrarySpec[] | (() => Promise<readonly LibrarySpec[]>)
+export interface SyncResult { readonly report: SyncReport; readonly libraries: readonly LibrarySpec[] }
+interface SyncRun { libraries: Libraries; signal?: AbortSignal; done: Promise<SyncResult> }
 
 const UNIT_CHARS = 6000
 const TEXT_FILES = new Set([".md", ".markdown", ".txt", ".rst", ".tex", ".gp", ".gnu", ".plt", ".dem", ".py", ".d2", ".dot", ".mmd"])
@@ -316,15 +320,18 @@ export function jaiUnits(relpath: string, source: string, size = CODE_UNIT_CHARS
   const transparent: number[] = []
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i]!
+    // Where this line's code starts: after a here-string's terminator, the rest of its line is code (`END, a, b);`).
+    let j = 0
+    const closesHere = here !== undefined
     if (here !== undefined) {
       const trimmed = raw.trimStart()
-      if (trimmed.startsWith(here) && !/[\w]/.test(trimmed[here.length] ?? "")) here = undefined
-      continue
+      if (!trimmed.startsWith(here) || /[\w]/.test(trimmed[here.length] ?? "")) continue
+      j = raw.length - trimmed.length + here.length
+      here = undefined
     }
     // The code on this line with comments removed and string contents blanked (strings become ""); `named` keeps
     // the string contents so that `#import "Basic"` stays recognisable.
     let code = "", named = ""
-    let j = 0
     while (j < raw.length) {
       if (comment > 0) {
         if (raw.startsWith("/*", j)) { comment++; j += 2 } else if (raw.startsWith("*/", j)) { comment--; j += 2 } else j++
@@ -345,8 +352,8 @@ export function jaiUnits(relpath: string, source: string, size = CODE_UNIT_CHARS
       code += ch; named += ch; j++
     }
     const stripped = code.trim()
-    if (!stripped) { if (raw.trim()) commentOnly[i] = true; continue }
-    if (depth === 0 && !/^[})\]]/.test(stripped)) {
+    if (!stripped) { if (raw.trim() && !closesHere) commentOnly[i] = true; continue }
+    if (depth === 0 && !closesHere && !/^[})\]]/.test(stripped)) {
       const name = jaiDeclarationName(named)
       if (name) starts.push({ line: i, name })
     }
@@ -531,8 +538,10 @@ export class Library {
   #indexStamp?: number
   #info = new Map<string, Entry>()
   progress?: Progress
-  #running?: Promise<SyncReport>
-  #runningKey?: string
+  /** The last update asked for: running, or waiting for the one before it. */
+  #tail?: SyncRun
+  /** An update that has not started yet: later requests join it. */
+  #waiting?: SyncRun
   #refs = 0
   #sharedKey?: string
 
@@ -557,9 +566,9 @@ export class Library {
     return Library.shared(dataDirectory, runtime).retain()
   }
 
-  /** An update (reading sources, building the indexes) is running: searches may miss what it adds. */
+  /** An update (reading sources, building the indexes) is running or waiting: searches may miss what it adds. */
   get updating(): boolean {
-    return this.#running !== undefined
+    return this.#tail !== undefined
   }
 
   /** Counts one more user of a shared library (see `acquire`). */
@@ -572,11 +581,12 @@ export class Library {
     if (--this.#refs > 0) return
     const drop = () => {
       if (this.#refs > 0 || !this.#sharedKey || shared.get(this.#sharedKey) !== this) return
+      // Updates finish first (a new instance must not start a second one on the same folder meanwhile).
+      if (this.#tail) { void this.#tail.done.then(drop, drop); return }
       shared.delete(this.#sharedKey)
       this.#index = undefined; this.#indexStamp = undefined; this.#info.clear()
     }
-    // A running update finishes first (a new instance must not start a second one on the same folder meanwhile).
-    if (this.#running) void this.#running.then(drop, drop); else drop()
+    drop()
   }
 
   #file = (key: string) => join(this.sourcesDir, `${key}.jsonl`)
@@ -665,20 +675,36 @@ export class Library {
 
   /**
    * Brings the index in line with the given libraries: new and changed sources are converted, removed ones dropped.
-   * One run at a time per library: a request for the same libraries joins the running one; a different request (new
-   * downloads, another folder) runs after it, so its changes are never lost to a run that started earlier.
+   * One run at a time per library (every project location shares it). A request made while a run is going waits for it
+   * and then syncs; requests made meanwhile join that waiting run, and the last one's libraries win. Pass a function
+   * to have the libraries read when the run starts: a request queued behind a long run then syncs what is on disk by
+   * then, not what was there when it was made. A waiting run whose libraries equal those the run before it just synced
+   * returns that result.
    */
-  sync(libraries: readonly LibrarySpec[], signal?: AbortSignal): Promise<SyncReport> {
-    const key = JSON.stringify(libraries)
-    if (this.#running && this.#runningKey === key) return this.#running
-    const previous = this.#running
-    const run: Promise<SyncReport> = (async () => {
-      if (previous) await previous.catch(() => {})
-      return this.#sync(libraries, signal)
-    })().finally(() => { if (this.#running === run) { this.#running = undefined; this.#runningKey = undefined; this.progress = undefined } })
-    this.#running = run
-    this.#runningKey = key
-    return run
+  sync(libraries: Libraries, signal?: AbortSignal): Promise<SyncReport> {
+    return this.reconcile(libraries, signal).then(result => result.report)
+  }
+
+  /** `sync`, also returning the libraries the run synced (read when it started). */
+  reconcile(libraries: Libraries, signal?: AbortSignal): Promise<SyncResult> {
+    const waiting = this.#waiting
+    if (waiting) {
+      waiting.libraries = libraries
+      waiting.signal = signal
+      return waiting.done
+    }
+    const previous = this.#tail
+    const run: SyncRun = { libraries, ...(signal && { signal }), done: undefined as unknown as Promise<SyncResult> }
+    run.done = (async (): Promise<SyncResult> => {
+      const before = previous ? await previous.done.catch(() => undefined) : undefined
+      if (this.#waiting === run) this.#waiting = undefined
+      const wanted = typeof run.libraries === "function" ? await run.libraries() : run.libraries
+      if (before && JSON.stringify(before.libraries) === JSON.stringify(wanted)) return before
+      return { report: await this.#sync(wanted, run.signal), libraries: wanted }
+    })().finally(() => { if (this.#tail === run) { this.#tail = undefined; this.progress = undefined } })
+    this.#tail = run
+    if (previous) this.#waiting = run
+    return run.done
   }
 
   async #sync(libraries: readonly LibrarySpec[], signal?: AbortSignal): Promise<SyncReport> {
@@ -774,8 +800,10 @@ export class Library {
   /** What identifies a source's content: file size and time, or for deep trees every kept file's. */
   async #fingerprint(source: SourceInput, signal?: AbortSignal): Promise<string> {
     if (source.kind === "link" || !source.path) return `link:${source.url ?? ""}`
-    // Same format as before for existing kinds, so an upgrade does not re-read every book and source tree.
-    const options = `${source.version ?? ""}:${(source.paths ?? []).join(",")}:${(source.exclude ?? []).join(",")}:${(source.extensions ?? []).join(",")}:${source.kind === "source-tree" ? "v3" : "v2"}`
+    // Same format as before for existing kinds, so an upgrade does not re-read every book and source tree. Jai trees
+    // are "v4": 1.7.8 fixed their splitting (code after a here-string's end), so they are read once more.
+    const tree = source.kind === "source-tree" ? (source.extensions?.includes(".jai") ? "v4" : "v3") : "v2"
+    const options = `${source.version ?? ""}:${(source.paths ?? []).join(",")}:${(source.exclude ?? []).join(",")}:${(source.extensions ?? []).join(",")}:${tree}`
     try {
       if (source.kind === "source-tree" && source.deep) {
         const files = await sourceTreeFiles(source.path, { paths: source.paths, exclude: source.exclude, extensions: source.extensions, signal })
