@@ -222,7 +222,8 @@ export function createPlugin(): Plugin.Plugin {
                 if (guard) { try { await assertRead(context, guard.path) } catch (error) { if (blocked(error)) { hidden++; continue } throw error } }
                 hits.push(hit)
               }
-              const lines = [`${hits.length} result(s), ${result.mode} ranking${hidden ? `; ${hidden} hidden by read permissions` : ""}.${result.note ? ` ${result.note}` : ""}`]
+              const updating = library.updating ? ` The library is being updated${library.progress ? ` (${library.progress.step})` : ""}; results may be incomplete until it finishes.` : ""
+              const lines = [`${hits.length} result(s), ${result.mode} ranking${hidden ? `; ${hidden} hidden by read permissions` : ""}.${result.note ? ` ${result.note}` : ""}${updating}`]
               hits.forEach((hit, index) => lines.push(`\n${index + 1}. ${hit.title} — ${hit.where}  [ref ${hit.ref}; ${hit.status}]${hit.note ? `\n   NOTE: ${hit.note}` : ""}\n${hit.excerpt}`))
               if (!hits.length) lines.push("No matches. Try other words, library_catalog to pick a source, or the source's own documentation online.")
               return text(lines.join("\n"), { results: hits.length, mode: result.mode })

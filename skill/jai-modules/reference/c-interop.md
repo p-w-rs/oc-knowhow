@@ -53,7 +53,11 @@ Old code: `#foreign_library "x"` / `#foreign_system_library "x"` were renamed in
   `,no_static_library`; look at the link line).
 - `#library,system` on Linux searches the paths from `/etc/ld.so.conf` (0.1.087) and links with `-l<name>`, so it
   needs the **development symlink** (`libGL.so`, `libcurl.so`): Ubuntu without `-dev` packages fails with
-  *"lld-linux: error: unable to find library -lGL"* even though `libGL.so.1` exists. A full name like
+  *"lld-linux: error: unable to find library -lGL"* even though `libGL.so.1` exists. Without system packages: get the
+  link files from conda-forge (`pixi exec --spec libgl-devel --spec xorg-libx11 -- …`) and add their folder with
+  `-add "#import \"Compiler\"; #run set_build_options_dc(.{append_linker_arguments = .[\"-L$CONDA_PREFIX/lib\"]});"`;
+  the program still records only the soname (`libGL.so.1`), so it runs on the system's library (checked on
+  ubuntu-laptop). Arguments after a lone `-` go to the metaprogram, not the linker. A full name like
   `"libatomic.so.1"` is accepted on Linux. On macOS, frameworks are system libraries (`#library,system "Cocoa"`).
 - See the link line: `Build_Options.text_output_flags = .OUTPUT_LINK_LINE` (default on unless `-quiet`), or the
   `Running linker:` line. Linux links with the bundled `lld-linux`; macOS with Xcode's `ld` again since 0.2.031.

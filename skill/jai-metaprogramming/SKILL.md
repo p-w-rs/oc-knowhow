@@ -70,6 +70,7 @@ description: Jai compile-time execution and metaprogramming at expert level — 
 | `#code`, `#code,typed`, `#code,null`, `Code`, `code_of(e)`, `#caller_code` | code as a value (20–22) |
 | `#insert x`, `#insert,scope() x`, `#insert -> string { }`, `#insert (break = …) body` | paste code (20, 21, 26) |
 | `#placeholder N;`, `#exists(N)` | promised declaration, existence test (23) |
+| `#poke_name M N;` | puts the program's `N` into module `M`'s scope, filling its `#placeholder N` (Iprof uses it; checked on both backends) |
 | `#expand`, `` `name ``, `for_expansion`, `For_Flags` | macros, caller-scope access, custom `for` (24, 26) |
 | `#add_context f: T;`, `#Context`, `f(x,, field = v)`, `push_context` | context extension and per-call changes (28) |
 | `@Note`, `@"text"` | notes for reflection and metaprograms (29, 35) |

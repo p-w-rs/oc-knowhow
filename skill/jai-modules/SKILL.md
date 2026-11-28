@@ -1,16 +1,17 @@
 ---
 name: jai-modules
-description: Jai modules, libraries and platforms (beta 0.2.032) — #import forms (named import, #import,file/,dir/,string), module search order (-import_dir, local modules/ folder, import_path), #load vs #import, #scope_export/#scope_module/#scope_file, re-exporting, name collisions, #module_parameters and program parameters, a map of all 133 bundled modules with per-OS status, everyday modules (Basic print/FormatInt/String_Builder/arrays, String split/join/trim, File and File_Utilities, Hash_Table and the table_find order change, Command_Line, Process run_command, Random, Math, Unicode, Sort, hashing), C and C++ interop (#foreign, #library ,system ,no_dll, #elsewhere, #c_call callbacks, to_c_string, struct layout, varargs, rpath), BuildCpp, Bindings_Generator, Jai as a static or dynamic library (#program_export, generate_c_header), cross-compiling and the Linux ARM64 triple, WebAssembly, iOS/Android, Curl, vendoring third-party modules. Load before importing or writing Jai modules, using a bundled module, binding a C/C++ library, building Jai as a library, or targeting another platform.
+description: Jai modules, libraries and platforms (beta 0.2.032) — #import forms (named import, #import,file/,dir/,string), module search order (-import_dir, local modules/ folder, import_path), #load vs #import, #scope_export/#scope_module/#scope_file, re-exporting, name collisions, #module_parameters and program parameters, a map of all 133 bundled modules with per-OS status, everyday modules (Basic print/FormatInt/String_Builder/arrays, String split/join/trim, File and File_Utilities, Hash_Table and the table_find order change, Command_Line, Process run_command, Random, Math, Unicode, Sort, hashing), C and C++ interop (#foreign, #library ,system ,no_dll, #elsewhere, #c_call callbacks, to_c_string, struct layout, varargs, rpath), BuildCpp, Bindings_Generator, Jai as a static or dynamic library (#program_export, generate_c_header), cross-compiling and the Linux ARM64 triple, WebAssembly, iOS/Android, Curl, vendoring third-party modules, small windowed graphics programs (Window_Creation, Input, Simp, GetRect; render targets and pixel read-back; Linux link and headless display via Pixi). Load before importing or writing Jai modules, using a bundled module, binding a C/C++ library, building Jai as a library, writing a windowed program, or targeting another platform.
 ---
 
 # Jai modules, native libraries and platforms
 
 ## Ground truth first
 
-- Validated with **beta 0.2.032 (26 Nov 2026)** on macOS arm64 (`~/jai/current/bin/jai-macos`, Xcode `ld`),
-  powerslabs (Arch Linux x64, gcc 16 and clang) and ubuntu-laptop (Ubuntu 26.10 x64, gcc 15, **no clang**). The 40
-  examples in `examples/jai/jai-modules/` pass on all three; quoted messages are real compiler output. No Windows
-  or Linux ARM64 machine was used: those parts are object files only or documented from the bundle.
+- Validated with **beta 0.2.032 (26 Nov 2026)** on macOS arm64 (`~/jai/current/bin/jai-macos`, Xcode `ld`), powerslabs
+  (Arch Linux x64, gcc 16 and clang) and ubuntu-laptop (Ubuntu 26.10 x64, gcc 15, **no clang**). The 41 examples in
+  `examples/jai/jai-modules/` pass on all three (41 opens a window: headless Xvfb on Linux); quoted messages are real
+  compiler output. No Windows or Linux ARM64 machine was used: those parts are object files only or documented from
+  the bundle.
 - Check the version (prints only to a terminal): `script -q /dev/null ~/jai/current/bin/jai-macos -version` or
   `script -qc "~/jai/current/bin/jai-linux -version" /dev/null` (details in the jai skill).
 - **The module source is the documentation.** All 133 modules are plain source in `~/jai/current/modules/`.
@@ -91,11 +92,11 @@ By_Two :: #import "Counter"(STEP = 2, LABEL = "by_two");
 ## The bundled modules (deep dive: reference/module-map.md)
 
 Import check of all 133 on the three machines: 100 compile everywhere; 4 need a `libGL.so` dev symlink (Simp, GL,
-GetRect, GetRect_LeftHanded failed on Ubuntu); 6 Mac-only (Curl, Mail, ImGui, Metal, Objective_C, macOS); 5
-Linux-only (Linux, X11, Vulkan, MojoShader, meshoptimizer: the last two ship x86_64-only dylibs); 18 none (Windows
-family, Android, `iOS` = `iOS/Toolchain` only, Runtime_Support, metaprogram files, radeon_gpu_analyzer). **The
-compiler loads every `#library` while compiling**, so a missing or wrong-architecture native library breaks the
-import even if you never call it.
+GetRect, GetRect_LeftHanded failed on Ubuntu; Pixi supplies one, see Small graphics programs); 6 Mac-only (Curl, Mail,
+ImGui, Metal, Objective_C, macOS); 5 Linux-only (Linux, X11, Vulkan, MojoShader, meshoptimizer: the last two ship
+x86_64-only dylibs); 18 none (Windows family, Android, `iOS` = `iOS/Toolchain` only, Runtime_Support, metaprogram
+files, radeon_gpu_analyzer). **The compiler loads every `#library` while compiling**, so a missing or
+wrong-architecture native library breaks the import even if you never call it.
 
 - Core: Basic, String, Hash_Table, File, File_Utilities, Process, Math, Sort, Command_Line, Text_File_Handler,
   Unicode, Random, System, Socket, Thread (jai-systems), Compiler (jai-metaprogramming).
@@ -126,6 +127,42 @@ import even if you never call it.
 | UTF-8 | `for :utf8_iter s { it }` (not with a named variable), `utf8_next_character(*s)` | 26 |
 | config files | `Text_File_Handler`: `start_from_memory/start_file`, `consume_next_line`, `break_by_spaces`, `error(h, ...)` | 27 |
 | sort, hash | `quick_sort(arr, cmp or key)`, `intro_sort`, `fnv1a_hash`, `crc64`, `md5`, `base64_encode`, `xxHash.native_XXH64` | 28 |
+
+## Small graphics programs (41)
+
+Window_Creation + Input + Simp make a complete windowed program with no third-party code; GetRect_LeftHanded adds
+immediate-mode widgets on top. Example 41 opens a window, draws offscreen, checks the pixels and exits by itself.
+
+- Import Simp by name (`Simp :: #import "Simp";`): its type names (Texture, Bitmap, Shader) are generic. Window:
+  `window := create_window(w, h, "title"); Simp.prepare_window(window, wanted_msaa = 1);`.
+- Frame loop: `Input.update_window_events()`; `for Input.get_window_resizes() Simp.update_window(it.window);`; quit
+  on `it.type == .QUIT` in `Input.events_this_frame`; then `Simp.set_render_target(window)`,
+  `clear_render_target(r, g, b, a)`, `set_shader_for_color()` (or `set_shader_for_images(*texture)`),
+  `immediate_begin()`, `immediate_quad(x0, y0, x1, y1, color)` (and triangles), `immediate_flush()`,
+  `swap_buffers(window)`, `reset_temporary_storage()`. Size the scene with `get_render_dimensions(window)`, not the
+  size you asked for (320×200 gave 322×202 on the Mac, 320×200 under Xvfb).
+- Offscreen and tests: `t := Simp.texture_create_render_target(w, h, .RGBA8); Simp.set_render_target(*t);` draws
+  into a texture; `bitmap := Simp.pixel_read_end(Simp.pixel_read_begin(*t, .RGBA8));` copies it back (rows of
+  `bitmap.stride` bytes; free with `Simp.deinit(*bitmap)`). Reading the window instead (`null` for `*t`) is not
+  reliable: it gave the last frame shown on the Mac and black under Xvfb, so tests read a render target.
+- Text: `font := Simp.get_font_at_size(dir, "Font.ttf", pixel_height)` (a TTF file you ship), then
+  `Simp.draw_text(font, x, y, text, color)` (returns the width; `prepare_text` measures first). Textures from files:
+  `texture_load_from_file`, or `bitmap_load` + `texture_load_from_bitmap`.
+- Widgets: GetRect_LeftHanded (`ui_init()`, `ui_per_frame_update(window, w, h, time)` each frame, then `button`,
+  `slider`, `label`, `text_input`, `dropdown`, `color_picker` on rectangles from `get_rect`); start from its
+  `examples/` folder. GetRect is the same with right-handed coordinates.
+- Renderer: Simp uses OpenGL by default on every OS (module parameter `render_api`); `Simp/examples/` in the bundle
+  shows several windows and render-to-texture.
+- Linux without the `libGL.so`/`libX11.so` development links (Ubuntu without `-dev` packages fails with "unable to
+  find library -lGL"): take them from conda-forge and pass the folder to the linker, with no system packages:
+  `pixi exec --spec libgl-devel --spec xorg-libx11 -- sh -c 'jai-linux main.jai -add "#import \"Compiler\"; #run
+  set_build_options_dc(.{append_linker_arguments = .[\"-L$CONDA_PREFIX/lib\"]});"'`. The program records only
+  `libGL.so.1`/`libX11.so.6`, which the system has, so it runs without Pixi.
+- Headless Linux (CI, servers): a private X server from conda-forge with software OpenGL:
+  `pixi exec --spec xorg-xvfb-server --spec mesalib -- sh -c 'Xvfb :90 -screen 0 1024x768x24 -nolisten tcp
+  -xkbdir "$CONDA_PREFIX/share/xkeyboard-config-2" & sleep 2; DISPLAY=:90 ./main'`. Without mesalib,
+  `create_window` crashed with a null-pointer error (the server had no OpenGL driver). The examples runner does
+  all of this for examples marked `NEEDS-DISPLAY`. Linux windows use X11 (Window_Creation imports X11), not Wayland.
 
 ## C interop (deep dive: reference/c-interop.md)
 
@@ -278,7 +315,8 @@ String · 19 parsing numbers · 20 files and directories · 21 Hash_Table · 22 
 Random/PCG · 25 Math · 26 Unicode · 27 Text_File_Handler · 28 sorting and hashing · 29 C static library + layout ·
 30 C shared and system libraries · 31–33 C errors (strings, callbacks, push_context) · 34 Jai library called from C
 · 35 Jai DLL plugin · 36 Bindings_Generator · 37 per-OS code and cross-compiled objects · 38 `#foreign_library`
-(error) · 39 old `table_find` order · 40 vendored module needing the `initialize` fix (error).
+(error) · 39 old `table_find` order · 40 vendored module needing the `initialize` fix (error) · 41 Simp window,
+offscreen render target and pixel read-back (opens a window; headless Xvfb on Linux).
 Run: `cd oc-knowhow && pixi run jai-examples -- --skill jai-modules` (add `--remote powerslabs --ssh-config
 "$OCM_SSH_CONFIG" --kit jai-modules` for Linux).
 

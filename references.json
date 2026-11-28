@@ -4614,7 +4614,22 @@
       ],
       "status": "dated",
       "useFor": "finding community libraries and tools by topic",
-      "note": "Many entries date from 2021-23 and are abandoned; check each repo's last commit."
+      "note": "Checked Nov 2026: still maintained are forbear (GUI), jai.vim, uniform, stubborn, jaison, jai-csv and smari's libraries; the VS Code extensions, jai-lsp, raylib, sokol, Vulkan and ImGui bindings are from 2020-23 or archived. For VS Code use Jails (jails-source). Check each repo's last commit."
+    },
+    {
+      "id": "jai-forbear",
+      "title": "forbear: immediate-mode GUI library written in Jai",
+      "authors": "Gabriel Miranda",
+      "year": 2026,
+      "kind": "link",
+      "url": "https://github.com/gabrielmfern/forbear",
+      "license": "forbear License v0.4 (not open source: royalty above USD 100k revenue, no standalone redistribution, and its code may not be given to AI tools to build a competing framework)",
+      "fields": [
+        "jai"
+      ],
+      "status": "current",
+      "useFor": "an actively developed native Jai GUI library (declarative elements, flexbox-like layout, hooks; Windows, Linux Wayland, macOS; also a C API)",
+      "note": "Link only: do not download, index or paste its code into an AI tool (license clause 3). Check the license before suggesting it for a product."
     },
     {
       "id": "jai-blog-forrest-aoc",
@@ -4662,6 +4677,21 @@
       "note": "Uses #place (removed 0.2.027); rebuild the struct with a tag + union or 'union kind: Enum'."
     },
     {
+      "id": "jai-blog-oswald-simp",
+      "title": "Simplicity, Jai, and Joy (Jai Part 1)",
+      "authors": "James Oswald",
+      "year": 2024,
+      "kind": "link",
+      "url": "https://jamesoswald.dev/posts/jai-1/",
+      "license": "not stated",
+      "fields": [
+        "jai"
+      ],
+      "status": "current",
+      "useFor": "a first windowed program with the bundled Window_Creation, Input and Simp modules (a textured quad), with named imports and a named while condition",
+      "note": "Jun 2024; its program compiles unchanged on 0.2.032 (macOS). jai-modules example 41 covers the same modules with a read-back test."
+    },
+    {
       "id": "jai-blog-oswald-embed",
       "title": "Embedding, Jai, and Joy (Jai Part 2)",
       "authors": "James Oswald",
@@ -4689,7 +4719,7 @@
       ],
       "status": "current",
       "useFor": "status and release plans as of March 2026, with links to talks and community resources",
-      "note": "News only; plans are not facts."
+      "note": "News only; plans are not facts. Since then: Order of the Sinking Star shipped on 8 Oct 2026 and Thekla restated the compiler plan (jai-status-making-of-2026); the jai.community forum it lists was offline in Nov 2026."
     },
     {
       "id": "jai-talk-lambdaconf-2025",
@@ -4705,6 +4735,51 @@
       "status": "current",
       "useFor": "the designer's own overview of motivations, metaprogramming and tooling",
       "note": "Video."
+    },
+    {
+      "id": "jai-talk-compiler-qa-2024",
+      "title": "Compiler Q&A, September 2024",
+      "authors": "Jonathan Blow",
+      "year": 2024,
+      "kind": "link",
+      "url": "https://www.youtube.com/watch?v=LPdMNsL5MgI",
+      "license": "all rights reserved",
+      "fields": [
+        "jai"
+      ],
+      "status": "current",
+      "useFor": "the designer on what still blocked a wider release in 2024: the macro system, cross-compiling, and the context across dynamic libraries",
+      "note": "Video; summarized in jai-blog-smari-four-years."
+    },
+    {
+      "id": "jai-talk-wookash-2025",
+      "title": "Jonathan Blow on his programming language jai! (Wookash Podcast)",
+      "authors": "Jonathan Blow (guest), Wookash Podcast",
+      "year": 2025,
+      "kind": "link",
+      "url": "https://www.youtube.com/watch?v=jamU6SQBtxk",
+      "license": "all rights reserved",
+      "fields": [
+        "jai"
+      ],
+      "status": "current",
+      "useFor": "status interview (Jan 2025): macros, release timeline and the upcoming game",
+      "note": "Video; also on Spotify as \"Jonathan Blow on his programming language jai and upcoming game(s)!\"."
+    },
+    {
+      "id": "jai-status-making-of-2026",
+      "title": "The Making Of, Part 1: The Game Design Supercollider (Order of the Sinking Star news)",
+      "authors": "Thekla, Inc. (Fero)",
+      "year": 2026,
+      "kind": "link",
+      "url": "https://www.orderofthesinkingstar.com/en/news/article/11582786",
+      "license": "all rights reserved",
+      "fields": [
+        "jai"
+      ],
+      "status": "current",
+      "useFor": "the official plan for Jai after the game: a binary release first, then eventually a source release",
+      "note": "Updated 1 Sep 2026. The game shipped on 8 Oct 2026; no binary release had been announced by 28 Nov 2026 (latest beta 0.2.032). Plans are not facts: look for newer news before quoting dates."
     },
     {
       "id": "jai-talks-blow-playlist",

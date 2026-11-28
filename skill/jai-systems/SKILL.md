@@ -219,6 +219,10 @@ Allocator      :: struct { proc: Allocator_Proc; data: *void; }
   before a block (`#no_aoc { x += 1; }`) or on a for loop (`for i: 0..n-1 #no_abc { }`); `cast,no_check(u8) x` and
   `cast,trunc(u8) x` skip the cast check (examples 29, 37). `inline`/`no_inline` on a declaration
   (`f :: inline (x: int) -> int {...}`) or a call (`inline f(x)`, `no_inline f(x)`) (example 34).
+- `#no_alias` after a signature promises the optimizer that pointer arguments do not overlap (Math and Adpcm use it);
+  nothing checks the promise. `f :: (x: u64) -> u64 #intrinsic "llvm.bitreverse.i64";` calls an LLVM intrinsic
+  directly: LLVM backend only, `-x64` refuses it ("llvm intrinsics can only be called when using the LLVM backend").
+  Prefer the modules' wrappers (Bit_Operations, Atomics) where they exist.
 - Layout: declaration order, natural alignment: order large-to-small (`{u8,u64,u8}` = 24 bytes, reordered 16).
   **`#no_padding` only drops trailing padding**: members keep offsets 0/8/16, size becomes 17, and array elements
   after the first are misaligned (example 30); not a packed format. No `align_of`, and `type_info(T).alignment` reads

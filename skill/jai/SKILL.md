@@ -1,6 +1,6 @@
 ---
 name: jai
-description: Write, build, explain, modernize and probe Jai (Jonathan Blow's language, closed beta 0.2.032) correctly — installing a beta (~/jai/current, macOS quarantine, Linux x86-64 only), the jai command line (LLVM vs -x64 backend, -o/-od/-very_debug, -quiet, -import_dir, -run, +Autorun/+Rewrite plugins, args after -, version only on a terminal), error formats, build file vs default metaprogram; the core language: declarations (::, :=, = ---), numbers and literals, casts (cast, xx, cast,no_check, cast,trunc), strings and #string, arrays ([N]T, []T, [..]T), structs, using/#as, enums/enum_flags/#complete, unions/#overlay/tagged unions, pointers (*x, p.*), procedures (multiple returns, named and default args, overloading, operators), for/it/it_index/for </remove, if == case/#through, ifx, defer, Any/Type/type_info, context and print formatting, runtime checks per build mode; false friends from C, C++, Odin and Go with real compiler errors and a Jai-vs-Odin table; recognizing and updating old Jai code (<<, #place, Context, allocator= params, table_find order, silent for < change); navigating code with Jails; teaching and probing Jai with small experiments. Load before writing, reviewing, explaining, updating or debugging any Jai code.
+description: Write, build, explain, modernize and probe Jai (Jonathan Blow's language, closed beta 0.2.032) correctly — installing a beta (~/jai/current, macOS quarantine, Linux x86-64 only), the jai command line (LLVM vs -x64 backend, -o/-od/-very_debug, -quiet, -import_dir, -run, +Autorun/+Rewrite plugins, args after -, version only on a terminal), error formats, build file vs default metaprogram; the core language: declarations (::, :=, = ---), numbers and literals, casts (cast, xx, cast,no_check, cast,trunc), strings and #string, arrays ([N]T, []T, [..]T), structs, using/#as, enums/enum_flags/#complete, unions/#overlay/tagged unions, pointers (*x, p.*), procedures (multiple returns, named and default args, overloading, operators), for/it/it_index/for </remove, if == case/#through, ifx, defer, Any/Type/type_info, context and print formatting, runtime checks per build mode; false friends from C, C++, Odin and Go with real compiler errors and a Jai-vs-Odin table; recognizing and updating old Jai code (<<, #place, Context, allocator= params, table_find order, silent for < change); navigating code with Jails; teaching and probing Jai with small experiments; the language's status, release plans and history as of Nov 2026. Load before writing, reviewing, explaining, updating or debugging any Jai code.
 ---
 
 # Jai (core language and toolchain)
@@ -26,6 +26,26 @@ description: Write, build, explain, modernize and probe Jai (Jonathan Blow's lan
   `library_read`. Or grep: `grep -rn "^array_add ::" ~/jai/current/modules/Basic`. **Read the module source for
   exact signatures; never guess.**
 - The bundle is private (Copyright.txt): read it locally; never paste its text or code into public files.
+
+## Status and history (as of 28 Nov 2026)
+
+- Jai is still a **closed, invite-only beta** (0.2.032, 26 Nov 2026): no public download, and the bundle itself
+  (compiler, modules, lessons) must not be published; beta users do publish their own Jai code and write about it.
+  Order of the Sinking Star, Thekla's game built on its Jai engine, shipped on 8 Oct 2026 (PC, PS5, Switch 2).
+  Thekla's stated plan: after the release, focus moves to the compiler, "working first toward a binary release, then,
+  eventually a source release" (Order of the Sinking Star news, "The Making Of, Part 1", Sep 2026); the engine is to
+  be released as open source. Plans are not facts: check `jai-status-making-of-2026` and newer news before telling a
+  user when they can get it.
+- What the designer said recently: "Compiler Q&A, September 2024" (open issues before a wider release: macros,
+  cross-compiling, context across DLLs), the Wookash podcast (Jan 2025) and the LambdaConf 2025 keynote
+  (`jai-talk-compiler-qa-2024`, `jai-talk-wookash-2025`, `jai-talk-lambdaconf-2025`). Experience reports:
+  `jai-blog-smari-four-years` (production use since 2021), `jai-blog-forrest-aoc` (2023, dated).
+- The 2014–2020 demo videos (`jai-talks-blow-playlist`) explain why features exist, but their syntax is gone
+  (SOA keyword, relative pointers, constructors, old casts); never learn current syntax from them. Struct-of-arrays
+  is a library pattern now (modules/Soa, jai-systems).
+- Editors: Jails gives VS Code support (Marketplace `ApparentlyStudio.jails`) and any LSP client; `rluba/jai.vim`
+  (Vim syntax) is maintained; most other plugins in awesome-jai date from 2020–2023. The community forum
+  jai.community was offline in Nov 2026; the beta Discord and r/Jai are where users talk.
 
 ## Install and run (deep dive: reference/toolchain.md)
 
@@ -182,6 +202,7 @@ and fixes, with the beta that changed them:
 | `#must`, `p.?f`, `E.loose`, `#run_and_insert` | remove / null check / `type_info(E)` / `#insert #run` | removed |
 | `c: Context` | `#Context` / `Context_Base` | 0.2.002 |
 | `copy_string(s, allocator = a)` | `copy_string(s,, a)` | 0.1.080 |
+| `builder_to_string(*b, allocator = temp)` (e.g. the `code_to_string` helper in older tutorials and blogs) | `builder_to_string(*b,, temp)` | "Argument name 'allocator' (number 2) is not found in the procedure being called." |
 | `New(T, initialized = false)` | `initialize = false` | 0.2.032 (breaks current repos) |
 | `using base: Base;` as inheritance | `#as using base: Base;` | 0.1.033 |
 | `xx` between structs | `cast,force(B) a` | |

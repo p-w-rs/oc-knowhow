@@ -557,6 +557,11 @@ export class Library {
     return Library.shared(dataDirectory, runtime).retain()
   }
 
+  /** An update (reading sources, building the indexes) is running: searches may miss what it adds. */
+  get updating(): boolean {
+    return this.#running !== undefined
+  }
+
   /** Counts one more user of a shared library (see `acquire`). */
   retain(): this {
     this.#refs++

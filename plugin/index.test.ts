@@ -7,6 +7,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Plugin } from "@opencode/plugin"
 import plugin, { createPlugin, parseOptions, PLUGIN_ID } from "./index.js"
+import { Library } from "./library.js"
 import { pdf } from "./testdocs.js"
 import { ToolEnv } from "./toolenv.js"
 
@@ -15,6 +16,9 @@ let server: Server, base = ""
 /** The plugin's own bsdtar and curl, installed once per tools version and shared by the test runs. */
 const TOOLS_DIR = fileURLToPath(new URL("../.local/test-tools/", import.meta.url))
 before(async () => {
+  // Tests never use a search engine oc-enhance downloaded on the machine running them (keyword ranking only).
+  process.env.XDG_DATA_HOME = await mkdtemp(join(tmpdir(), "ockh-xdg-"))
+  dirs.push(process.env.XDG_DATA_HOME)
   await new ToolEnv({ plugin: "oc-knowhow", manifestDir: fileURLToPath(new URL("../tools/", import.meta.url)), dir: TOOLS_DIR }).ensure(line => console.log(line))
   server = createServer((req, res) => {
     if (req.url === "/stats.pdf") { res.writeHead(200, { "content-type": "application/pdf" }); res.end(Buffer.from(pdf(["Effect sizes with confidence intervals should be reported instead of significance verdicts."]))); return }
@@ -173,9 +177,31 @@ test("every project location gets the plugin: copies of the module side by side 
       assert.deepEqual((await h.rpc().state({})).problems, [])
     }
     await second.rpc().downloadReferences({})
-    await second.until(async () => (await first.rpc().state({})).sources.some((s: { id: string }) => s.id === "stats-guide"))
+    // Listed is not yet searchable: the update writes the index after the sources, so wait for it to finish.
+    await second.until(async () => { const s = await first.rpc().state({}); return !s.progress && s.sources.some((x: { id: string }) => x.id === "stats-guide") })
     assert.match(await first.call("library_search", { query: "confidence intervals effect sizes", mode: "keyword" }), /Stats Guide/, "one library: what one location indexed, the other finds")
   } finally { await second.cleanup(); await first.cleanup() }
+})
+
+test("while the library is being updated, library_search says that results may be incomplete", async () => {
+  // A meaning-based engine that is still starting keeps the update running after the keyword index is written.
+  const data = await scratch()
+  let engineReady = () => {}
+  const engine = new Promise<undefined>(resolve => { engineReady = () => resolve(undefined) })
+  Library.shared(data, () => engine)
+  const h = await host({ data })
+  try {
+    await h.rpc().downloadReferences({})
+    const indexed = () => readFile(join(data, "library", "index-v3.json"), "utf8").then(() => true, () => false)
+    await h.until(async () => (await h.rpc().state({})).progress?.step === "Building the index" && await indexed())
+    const during = await h.call("library_search", { query: "confidence intervals effect sizes", mode: "keyword" })
+    assert.match(during, /^1 result\(s\), keyword ranking\. The library is being updated \(Building the index\); results may be incomplete until it finishes\.\n/)
+    engineReady()
+    await h.until(async () => !(await h.rpc().state({})).progress)
+    const after = await h.call("library_search", { query: "confidence intervals effect sizes", mode: "keyword" })
+    assert.match(after, /^1 result\(s\), keyword ranking\.\n/)
+    assert.match(after, /Stats Guide/)
+  } finally { engineReady(); await h.cleanup() }
 })
 
 test("a part that cannot start does not take the others down; the problem is reported", async () => {

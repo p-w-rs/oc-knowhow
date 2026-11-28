@@ -121,8 +121,8 @@ Maturity labels: **core** = used by most programs, maintained; **solid** = maint
 | `Gamepad` | Controllers (GameController framework, evdev, XInput) | all | ships `libevdev` for Linux. |
 | `Keymap` | Key bindings loaded from files (sections, procs, mouse buttons) | all | undocumented; read its examples. |
 | `Clipboard` | `os_clipboard_get_text/set_text/set_bitmap` | all | solid. |
-| `Simp` | Simple 2D/3D immediate-mode renderer on OpenGL (`prepare_window`, `set_render_target`, `immediate_*`, textures, fonts, shaders) | Mac, powerslabs (ubuntu-laptop: no `libGL.so` symlink) | **core** for small graphics programs. |
-| `GetRect_LeftHanded` | Immediate-mode UI widgets (buttons, sliders, text input, dropdowns, color picker, subwindows) on Simp | Mac, powerslabs | preferred over GetRect. |
+| `Simp` | Simple 2D/3D immediate-mode renderer on OpenGL (`prepare_window`, `set_render_target`, `immediate_*`, textures, fonts, shaders, `pixel_read_begin/end`) | Mac, powerslabs; ubuntu-laptop with Pixi `libgl-devel` + `xorg-libx11` on the link path (SKILL: Small graphics programs) | **core** for small graphics programs; example 41 (window, render target, read-back), headless on Linux under Pixi Xvfb + mesalib. |
+| `GetRect_LeftHanded` | Immediate-mode UI widgets (buttons, sliders, text input, dropdowns, color picker, subwindows) on Simp | Mac, powerslabs (Linux needs `libGL.so` as for Simp) | preferred over GetRect; `ui_init`, `ui_per_frame_update` each frame, widgets on `get_rect` rectangles; see its `examples/`. |
 | `GetRect` | Same, right-handed coordinates | Mac, powerslabs | to be renamed GetRect_RightHanded. |
 | `GL` | OpenGL bindings (glad) + context helpers | Mac, powerslabs | bindings. |
 | `ImGui` | Dear ImGui 1.89.6 bindings + prebuilt libs | Mac only | Linux link fails: `undefined symbol: cosf` (missing libm on the link line). |

@@ -17,8 +17,12 @@
 //   // NO-RUN                        compile only
 //   // PLATFORMS: macos linux        where the example applies (default: both)
 //   // TIMEOUT: <seconds>            for running the program (default 60; compiling gets 300)
-import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
+//   // NEEDS-DISPLAY                 opens a window. On Linux the example is built and run inside a Pixi environment
+//                                   (xorg-xvfb-server, mesalib, libgl-devel, xorg-libx11) on a private headless Xvfb
+//                                   display, linking with Pixi's libGL/libX11 when the system lacks the libGL.so and
+//                                   libX11.so development links; never the user's own X session. macOS uses the session.
+import { spawn, spawnSync } from "node:child_process"
+import { closeSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { basename, dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -66,7 +70,7 @@ function examples() {
 }
 
 function directives(text) {
-  const d = { expect: [], hasExpect: false, contains: [], compile: [], compileError: [], exit: 0, jaiArgs: [], runArgs: [], exe: undefined, noRun: false, platforms: ["macos", "linux"], timeout: 60 }
+  const d = { expect: [], hasExpect: false, contains: [], compile: [], compileError: [], exit: 0, jaiArgs: [], runArgs: [], exe: undefined, noRun: false, platforms: ["macos", "linux"], timeout: 60, display: false }
   for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
     if (!line.trim()) continue
     if (!line.trimStart().startsWith("//")) break
@@ -85,6 +89,7 @@ function directives(text) {
       case "NO-RUN": d.noRun = true; break
       case "PLATFORMS": d.platforms = value.trim().split(/[\s,]+/).filter(Boolean); break
       case "TIMEOUT": d.timeout = Number(value.trim()) || 60; break
+      case "NEEDS-DISPLAY": d.display = true; break
     }
   }
   return d
@@ -92,6 +97,44 @@ function directives(text) {
 
 const lines = text => text.replace(/\r\n?/g, "\n").split("\n").map(line => line.trimEnd()).join("\n").replace(/\n+$/, "")
 const tail = (text, n = 1200) => { const t = text.trim(); return t.length > n ? `…${t.slice(-n)}` : t }
+
+// ---- NEEDS-DISPLAY on Linux: a private headless X server from Pixi, never the user's own session
+const DISPLAY_SPECS = ["xorg-xvfb-server", "mesalib", "libgl-devel", "xorg-libx11"]
+const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+function findPixi() {
+  const candidates = [process.env.PIXI_EXE, ...(process.env.PATH ?? "").split(":").filter(Boolean).map(dir => join(dir, "pixi")),
+    join(homedir(), ".pixi", "bin", "pixi"), join(homedir(), ".local", "bin", "pixi"), "/usr/local/bin/pixi", "/usr/bin/pixi", "/opt/homebrew/bin/pixi"]
+  return candidates.find(path => path && existsSync(path))
+}
+
+/** The activated environment of a Pixi env with Xvfb, Mesa (software GL) and the GL/X11 link libraries (made once, then cached by Pixi). */
+let displayEnvironment
+function linuxDisplayEnv() {
+  if (displayEnvironment) return displayEnvironment
+  const pixi = findPixi()
+  if (!pixi) throw new Error("NEEDS-DISPLAY on Linux needs Pixi (https://pixi.sh)")
+  const dump = spawnSync(pixi, ["exec", ...DISPLAY_SPECS.flatMap(spec => ["--spec", spec]), "--", process.execPath, "-e", "process.stdout.write(JSON.stringify(process.env))"],
+    { encoding: "utf8", timeout: 1_800_000, maxBuffer: 16 * 1024 * 1024 })
+  if (dump.status !== 0) throw new Error(`could not prepare the Pixi display environment: ${tail(`${dump.stdout ?? ""}${dump.stderr ?? ""}`)}`)
+  const env = JSON.parse(dump.stdout)
+  if (!env.CONDA_PREFIX) throw new Error("the Pixi display environment has no CONDA_PREFIX")
+  displayEnvironment = env
+  return env
+}
+
+/** Starts Xvfb on a free display number; returns the display and a stop function. */
+function startXvfb(env, log) {
+  let n = 90
+  while (n < 200 && (existsSync(`/tmp/.X${n}-lock`) || existsSync(`/tmp/.X11-unix/X${n}`))) n += 1
+  const out = openSync(log, "w")
+  const server = spawn(join(env.CONDA_PREFIX, "bin", "Xvfb"), [`:${n}`, "-screen", "0", "1024x768x24", "-nolisten", "tcp", "-xkbdir", join(env.CONDA_PREFIX, "share", "xkeyboard-config-2")],
+    { env, stdio: ["ignore", out, out] })
+  const stop = () => { try { server.kill("SIGTERM") } catch {} closeSync(out) }
+  for (let waited = 0; waited < 15_000 && !existsSync(`/tmp/.X11-unix/X${n}`); waited += 100) sleep(100)
+  if (!existsSync(`/tmp/.X11-unix/X${n}`)) { stop(); throw new Error(`Xvfb did not start on :${n}\n${tail(readFileSync(log, "utf8"))}`) }
+  return { display: `:${n}`, stop }
+}
 
 function check(example) {
   if (example.problem) return { status: "FAIL", detail: example.problem }
@@ -103,8 +146,16 @@ function check(example) {
   const d = directives(readFileSync(join(target, example.entry), "utf8"))
   if (!d.platforms.includes(platform)) return { status: "skip", detail: `only ${d.platforms.join(", ")}` }
 
+  // A window on Linux: build and run with the Pixi display environment; link with its libGL/libX11 (the program records
+  // only their sonames), so no -dev packages are needed.
+  let env = process.env, displayArgs = []
+  if (d.display && platform === "linux" && !d.noRun) {
+    try { env = linuxDisplayEnv() } catch (error) { return { status: "FAIL", detail: error.message } }
+    const lib = join(env.CONDA_PREFIX, "lib").replace(/\\/g, "\\\\").replace(/"/g, "\\\"")
+    displayArgs = ["-add", `#import "Compiler"; #run set_build_options_dc(.{append_linker_arguments = .["-L${lib}"]});`]
+  }
   const t0 = Date.now()
-  const built = spawnSync(jai, [example.entry, "-quiet", ...d.jaiArgs], { cwd: target, encoding: "utf8", timeout: 300_000, maxBuffer: 64 * 1024 * 1024 })
+  const built = spawnSync(jai, [example.entry, "-quiet", ...d.jaiArgs, ...displayArgs], { cwd: target, env, encoding: "utf8", timeout: 300_000, maxBuffer: 64 * 1024 * 1024 })
   const compileSeconds = (Date.now() - t0) / 1000
   const compileOutput = `${built.stdout ?? ""}${built.stderr ?? ""}`
   if (built.error) return { status: "FAIL", detail: `compiler did not finish: ${built.error.message}` }
@@ -120,8 +171,15 @@ function check(example) {
 
   const exe = join(target, d.exe ?? example.entry.replace(/\.jai$/, ""))
   if (!existsSync(exe)) return { status: "FAIL", detail: `no executable at ${exe}\n${tail(compileOutput)}` }
+  let xvfb
+  if (displayArgs.length) {
+    try { xvfb = startXvfb(env, join(target, "xvfb.log")) } catch (error) { return { status: "FAIL", detail: error.message } }
+    env = { ...env, DISPLAY: xvfb.display }
+  }
   const t1 = Date.now()
-  const ran = spawnSync(exe, d.runArgs, { cwd: target, encoding: "utf8", timeout: d.timeout * 1000, maxBuffer: 64 * 1024 * 1024 })
+  let ran
+  try { ran = spawnSync(exe, d.runArgs, { cwd: target, env, encoding: "utf8", timeout: d.timeout * 1000, maxBuffer: 64 * 1024 * 1024 }) }
+  finally { xvfb?.stop() }
   const runSeconds = (Date.now() - t1) / 1000
   const stdout = ran.stdout ?? "", both = `${stdout}${ran.stderr ?? ""}`
   if (ran.error) return { status: "FAIL", detail: `program did not finish: ${ran.error.message}\n${tail(both)}` }
@@ -146,12 +204,13 @@ if (remote) {
     forwarded.push(argv[i])
   }
   const step = (command, args) => { const r = spawnSync(command, args, { stdio: "inherit" }); if (r.status !== 0) { console.error(`${command} failed (exit ${r.status})`); process.exit(1) } }
-  step("ssh", [...ssh, remote, `mkdir -p ${kit}/examples`])
-  const rsh = config ? `ssh -F '${config}'` : "ssh"
+  // -x: no X11 forwarding (a machine set to forward X11 would otherwise get the Mac's display)
+  step("ssh", [...ssh, "-x", remote, `mkdir -p ${kit}/examples`])
+  const rsh = config ? `ssh -x -F '${config}'` : "ssh -x"
   step("rsync", ["-a", "--delete", "-e", rsh, `${root}/`, `${remote}:${kit}/examples/`])
   step("rsync", ["-a", "-e", rsh, fileURLToPath(import.meta.url), `${remote}:${kit}/jai-examples.mjs`])
-  const command = `cd ~/${kit} && PIXI=$(command -v pixi || echo ~/.pixi/bin/pixi) && "$PIXI" exec --spec nodejs=24 node jai-examples.mjs --root examples --work ~/${kit}/run ${forwarded.map(a => `'${a.replace(/'/g, "'\\''")}'`).join(" ")}`
-  const result = spawnSync("ssh", [...ssh, remote, command], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+  const command = `cd ~/${kit} && PIXI=$(command -v pixi || echo ~/.pixi/bin/pixi) && PIXI_EXE="$PIXI" "$PIXI" exec --spec nodejs=24 node jai-examples.mjs --root examples --work ~/${kit}/run ${forwarded.map(a => `'${a.replace(/'/g, "'\\''")}'`).join(" ")}`
+  const result = spawnSync("ssh", [...ssh, "-x", remote, command], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
   process.stdout.write(result.stdout ?? ""); process.stderr.write(result.stderr ?? "")
   mkdirSync(work, { recursive: true })
   writeFileSync(join(work, `results-${remote}${skillFilter ? `-${skillFilter}` : ""}.txt`), result.stdout ?? "")

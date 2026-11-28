@@ -98,6 +98,8 @@ pixi run versions                                  # pins with newer releases, a
 
 OpenCode 2 does not run language servers, so Jails is used from the shell (`jails-query`); agents learn this in the
 `jai` skill. `jai -version` and `jai -help` print only to a terminal.
+Examples that open a window (marked `NEEDS-DISPLAY`) use the macOS session; on Linux they are built and run inside a
+Pixi environment with a private headless X server (Xvfb with Mesa), so they need no desktop and no `-dev` packages.
 
 ## Development
 
