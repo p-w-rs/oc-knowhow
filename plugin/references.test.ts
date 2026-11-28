@@ -6,10 +6,15 @@ import { createServer, type Server } from "node:http"
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
-import { downloadReferences, downloadRunning, lockDownloads, readDownloadErrors, referenceStates, refreshReferences, type Reference } from "./references.js"
+import { downloadReferences, downloadRunning, lockDownloads, readDownloadErrors, referenceStates, refreshReferences, type DownloadTools, type Reference } from "./references.js"
+import { ToolEnv } from "./toolenv.js"
 
 const run = promisify(execFile)
+/** The plugin's own bsdtar and curl (shared with the other tests): archives are made and unpacked with them, not the system's. */
+const toolEnv = new ToolEnv({ plugin: "oc-knowhow", manifestDir: fileURLToPath(new URL("../tools/", import.meta.url)), dir: fileURLToPath(new URL("../.local/test-tools/", import.meta.url)) })
+const tools: DownloadTools = { tar: () => toolEnv.bin("bsdtar"), curl: () => toolEnv.bin("curl") }
 const dirs: string[] = []
 const scratch = async () => { const dir = await mkdtemp(join(tmpdir(), "ockh-refs-")); dirs.push(dir); return dir }
 let server: Server, base = ""
@@ -23,11 +28,12 @@ async function archive(files: Record<string, string>): Promise<Buffer> {
     await mkdir(join(dir, "repo-1.0", path, ".."), { recursive: true })
     await writeFile(join(dir, "repo-1.0", path), text)
   }
-  await run("tar", ["-czf", join(dir, "out.tar.gz"), "-C", dir, "repo-1.0"])
+  await run((await toolEnv.bin("bsdtar"))!, ["-czf", join(dir, "out.tar.gz"), "-C", dir, "repo-1.0"])
   return readFile(join(dir, "out.tar.gz"))
 }
 
 before(async () => {
+  await toolEnv.ensure(line => console.log(line))
   archives.set("/v1.tar.gz", await archive({ "README.md": "# Version one\n", "src/a.c": "int one(void) { return 1; }\n", "extra/skip.c": "int skip;\n" }))
   archives.set("/v2.tar.gz", await archive({ "README.md": "# Version two\n", "src/a.c": "int two(void) { return 2; }\n", "src/b.c": "int b;\n" }))
   server = createServer((req, res) => {
@@ -35,6 +41,11 @@ before(async () => {
     const body = archives.get(req.url ?? "")
     if (body) { res.writeHead(200, { "content-type": "application/gzip" }); res.end(body); return }
     if (req.url === "/doc.html") { res.writeHead(200, { "content-type": "text/html" }); res.end("<h1>Doc</h1>"); return }
+    // Like some sites: refuses Node's fetch (it sends sec-fetch-mode), serves curl.
+    if (req.url === "/picky.html") {
+      if (req.headers["sec-fetch-mode"]) { res.writeHead(403); res.end(); return }
+      res.writeHead(200, { "content-type": "text/html" }); res.end("<h1>Picky</h1>"); return
+    }
     res.writeHead(404); res.end()
   })
   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
@@ -52,12 +63,12 @@ const served = () => { const list = requests; requests = []; return list }
 
 test("a new pinned version replaces the downloaded tree in one step, without leftovers (also when every pin moved)", async () => {
   const dir = await scratch()
-  assert.deepEqual(await downloadReferences(dir, [tree("v1")]), {})
+  assert.deepEqual(await downloadReferences(dir, [tree("v1")], { tools }), {})
   assert.equal(await readFile(join(dir, "lib-source", "README.md"), "utf8"), "# Version one\n")
   assert.deepEqual((await readdir(join(dir, "lib-source"))).sort(), [".oc-knowhow-version", "README.md", "src"], "only the listed paths are kept")
   // The pin moves: the tree counts as missing until the new version is in place.
   assert.equal((await referenceStates(dir, [tree("v2")]))[0]!.state, "missing")
-  const result = await refreshReferences(dir, [tree("v2")])
+  const result = await refreshReferences(dir, [tree("v2")], { tools })
   assert.deepEqual(result, { attempted: ["lib-source"], errors: {} })
   assert.equal(await readFile(join(dir, "lib-source", "README.md"), "utf8"), "# Version two\n")
   assert.deepEqual((await readdir(join(dir, "lib-source", "src"))).sort(), ["a.c", "b.c"])
@@ -117,6 +128,18 @@ test("one download at a time across processes: a live lock skips, a dead one is 
   const next = await waiting
   assert.ok(next)
   await next!.release()
+})
+
+test("a site that refuses Node's fetch is tried again with the plugin's own curl, never the system's", async () => {
+  const dir = await scratch()
+  const picky: Reference = { id: "picky", title: "Picky", kind: "html", url: `${base}/picky.html`, status: "current" }
+  served()
+  const without = await downloadReferences(dir, [picky])
+  assert.match(without.picky!, /download failed \(403\)/, "no own curl yet: the fetch error, and a retry later")
+  assert.deepEqual(served(), ["/picky.html"], "the system's curl was not used")
+  assert.deepEqual(await downloadReferences(dir, [picky], { tools }), {})
+  assert.equal(await readFile(join(dir, "picky.html"), "utf8"), "<h1>Picky</h1>")
+  assert.deepEqual(served(), ["/picky.html", "/picky.html"], "fetch first, then the own curl")
 })
 
 test("download problems stay listed until that reference works or is no longer wanted", async () => {

@@ -1,0 +1,11 @@
+# oc-knowhow's own command-line tools: installed with Pixi into the plugin's data folder, never system-wide.
+# bsdtar (libarchive) unpacks downloads (.tar.xz and .tgz) without the system's tar or xz; curl is the second try for
+# reference downloads that a site refuses to Node's built-in fetch.
+[workspace]
+name = "oc-knowhow-tools"
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "osx-64", "linux-64", "linux-aarch64"]
+
+[dependencies]
+libarchive = "3.*"
+curl = "8.*"

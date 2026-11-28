@@ -4,13 +4,18 @@ import { createServer, type Server } from "node:http"
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import type { Plugin } from "@opencode/plugin"
 import plugin, { createPlugin, parseOptions, PLUGIN_ID } from "./index.js"
 import { pdf } from "./testdocs.js"
+import { ToolEnv } from "./toolenv.js"
 
 const dirs: string[] = []
 let server: Server, base = ""
+/** The plugin's own bsdtar and curl, installed once per tools version and shared by the test runs. */
+const TOOLS_DIR = fileURLToPath(new URL("../.local/test-tools/", import.meta.url))
 before(async () => {
+  await new ToolEnv({ plugin: "oc-knowhow", manifestDir: fileURLToPath(new URL("../tools/", import.meta.url)), dir: TOOLS_DIR }).ensure(line => console.log(line))
   server = createServer((req, res) => {
     if (req.url === "/stats.pdf") { res.writeHead(200, { "content-type": "application/pdf" }); res.end(Buffer.from(pdf(["Effect sizes with confidence intervals should be reported instead of significance verdicts."]))); return }
     if (req.url === "/page.html") { res.writeHead(200, { "content-type": "text/html" }); res.end("<h1>Colour maps</h1><p>Perceptually uniform colour maps avoid distorting data; rainbow maps mislead readers.</p>"); return }
@@ -40,7 +45,7 @@ async function host(options: { deny?: (path: string) => boolean; jaiRoot?: strin
   const ctx = {
     // Tests never pick up a Jai compiler installed on the machine running them. The first background update waits an
     // hour unless a test asks for it, so tests that drive the library themselves are not raced by it.
-    options: { dataDirectory: data, referencesFile, jaiRoot: options.jaiRoot ?? join(data, "no-jai"), startupDelayMs: options.startupDelayMs ?? 3_600_000 },
+    options: { dataDirectory: data, toolsDirectory: TOOLS_DIR, referencesFile, jaiRoot: options.jaiRoot ?? join(data, "no-jai"), startupDelayMs: options.startupDelayMs ?? 3_600_000 },
     permission: { assert: async (input: { resources: string[] }) => { if (options.deny?.(input.resources[0]!)) throw Object.assign(new Error("denied"), { name: "Permission.BlockedError" }) } },
     tool: { transform: async (cb: any) => { transforms.push(cb); rebuild(); return { dispose: async () => {} } }, reload: async () => rebuild() },
     skill: { transform: async (cb: any) => { skillTransforms.push(cb); rebuildSkills(); return { dispose: async () => {} } }, reload: async () => rebuildSkills() },
@@ -57,6 +62,8 @@ async function host(options: { deny?: (path: string) => boolean; jaiRoot?: strin
 test("identity, tools, skills grouped by setting, example path filled in", async () => {
   assert.equal(plugin.id, PLUGIN_ID)
   assert.throws(() => parseOptions({ dataDirectory: "rel" }), /absolute/)
+  assert.throws(() => parseOptions({ toolsDirectory: "rel" }), /toolsDirectory must be an absolute path/)
+  assert.deepEqual(parseOptions({ toolsDirectory: "/x/tools" }), { toolsDirectory: "/x/tools" })
   const h = await host()
   assert.deepEqual([...h.tools.keys()].sort(), ["library_catalog", "library_read", "library_search"])
   const ids = h.skills.map(s => s.id)

@@ -1119,4 +1119,5 @@ export async function folderSources(folder: string): Promise<SourceInput[]> {
 }
 
 export const libraryId = (folder: string) => `lib-${hash(folder).slice(0, 10)}`
-export async function untar(archive: string, into: string): Promise<void> { await mkdir(into, { recursive: true }); await run("tar", ["-xzf", archive, "-C", into], { timeout: 300_000 }) }
+/** Unpacks a .tar.gz into a folder with `tar`: the plugin's own bsdtar, or the system's tar when none is given. */
+export async function untar(archive: string, into: string, tar = "tar"): Promise<void> { await mkdir(into, { recursive: true }); await run(tar, ["-xzf", archive, "-C", into], { timeout: 300_000 }) }

@@ -37,7 +37,8 @@ Everything stays on your computer; nothing is included in the plugin, its releas
 - Sources are converted for agents, not people: running headers and page numbers removed, sections following the
   bookmarks or headings with page ranges, gnuplot's manual split per topic and every demo indexed by what it draws.
   Search combines keywords with meaning-based ranking (the same one-time ~290 MB engine as oc-enhance; shared if
-  oc-enhance already downloaded it).
+  oc-enhance already downloaded it). Its ONNX Runtime comes from Microsoft's own Python wheel on PyPI, since Microsoft
+  removed the ONNX Runtime repository and its release downloads from GitHub in November 2026.
 - A catalog entry can also turn a sub-folder (for example a cloned repository) into one source indexed like source
   code: `{ "file": "the-way-to-jai", "kind": "source-tree", "paths": ["book", "examples"], "extensions": [".jai"],
   "status": "dated" }`. Changes anywhere inside it are noticed.
@@ -57,12 +58,13 @@ Everything stays on your computer; nothing is included in the plugin, its releas
 Requires the current [OpenCode](https://opencode.ai) (2.4.2; CLI or Desktop) and [Pixi](https://pixi.sh); macOS or Linux.
 
 ```sh
-git clone https://github.com/p-w-rs/oc-knowhow.git && cd oc-knowhow
-pixi run --locked install          # runs the tests, then installs a verified snapshot into your OpenCode config
+pixi exec git clone https://github.com/p-w-rs/oc-knowhow.git && cd oc-knowhow   # git from conda-forge
+pixi run --locked install          # runs the tests, sets up its own tools, then installs a verified snapshot
 ```
 
-Restart OpenCode (or `/reload`), open **Settings → Know-how**, and click **Download free references**; add your own
-folders there too. Agents use the skills when relevant; you can also ask, e.g. "use the stats-inference skill".
+OpenCode picks up the change by itself (or use `/reload`). Open **Settings → Know-how**, and click **Download free
+references**; add your own folders there too. Agents use the skills when relevant; you can also ask, e.g. "use the
+stats-inference skill".
 
 ```sh
 pixi run --locked install-status   # what is installed, and whether its files are intact
@@ -71,7 +73,13 @@ pixi run --locked uninstall        # removes only this plugin's entry; settings 
 pixi run library status            # the library from a terminal (add, remove, download, sync, search)
 ```
 
-Updating: `git pull && pixi run --locked install`. Settings and the library index live in `~/.local/share/oc-knowhow`.
+Updating: `pixi exec git pull && pixi run --locked install`. Settings and the library index live in `~/.local/share/oc-knowhow`.
+
+Its own tools: `bsdtar` (libarchive) unpacks downloaded archives, and `curl` is the second try for the few sites that
+refuse Node's built-in download. Both are conda-forge packages installed with Pixi into
+`~/.local/share/oc-knowhow/tools` (about 95 MB, once per version), so no system `tar`, `xz` or `curl` is needed. The
+installer sets them up, and the plugin repairs them when OpenCode loads it; older versions are removed automatically.
+Nothing is installed system-wide.
 
 ### Jai
 
@@ -94,7 +102,8 @@ OpenCode 2 does not run language servers, so Jails is used from the shell (`jail
 ## Development
 
 ```sh
-pixi run --locked test             # type check, unit tests, installer test
+pixi run --locked test             # type check, unit tests, installer test; installs the plugin's own tools
+                                   # once into .local/test-tools
 pixi run --locked examples         # render every gnuplot and diagram example into .local/examples (then look at them)
 pixi run --locked smoke-host       # end to end on the real OpenCode CLI with a scripted model
 pixi run --locked smoke-locations  # a real OpenCode server: the plugin in several project locations and across live updates

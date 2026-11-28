@@ -61,18 +61,38 @@ async function viaFetch(url: string, partial: string, userAgent: string, signal?
 const unique = () => `${process.pid}-${randomBytes(4).toString("hex")}`
 const TEMPORARY = /\.\d+-[0-9a-f]{8}\.(part|tar\.gz|staging|old|tmp)$/
 
-/** Downloads with fetch; if the server refuses or answers with a web page, retries with the system's curl. */
-async function fetchTo(url: string, path: string, kind: Reference["kind"], sha256?: string, signal?: AbortSignal): Promise<void> {
+/**
+ * The plugin's own command-line tools for downloads (installed with Pixi, see tools/): each resolves to an absolute
+ * path, or to undefined while it is not installed.
+ */
+export interface DownloadTools {
+  /** bsdtar, to unpack source archives (without it, the system's tar). */
+  readonly tar?: () => Promise<string | undefined>
+  /** curl, a second try when a site refuses Node's fetch (without it, that download is retried later). */
+  readonly curl?: () => Promise<string | undefined>
+}
+
+const own = async (tool?: () => Promise<string | undefined>) => tool ? await tool().catch(() => undefined) : undefined
+
+/** Downloads with fetch; if the server refuses or answers with a web page, retries with the plugin's own curl. */
+async function fetchTo(url: string, path: string, kind: Reference["kind"], sha256?: string, signal?: AbortSignal, tools?: DownloadTools): Promise<void> {
   const partial = `${path}.${unique()}.part`
-  const attempts: (() => Promise<void>)[] = [
-    () => viaFetch(url, partial, kind === "gnuplot-source" ? "curl/8.7.1" : "Mozilla/5.0 (oc-knowhow reference download)", signal),
-    () => run("curl", ["-sSfL", "--max-time", "600", "-A", kind === "gnuplot-source" ? "curl/8.7.1" : "Mozilla/5.0 (oc-knowhow reference download)", "-o", partial, url]).then(() => {}),
+  const agent = kind === "gnuplot-source" ? "curl/8.7.1" : "Mozilla/5.0 (oc-knowhow reference download)"
+  /** Each attempt returns false when it could not run (no curl yet). */
+  const attempts: (() => Promise<boolean>)[] = [
+    async () => { await viaFetch(url, partial, agent, signal); return true },
+    async () => {
+      const curl = await own(tools?.curl)
+      if (!curl) return false
+      await run(curl, ["-sSfL", "--max-time", "600", "-A", agent, "-o", partial, url], { ...(signal && { signal }) })
+      return true
+    },
   ]
   let problem = "download failed"
   for (const attempt of attempts) {
     signal?.throwIfAborted()
     try {
-      await attempt()
+      if (!(await attempt())) continue
       if (!(await looksRight(partial, kind))) { problem = "the site returned a web page instead of the file"; continue }
       if (sha256 && createHash("sha256").update(await readFile(partial)).digest("hex") !== sha256) { problem = "checksum mismatch; not saved"; continue }
       await rename(partial, path)
@@ -87,12 +107,12 @@ async function fetchTo(url: string, path: string, kind: Reference["kind"], sha25
  * Downloads one source tree next to the old one and swaps it in when it is complete, so a running search (or another
  * process indexing) never sees a half-written tree.
  */
-async function downloadTree(directory: string, reference: Reference, signal?: AbortSignal): Promise<void> {
+async function downloadTree(directory: string, reference: Reference, signal?: AbortSignal, tools?: DownloadTools): Promise<void> {
   const tree = treeOf(directory, reference), tag = unique()
   const archive = `${tree}.${tag}.tar.gz`, staging = `${tree}.${tag}.staging`, old = `${tree}.${tag}.old`
   try {
-    await fetchTo(reference.url, archive, reference.kind, reference.sha256, signal)
-    await untar(archive, staging)
+    await fetchTo(reference.url, archive, reference.kind, reference.sha256, signal, tools)
+    await untar(archive, staging, await own(tools?.tar) ?? "tar")
     const [top] = await readdir(staging)
     if (!top) throw new Error("the archive is empty")
     const fresh = join(staging, top)
@@ -135,7 +155,7 @@ async function writeJson(file: string, value: unknown) {
  * Downloads the missing references (or the given ids): new ones and those whose pinned version changed. Returns errors
  * by id; other downloads continue. Hold `lockDownloads` around it when another process may download too.
  */
-export async function downloadReferences(directory: string, references: readonly Reference[], options: { only?: readonly string[]; onProgress?: (step: string, done: number, total: number) => void; signal?: AbortSignal } = {}): Promise<Record<string, string>> {
+export async function downloadReferences(directory: string, references: readonly Reference[], options: { only?: readonly string[]; onProgress?: (step: string, done: number, total: number) => void; signal?: AbortSignal; tools?: DownloadTools } = {}): Promise<Record<string, string>> {
   await mkdir(directory, { recursive: true, mode: 0o700 })
   await removeLeftovers(directory)
   const todo = (await referenceStates(directory, references)).filter(state => state.state === "missing" && (!options.only || options.only.includes(state.id)))
@@ -145,8 +165,8 @@ export async function downloadReferences(directory: string, references: readonly
     const reference = references.find(item => item.id === state.id)!
     options.onProgress?.(`Downloading ${reference.title}`, index, todo.length)
     try {
-      if (isTree(reference.kind)) await downloadTree(directory, reference, options.signal)
-      else await fetchTo(reference.url, fileOf(directory, reference), reference.kind, reference.sha256, options.signal)
+      if (isTree(reference.kind)) await downloadTree(directory, reference, options.signal, options.tools)
+      else await fetchTo(reference.url, fileOf(directory, reference), reference.kind, reference.sha256, options.signal, options.tools)
     } catch (error) { if (options.signal?.aborted) throw error; errors[reference.id] = error instanceof Error ? error.message : String(error) }
   }
   // Earlier problems stay listed until that reference is downloaded or no longer wanted.
@@ -246,7 +266,7 @@ export interface RefreshResult {
  * background. Only for users who downloaded references before (the first download is their choice), and failed ones
  * are retried after 1 h, 4 h, then daily.
  */
-export async function refreshReferences(directory: string, references: readonly Reference[], options: { signal?: AbortSignal; onProgress?: (step: string, done: number, total: number) => void; now?: number } = {}): Promise<RefreshResult> {
+export async function refreshReferences(directory: string, references: readonly Reference[], options: { signal?: AbortSignal; onProgress?: (step: string, done: number, total: number) => void; now?: number; tools?: DownloadTools } = {}): Promise<RefreshResult> {
   const now = options.now ?? Date.now()
   if (!(await downloadedBefore(directory, references))) return { attempted: [], errors: {}, skipped: "not-opted-in" }
   const states = await referenceStates(directory, references)
@@ -268,7 +288,7 @@ export async function refreshReferences(directory: string, references: readonly 
   const lock = await lockDownloads(directory)
   if (!lock) return { attempted: [], errors: {}, skipped: "locked" }
   try {
-    const errors = await downloadReferences(directory, references, { only: due.map(reference => reference.id), ...(options.onProgress && { onProgress: options.onProgress }), ...(options.signal && { signal: options.signal }) })
+    const errors = await downloadReferences(directory, references, { only: due.map(reference => reference.id), ...(options.onProgress && { onProgress: options.onProgress }), ...(options.signal && { signal: options.signal }), ...(options.tools && { tools: options.tools }) })
     const next: Tries = {}
     for (const reference of missing) {
       if (errors[reference.id]) {

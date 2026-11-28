@@ -6,9 +6,10 @@ import { fileURLToPath } from "node:url"
 import { Backend, type Runtime } from "./backend.js"
 import { compareJai, detectJai, detectJails, JAI_LIBRARY, jaiSkillNote, jaiSources, VALIDATED_JAI } from "./jai.js"
 import { folderSources, Library, libraryId, type LibrarySpec, type SyncReport } from "./library.js"
-import { downloadReferences, downloadRunning, loadReferences, lockDownloads, readDownloadErrors, referenceSources, referenceStates, REFERENCES_LIBRARY, refreshReferences } from "./references.js"
+import { downloadReferences, downloadRunning, loadReferences, lockDownloads, readDownloadErrors, referenceSources, referenceStates, REFERENCES_LIBRARY, refreshReferences, type DownloadTools } from "./references.js"
 import { KnowhowRpc, type StateView } from "./rpc.js"
 import { dataDirectory, DEFAULTS, GROUPS, PLUGIN_ID, SettingsStore, VERSION, type Group } from "./settings.js"
+import { ToolEnv } from "./toolenv.js"
 
 export { PLUGIN_ID, VERSION }
 
@@ -21,11 +22,13 @@ export interface KnowhowOptions {
   readonly jaiRoot?: string
   /** Milliseconds after loading before the first background update (default 5000; tests use less). */
   readonly startupDelayMs?: number
+  /** Absolute path for the plugin's own bsdtar and curl; default `<dataDirectory>/tools`. */
+  readonly toolsDirectory?: string
 }
 
 export function parseOptions(raw: unknown): KnowhowOptions {
   const options = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
-  const keys = ["dataDirectory", "referencesFile", "jaiRoot"]
+  const keys = ["dataDirectory", "referencesFile", "jaiRoot", "toolsDirectory"]
   for (const key of keys) if (options[key] !== undefined && (typeof options[key] !== "string" || !isAbsolute(options[key] as string))) throw new Error(`${PLUGIN_ID}: ${key} must be an absolute path`)
   const delay = options.startupDelayMs
   if (delay !== undefined && (typeof delay !== "number" || !Number.isFinite(delay) || delay < 0)) throw new Error(`${PLUGIN_ID}: startupDelayMs must be a number of milliseconds`)
@@ -33,6 +36,8 @@ export function parseOptions(raw: unknown): KnowhowOptions {
 }
 
 const SKILLS = fileURLToPath(new URL("../skill/", import.meta.url))
+/** The plugin's own command-line tools (bsdtar and curl, for downloads), described in tools/. */
+export const TOOLS_MANIFEST = fileURLToPath(new URL("../tools/", import.meta.url))
 const EXAMPLES = fileURLToPath(new URL("../examples/", import.meta.url))
 const JAI_RUNNER = fileURLToPath(new URL("../scripts/jai-examples.mjs", import.meta.url))
 const JAILS_QUERY = fileURLToPath(new URL("../scripts/jails-query.mjs", import.meta.url))
@@ -105,7 +110,11 @@ export function createPlugin(): Plugin.Plugin {
       let toolsReady = false
       const libraryStart = registrations.length
       try {
-        const backend = new Backend(join(data, "search"))
+        // The installer sets up the plugin's own bsdtar and curl; this repairs them and removes old versions.
+        const tools = new ToolEnv({ plugin: PLUGIN_ID, manifestDir: TOOLS_MANIFEST, dir: options.toolsDirectory ?? join(data, "tools") })
+        void tools.ensure().then(() => tools.prune()).catch(error => warn("could not install its own bsdtar and curl", error))
+        const downloadTools: DownloadTools = { tar: () => tools.binWhenReady("bsdtar"), curl: () => tools.binWhenReady("curl") }
+        const backend = new Backend(join(data, "search"), undefined, downloadTools.tar)
         const runtime = () => sharedRuntime(backend)
         // One library per process and data folder: OpenCode loads this plugin once per project location.
         const library = Library.acquire(data, runtime)
@@ -254,7 +263,7 @@ export function createPlugin(): Plugin.Plugin {
         const refresh = async (): Promise<boolean> => {
           const current = settings.current()
           if (!current.library || !current.autoDownload) return false
-          const result = await refreshReferences(downloads, references, { signal: stopped.signal, onProgress: (step, done, total) => { library.progress = { step, done, total } } })
+          const result = await refreshReferences(downloads, references, { signal: stopped.signal, tools: downloadTools, onProgress: (step, done, total) => { library.progress = { step, done, total } } })
           if (!result.attempted.length) return false
           referenceErrors = await readDownloadErrors(downloads)
           const failed = Object.keys(result.errors).length
@@ -293,7 +302,7 @@ export function createPlugin(): Plugin.Plugin {
           downloadReferences: () => background("download", async () => {
             library.progress = { step: "Waiting for another download to finish", done: 0, total: 1 }
             const lock = await lockDownloads(downloads, { wait: true, signal: stopped.signal })
-            try { await downloadReferences(downloads, references, { signal: stopped.signal, onProgress: (step, done, total) => { library.progress = { step, done, total } } }) }
+            try { await downloadReferences(downloads, references, { signal: stopped.signal, tools: downloadTools, onProgress: (step, done, total) => { library.progress = { step, done, total } } }) }
             finally { await lock?.release() }
             referenceErrors = await readDownloadErrors(downloads)
             await sync()

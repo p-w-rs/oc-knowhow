@@ -10,12 +10,16 @@ import { Backend } from "../plugin/backend.ts"
 import { detectJai, JAI_LIBRARY, jaiSources } from "../plugin/jai.ts"
 import { folderSources, Library, libraryId } from "../plugin/library.ts"
 import { downloadReferences, loadReferences, lockDownloads, referenceSources, referenceStates, REFERENCES_LIBRARY } from "../plugin/references.ts"
-import { dataDirectory, SettingsStore } from "../plugin/settings.ts"
+import { dataDirectory, PLUGIN_ID, SettingsStore } from "../plugin/settings.ts"
+import { ToolEnv } from "../plugin/toolenv.ts"
 
 const [command = "status", ...args] = process.argv.slice(2)
 const data = dataDirectory(process.env.OC_KNOWHOW_DATA_DIR || undefined)
 const settings = await SettingsStore.open(data)
-const backend = new Backend(join(data, "search"))
+// The plugin's own bsdtar and curl for downloads (set up by the installer; installed here if missing).
+const tools = new ToolEnv({ plugin: PLUGIN_ID, manifestDir: join(import.meta.dirname, "..", "tools"), dir: join(data, "tools") })
+const downloadTools = { tar: () => tools.binWhenReady("bsdtar"), curl: () => tools.binWhenReady("curl") }
+const backend = new Backend(join(data, "search"), undefined, downloadTools.tar)
 const enhance = new Backend(join(process.env.XDG_DATA_HOME || join(process.env.HOME, ".local", "share"), "oc-enhance", "search"))
 const runtime = async () => (await backend.runtime()) ?? (await enhance.runtime().then(r => r && { ...r, home: join(backend.directory, "home") }))
 const library = new Library(data, runtime)
@@ -45,7 +49,7 @@ if (command === "add") {
   let lock = await lockDownloads(downloads)
   if (!lock) { console.log("  Another download is running (OpenCode or another terminal); waiting for it to finish…"); lock = await lockDownloads(downloads, { wait: true }) }
   let errors
-  try { errors = await downloadReferences(downloads, references, { onProgress: (step, done, total) => process.stdout.write(`\r  ${step.slice(0, 90).padEnd(90)} ${done + 1}/${total}`) }) }
+  try { errors = await downloadReferences(downloads, references, { tools: downloadTools, onProgress: (step, done, total) => process.stdout.write(`\r  ${step.slice(0, 90).padEnd(90)} ${done + 1}/${total}`) }) }
   finally { await lock?.release() }
   process.stdout.write("\n")
   for (const [id, error] of Object.entries(errors)) console.log(`  could not download ${id}: ${error}`)
