@@ -117,10 +117,12 @@ gbps = 3 * x.numel() * x.element_size() / (ms * 1e-3) / 1e9                 # by
 
 ## Environments (Pixi)
 
-- NVIDIA: conda-forge `pytorch-gpu` with `cuda-version = "13.*"` and a CUDA-declaring platform
-  (`platforms = [{ platform = "linux-64", cuda = "13.0" }]`), plus `triton`, `cuda-nvcc`, `cuda-cudart-dev` for
-  extensions (and `cuda-version` matching what PyTorch was built with). AMD: PyTorch ROCm wheels from the PyPI index
-  in a separate feature/environment (`torch = { version = "...", index = "https://download.pytorch.org/whl/rocm<ver>" }`,
+- NVIDIA: conda-forge `pytorch-gpu` with `cuda-version = "13.*"` and a platform declaring CUDA and the oldest GPU's
+  compute capability (`platforms = [{ name = "linux-64-cuda", platform = "linux-64", cuda = { driver = "13", arch =
+  "7.5" } }]`; without `arch` Pixi ≥ 0.85 will not install the CUDA build on a GPU machine), plus `triton`, `cuda-nvcc`,
+  `cuda-cudart-dev` for extensions (and `cuda-version` matching what PyTorch was built with). AMD: PyTorch ROCm wheels
+  from the PyPI index in a separate feature/environment
+  (`torch = { version = "...", index = "https://download.pytorch.org/whl/rocm<ver>" }`,
   which bring a matching `triton`; conda-forge has no ROCm PyTorch). Keep CUDA and ROCm in separate Pixi environments
   (`pixi run -e cuda …`, `pixi run -e rocm …`). Details: ml-training "Environment".
 - Select GPUs with `CUDA_VISIBLE_DEVICES` (NVIDIA) / `HIP_VISIBLE_DEVICES` (AMD; ROCm PyTorch also honors the CUDA one).

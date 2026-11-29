@@ -7,10 +7,11 @@ description: StableHLO at expert level — the opset and its spec (types incl. f
 
 Pinned and validated (Nov 2026): openxla/stablehlo `dc47f83` = **StableHLO 1.25.3** (what jaxlib 0.12.1 and XLA
 `97b8433` were built with; release tags stop at v1.20.0), JAX/jaxlib 0.12.1, Shardy `57fffc2`, IREE 3.14.0.
-"(verified)" = run with jax/jaxlib 0.12.1 on macOS arm64; everything else is read in the source at the pin. Related:
-**xla** and **iree** (the compilers that consume StableHLO), **tensor-compilers** (how it compares with TVM and
-tinygrad), **tvm-relax** (TVM's small StableHLO importer). Library ids: `stablehlo-source` (spec, docs, RFCs, `.td`
-op definitions, passes, interpreter), `jax-source` (lowering and export), `xla-source`, `shardy-source`,
+"(verified)" = run with jax/jaxlib 0.12.1 on macOS arm64; the examples also passed on Linux x86-64 and aarch64
+(Jetson) machines with NVIDIA GPUs (they pin the CPU where needed); everything else is read in the source at the pin.
+Related: **xla** and **iree** (the compilers that consume StableHLO), **tensor-compilers** (how it compares with TVM
+and tinygrad), **tvm-relax** (TVM's small StableHLO importer). Library ids: `stablehlo-source` (spec, docs, RFCs,
+`.td` op definitions, passes, interpreter), `jax-source` (lowering and export), `xla-source`, `shardy-source`,
 `iree-source`, `mlir-langref`, `mlir-ods`, `mlir-pass-infra`.
 
 ## Ground truth first
@@ -75,11 +76,11 @@ implement only the latest opset. The spec comes with an executable reference int
 | linear algebra, NN | dot_general convolution fft cholesky triangular_solve batch_norm_training batch_norm_inference batch_norm_grad |
 | control flow | if case while optimization_barrier, return (in regions) |
 | collectives | all_reduce all_gather reduce_scatter all_to_all collective_permute collective_broadcast collective_reduce (1.19); async_start/async_done (1.15) wrap one collective or slice |
-| processes, side effects | replica_id partition_id infeed outfeed send recv after_all create_token |
+| processes, side effects | replica_id partition_id infeed outfeed send recv after_all |
 | random numbers | rng_bit_generator (DEFAULT, THREE_FRY, PHILOX), rng |
 | quantization | uniform_quantize uniform_dequantize |
 | extensibility | custom_call composite tuple get_tuple_element |
-| deprecated | dot einsum unary_einsum broadcast cross-replica-sum torch_index_select: use dot_general, broadcast_in_dim, all_reduce, gather; `stablehlo-legalize-deprecated-ops` rewrites them (deprecated ops are guaranteed for 6 months only) |
+| deprecated | broadcast create_token cross-replica-sum dot unary_einsum (to be removed: use broadcast_in_dim, after_all, all_reduce, dot_general, einsum; `stablehlo-legalize-deprecated-ops` rewrites only these five and, with its default `fail-on-unused`, fails on map and rng), einsum torch_index_select (future open; not rewritten; torch_index_select → gather). These and map, rng, tuple, get_tuple_element have 6 months of compatibility only (spec "Deprecated Operations") |
 
 Details that matter:
 - `dot_general`: `#stablehlo.dot<lhs_batching_dimensions, rhs_batching_dimensions, lhs_contracting_dimensions,
@@ -99,15 +100,16 @@ Details that matter:
 
 ## Compatibility: serializing correctly
 
-Path (`stablehlo/dialect/Serialization.cpp`): `stablehlo-legalize-to-vhlo` → `vhlo-to-version{target}` → bytecode with
-producer `StableHLO_v<target>` and the bytecode format of that version (`Version::getBytecodeVersion`: 6 for ≥ 0.15,
-0 for 0.9.x). Deserializing reverses it up to the current version.
+Path (`stablehlo/dialect/Serialization.cpp`): `stablehlo-legalize-to-vhlo` → `vhlo-to-version{target}` → bytecode
+with producer `StableHLO_v<target>` (the requested patch is kept, e.g. `StableHLO_v1.25.3`, although the opset is
+converted for `X.Y.0`) and the bytecode format of that version (`Version::getBytecodeVersion`: 6 for ≥ 0.15, 0 for
+0.9.x). Deserializing reverses it up to the current version.
 
 | Target | At the pin (verified) | Who uses it |
 |---|---|---|
 | `get_current_version()` | 1.25.3 | consumers of the same build only |
 | WEEK_4 | 1.22.0 | `jax.export` (`Exported.mlir_module_serialized`) |
-| WEEK_12 | 1.19.0 | XLA/PJRT's default (`GetDefaultStablehloVersion` in `xla/pjrt/mlir_to_hlo.cc`), Shardy |
+| WEEK_12 | 1.19.0 | XLA/PJRT's fallback when a plugin reports no version (`GetDefaultStablehloVersion` in `xla/pjrt/mlir_to_hlo.cc`; Shardy's own WEEK_12 is sdy 0.0.1) |
 | `get_minimum_version()` | 0.9.0 | maximum forward compatibility |
 
 - A downgrade succeeds only if every op, attribute and type exists in the target **and new features keep their
@@ -116,10 +118,13 @@ producer `StableHLO_v<target>` and the bytecode format of that version (`Version
   gather/scatter (< 1.1), `tan` (< 1.4), FileLineColRange locations (< 1.9), mesh replica groups (< 1.16),
   `exp2`/`log2` (< 1.23). There is **no** rewrite for `fma`, `collective_reduce`, async ops, new float types or new dot
   algorithms: those fail (verified: `fma` to 1.19.0).
-- Legalize CHLO and `shape` ops first (`chlo-legalize-to-stablehlo`, or the `chlo-pre-serialization-pipeline`), or
-  the serializer fails (verified for `chlo.erf`).
+- Legalize CHLO and `shape` ops first (`func.func(chlo-legalize-to-stablehlo)`, then
+  `func.func(shape-legalize-to-stablehlo)`; `chlo-pre-serialization-pipeline` exists only in `stablehlo-opt`/C++, not
+  in jaxlib's registry), or the serializer fails (verified for `chlo.erf`); XLA's serializer does this for you (see
+  "JAX as the producer").
 - Not covered: text, plain bytecode of the `stablehlo` dialect, unregistered attributes (`mhlo.sharding`,
-  `mhlo.frontend_attributes`, …), numerics (opt in with `result_accuracy`), deprecated ops, `custom_call` targets.
+  `mhlo.frontend_attributes`, …), numerics (`result_accuracy` only *requests* an accuracy; honouring it is target
+  dependent), deprecated ops, `custom_call` targets.
 - Identify an artifact without deserializing (verified): it starts with `ML\xEFR`, a version varint, then
   `StableHLO_v1.22.0\0`.
 
@@ -145,7 +150,7 @@ def make_ctx():
 | parse, verify, print | `with ctx: m = ir.Module.parse(text)`; `m.operation.verify()`; `m.operation.get_asm(print_generic_op_form=True)`; `m.operation.write_bytecode(f)` |
 | typed attributes | `stablehlo.DotDimensionNumbers(op.attributes["dot_dimension_numbers"]).lhs_contracting_dimensions`, `ComparisonDirectionAttr(...).value`, `GatherDimensionNumbers`, `ConvDimensionNumbers`, `DotAlgorithm`, `ResultAccuracyAttr` |
 | build ops | `stablehlo.add(a, b)`, … under an `ir.Location` and `ir.InsertionPoint`; Python keywords get a `_`: `and_ or_ not_ if_ while_ return_` |
-| serialize | `stablehlo.serialize_portable_artifact(module, "1.19.0", allow_other_dialects=False) -> bytes` |
+| serialize | `stablehlo.serialize_portable_artifact(module, "1.19.0", allow_other_dialects=False) -> bytes`; it converts `module` to VHLO **in place** (an `eval_module` on it afterwards silently returns `[]`): serialize a copy or re-parse |
 | deserialize | `stablehlo.deserialize_portable_artifact(ctx, artifact) -> ir.Module` |
 | text in, bytes out | `serialize_portable_artifact_str(text_or_bytecode, target)`; `deserialize_portable_artifact_str(bytes)` returns plain (non-portable) bytecode |
 | versions | `get_current_version()`, `get_minimum_version()`, `get_api_version()` (9), `get_smaller_version(a, b)`, `get_version_from_compatibility_requirement(StablehloCompatibilityRequirement.WEEK_4)` |
@@ -179,11 +184,15 @@ Python module, and its objects cannot be mixed with jaxlib's. Exchange text or b
   **WEEK_4 = 1.22.0** (verified), `calling_convention_version` 10 (supported 9…10), `in_avals`/`out_avals` (with
   symbolic dims), `platforms`, `nr_devices`, `uses_global_constants`; `.mlir_module()` gives text,
   `.serialize()` / `jax.export.deserialize()` wrap it in a FlatBuffer. `in_shardings_hlo` is unused since March 2026.
-- JAX serializes through **XLA's** `SerializeUsingVersionedStablehlo` (`xla/pjrt/mlir_to_hlo.cc`): complex-math
-  expander → Shardy export → `chlo-preserve-high-level-ops` (CHLO acos, acosh, asin, asinh, atanh, cosh, sinh, erf,
-  erfc, mulhi, ragged_dot, top_k, scan become `stablehlo.composite "chlo.<op>"` with a `@chlo.<op>.impl`
-  decomposition) → CHLO legalization → compatibility expander → shape legalization → VHLO. So (verified) `jnp.exp2`
-  arrives as `exponential(x·ln 2)` and `lax.top_k` as `stablehlo.composite "chlo.top_k"`.
+- JAX serializes through **XLA's** `SerializeUsingVersionedStablehlo` (`xla/pjrt/mlir_to_hlo.cc`; target =
+  min(requested, current)): complex-math expander → `stablehlo-ext-chlo-preserve-high-level-ops` (CHLO acos, acosh,
+  asin, asinh, atanh, cosh, sinh, erf, erfc, mulhi, ragged_dot, top_k, scan become `stablehlo.composite "chlo.<op>"`
+  with a `@chlo.<op>.impl` decomposition) → CHLO legalization → compatibility expander → CHLO and shape legalization →
+  VHLO. JAX's backends set `serialize_with_sdy`, so `sdy.mesh`/`#sdy.sharding` stay native (downgraded to the Shardy
+  target); the Shardy round-trip export runs only without it. So (verified) `jnp.exp2` arrives as `exponential(x·ln 2)`
+  and `lax.top_k` as `stablehlo.composite "chlo.top_k"`. The same serializer is
+  `jax._src.lib._jax.mlir.serialize_portable_artifact(module, target)` (private; works on a copy, accepts CHLO) —
+  unlike the plain jaxlib binding above.
 - Export refuses custom calls whose targets are not in `_CUSTOM_CALL_TARGETS_GUARANTEED_STABLE` ("Cannot serialize
   code with custom calls whose targets have no compatibility guarantees") unless you pass
   `disabled_checks=[jax.export.DisabledSafetyCheck.custom_call(name)]`.
@@ -204,9 +213,10 @@ Python module, and its objects cannot be mixed with jaxlib's. Exchange text or b
 
 ## CHLO, composite, custom_call
 
-- CHLO: `broadcast_{add,subtract,multiply,divide,maximum,minimum,power,remainder,atan2,and,or,xor,shift_*,complex,
-  next_after,polygamma,zeta,compare,select}`, math (`acos acosh asin asinh atan atanh cosh sinh tan erf erfc erf_inv
-  lgamma digamma bessel_i1e square is_inf conj`), `constant_like`, `ragged_dot`, `top_k`, `scan`, `mulhi`.
+- CHLO (51 ops in `ChloOps.td`): `broadcast_{add,subtract,multiply,divide,maximum,minimum,power,remainder,atan2,and,
+  or,xor,shift_*,complex,next_after,polygamma,zeta,compare,select}`, math (`acos acosh asin asinh atan atanh cosh sinh
+  tan erf erfc erf_inv lgamma digamma bessel_i1e square is_inf is_neg_inf is_pos_inf conj next_after polygamma zeta`),
+  `constant`, `constant_like`, `ragged_dot`, `top_k`, `scan`, `mulhi`.
 - `chlo-legalize-to-stablehlo`: static broadcasting becomes `broadcast_in_dim` + the op; dynamic broadcasting becomes
   `shape.shape_of` / `shape.cstr_broadcastable` / `shape.assuming` + `dynamic_broadcast_in_dim`, which
   `shape-legalize-to-stablehlo` **cannot** remove at the pin (verified; the repo's own test expects that failure).
@@ -222,10 +232,13 @@ Python module, and its objects cannot be mixed with jaxlib's. Exchange text or b
 - A tree-walking evaluator (`stablehlo/reference/Ops.cpp`): one branch per op, values in a scope, collectives through
   a process grid. Slow but readable: use it as the semantic and numeric oracle.
 - `eval_module` (`reference/Api.cpp`) picks `main` (or the only function), **specializes dynamic shapes to the inputs
-  and lowers quantized ops first, changing the module in place** (verified), and checks the exact input types.
-- It **aborts the whole process** (`report_fatal_error`, no Python exception) on results that stay dynamic,
-  unsupported ops and "decomposable" ops (`batch_norm_*`, `cholesky`, `rng`, `rng_bit_generator`, deprecated ops).
-  Run risky inputs in a subprocess. `dot_general` algorithms are ignored; `composite` runs its decomposition.
+  and lowers quantized ops first, changing the module in place** (verified), and checks the exact input types. A
+  module without any `func.func` (e.g. one already serialized to VHLO) returns `[]` without error.
+- It **aborts the whole process** (`report_fatal_error`, no Python exception) on results that stay dynamic, on ops
+  outside StableHLO (leftover `chlo.*`: `Unsupported op: …`) and on "decomposable" ops (`batch_norm_*`, `cholesky`,
+  `rng`, `rng_bit_generator`, and the deprecated `broadcast`, `create_token`, `cross-replica-sum`, `dot`, `einsum`,
+  `unary_einsum`, `torch_index_select`; `map`, `tuple`, `get_tuple_element` do run). Run risky inputs in a subprocess.
+  `dot_general` algorithms are ignored; `composite` runs its decomposition.
 - The command line (`stablehlo-translate --interpret f.mlir --args="[dense<...> : tensor<...>]"`) needs a source
   build; its tests use `check.expect_eq_const`, `interpreter.run_parallel` and `interpreter.probe`.
 
@@ -240,8 +253,9 @@ Python module, and its objects cannot be mixed with jaxlib's. Exchange text or b
   input_type="stablehlo")` and `iree.runtime.load_vm_flatbuffer(vmfb, driver="local-task").main(*arrays)` (verified).
 - **TVM**: `tvm.relax.frontend.stablehlo.from_stablehlo(module_or_text, input_info)` (tvm-source
   `python/tvm/relax/frontend/stablehlo/stablehlo_translator.py`) converts about 20 op kinds (elementwise math,
-  broadcast_in_dim, constant, convolution, dot_general, reduce, reduce_window, reshape) through jaxlib's bindings:
-  enough for small models, not a general importer.
+  broadcast_in_dim, constant, convolution, dot_general, reduce, reduce_window, reshape) through jaxlib's bindings;
+  `reduce` only with an `add` body, `reduce_window` only with `maximum`, one function, text or `ir.Module` (no portable
+  artifacts): enough for small models, not a general importer.
 - Others (`docs/awesome.md`): Google AI Edge / LiteRT, stablehlo-coreml, Model Explorer; producers PyTorch/XLA
   (`torch_xla.stablehlo.exported_program_to_stablehlo`; its tutorial in the repo pins torch 2.5: dated), TensorFlow
   (`XlaCallModule`), Reactant.jl, GoMLX.
@@ -257,7 +271,7 @@ Python module, and its objects cannot be mixed with jaxlib's. Exchange text or b
 
 | Message | Meaning, fix |
 |---|---|
-| `failed to legalize operation 'vhlo.fma_v1' that was explicitly marked illegal` … `failed to convert VHLO to v1.19.0` | an op newer than the target: run the compatibility expander, or raise the target |
+| `failed to legalize operation 'vhlo.fma_v1' that was explicitly marked illegal` … `failed to convert VHLO to v1.19.0` | an op or feature newer than the target: raise the target (≥ 1.24.0 for `fma`) or rewrite the op; the compatibility expander helps only for the five cases it rewrites |
 | `target version X is greater than current version 1.25.3` / `less than minimum supported 0.9.0` | fix the target `#.#.#` |
 | `failed to legalize unresolved target materialization from ('tensor<4xf32>') to ('!vhlo.tensor_v1<...>')` | a foreign op (CHLO, shape, arith, sdy) is left: legalize it first, or `allow_other_dialects=True` |
 | `failed to deserialize portable artifact using StableHLO_v1.25.3` | the artifact is newer than this build, damaged, or not StableHLO |
@@ -265,14 +279,17 @@ Python module, and its objects cannot be mixed with jaxlib's. Exchange text or b
 | `Dialect `func' not found for custom op 'func.func'` | a context without the registry (recipe above) |
 | `dynamic result types are not supported at the moment` (process aborts) | the interpreter needs static shapes |
 | `Operation ... is unsupported at the moment. However, this operation can be decomposed` (aborts) | the interpreter met a decomposable or deprecated op |
+| `Unsupported op: %0 = chlo.erf …` (aborts) | a non-StableHLO op reached the interpreter: legalize CHLO first |
 
 ## Recognising and updating older code
 
 - `mhlo.*` ops → `stablehlo.*`; `jax.experimental.export` → `jax.export`; jax2tf / `XlaCallModule` → legacy.
-- `dot`, `einsum`, `broadcast`, `torch_index_select` → `dot_general`, `broadcast_in_dim`, `gather`.
+- `dot`, `broadcast`, `unary_einsum`, `create_token`, `cross-replica-sum` → `dot_general`, `broadcast_in_dim`,
+  `einsum`, `after_all`, `all_reduce`; `einsum` → `dot_general`; `torch_index_select` → `gather`.
 - Dense-tensor attributes (`broadcast_dimensions = dense<[1]> : tensor<1xi64>`) → arrays (`dims = [1]`).
 - Batched gathers built from concatenated iota indices → batching dims (1.1).
-- GSPMD `mhlo.sharding` strings → `sdy` attributes; building `stablehlo-translate` to interpret → `stablehlo.eval_module`.
+- GSPMD `mhlo.sharding` strings → `sdy` attributes; building `stablehlo-translate` to interpret →
+  `stablehlo.eval_module`.
 
 ## Examples (each prints what it shows and ends with OK)
 

@@ -1,39 +1,39 @@
 ---
 name: iree
-description: IREE 3.14 at expert level — the MLIR whole-program compiler and its HAL/VM runtime: the pipeline phases (input, abi, preprocessing, global-optimization, dispatch-creation, flow, stream, executable sources/configurations/targets, hal, vm) and what each adds to the IR, how dispatch fusion is decided, the dialects (Flow, Stream, HAL, VM, LinalgExt, Encoding, TensorExt), codegen strategies for LLVMCPU, LLVMGPU (CUDA, ROCm) and SPIR-V (Vulkan, Metal), target flags and opt levels, data tiling and microkernels, tuning specs, compiling StableHLO from JAX (and PyTorch, ONNX), running with iree-run-module and the Python runtime, external weights (parameters), dumping executables and IR per phase, Tracy and HAL profiling, Metal on Apple silicon, cross-compiling for GPUs, and updating older flags. Load before compiling or running models with IREE, or reading its IR and source.
+description: IREE 3.14 at expert level — the MLIR whole-program compiler and its HAL/VM runtime: the pipeline phases (input, abi, preprocessing, global-optimization, dispatch-creation, flow, stream, executable sources/configurations/targets, hal, vm) and what each adds to the IR, how dispatch fusion is decided, the dialects (Flow, Stream, HAL, VM, LinalgExt, Encoding, TensorExt), codegen strategies for LLVMCPU, LLVMGPU (CUDA, ROCm) and SPIR-V (Vulkan, Metal), target flags, the GPU target names IREE knows (no Hopper/datacenter Blackwell CUDA targets) and opt levels, data tiling and microkernels, tuning specs, compiling StableHLO from JAX (and PyTorch, ONNX), running with iree-run-module and the Python runtime, external weights (parameters), dumping executables and IR per phase, Tracy and HAL profiling, Metal on Apple silicon, cross-compiling for GPUs, and updating older flags. Load before compiling or running models with IREE, or reading its IR and source.
 ---
 
 # IREE: MLIR whole-program compiler + HAL/VM runtime
 
 Pinned and validated: `iree-base-compiler` / `iree-base-runtime` **3.14.0** (16 Nov 2026; IREE `5332c68`, LLVM
-24.0.0git) with JAX 0.12.1. "(verified)" = run on macOS arm64 (CPU and Metal) or, where it says so, on Ubuntu x86-64
-with an NVIDIA RTX PRO 2000 Blackwell laptop GPU (sm_120; CUDA and Vulkan run, ROCm compiled only); other GPU
-statements are from the source. Library ids: `iree-source` (website docs, compiler pipeline and
-dialects, codegen, target plugins, runtime headers, Python tools; pass implementations and the runtime's C sources are on
-disk for grep), `stablehlo-source`, `jax-source`, `mlir-langref`, `mlir-linalg`, `mlir-bufferization`,
-`mlir-pass-infra`. Related: **stablehlo** (the input), **xla** (the other consumer), **tensor-compilers**.
+24.0.0git) with JAX 0.12.1. "(verified)" = run on macOS arm64 (CPU and Metal) or, where it says so, on Linux with
+NVIDIA GPUs (x86-64 and aarch64; ROCm only cross-compiled, not yet run on an AMD GPU); other GPU statements are from
+the source. Library ids: `iree-source` (website docs, compiler pipeline and dialects, codegen, target plugins, runtime
+headers, Python tools; pass implementations and the runtime's C sources are on disk for grep), `stablehlo-source`,
+`jax-source`, `mlir-langref`, `mlir-linalg`, `mlir-bufferization`, `mlir-pass-infra`. Related: **stablehlo** (the
+input), **xla** (the other consumer), **tensor-compilers**.
 
 ## Ground truth first
 
-- What is installed: `python -c "import iree.compiler.version as v; print(v.VERSION, v.REVISIONS)"` (the `.version`
-  submodule must be imported explicitly), `iree-compile --version`, `iree-compile --iree-list-plugins`,
-  `iree-compile --iree-hal-list-target-backends`, `iree-run-module --list_drivers` / `--list_devices`.
-- **Wheels differ by OS** (verified): the macOS compiler wheel has the targets `llvm-cpu, metal-spirv, vmvx,
-  vmvx-inline, vulkan-spirv` and **no `cuda`/`rocm`** (`compiler/setup.py` defaults `IREE_TARGET_BACKEND_CUDA/ROCM`
-  to OFF; the Linux release build turns them on). The macOS runtime wheel has the drivers `local-sync, local-task,
-  metal`. The Linux x86-64 wheels (verified) have the targets `cuda, llvm-cpu, metal-spirv, rocm, vmvx, vmvx-inline,
-  vulkan-spirv` and the drivers `cuda, hip, local-sync, local-task, vulkan`. CUDA and ROCm compilation needs the
-  Linux wheel (`unregistered device alias "cuda"` = plugin missing).
-- Source: pipeline in `compiler/src/iree/compiler/Pipelines/Pipelines.cpp`, per-phase pass lists in
-  `<Phase>/Passes.cpp`, targets in `compiler/plugins/target/*`, runtime in `runtime/src/iree/*`.
+- What is installed: `python -c "import iree.compiler.version as v; print(v.VERSION, v.REVISIONS)"` (import the
+  `.version` submodule explicitly; the 3.14.0 wheels report `3.14.0rc20261115`), `iree-compile --version`,
+  `--iree-list-plugins`, `--iree-hal-list-target-backends`, `iree-run-module --list_drivers` / `--list_devices`.
+- **Wheels differ by OS** (verified): macOS has the compiler targets `llvm-cpu, metal-spirv, vmvx, vmvx-inline,
+  vulkan-spirv` (no `cuda`/`rocm`: `compiler/setup.py` defaults them to OFF) and the drivers `local-sync, local-task,
+  metal`; Linux, x86-64 and aarch64 (Jetson) alike, `cuda, llvm-cpu, metal-spirv, rocm, vmvx, vmvx-inline,
+  vulkan-spirv` and `cuda, hip, local-sync, local-task, vulkan`; the Windows build has CUDA and ROCm too. On macOS
+  `--iree-hal-target-device=cuda` fails with `unregistered device alias "cuda"`, and `--iree-cuda-*` flags are unknown.
+- Source (`compiler/src/iree/compiler/`): pipeline in `Pipelines/Pipelines.cpp`; pass lists in the `Passes.cpp` of
+  `InputConversion/Common`, `Bindings/Native/Transforms`, `Preprocessing`, `GlobalOptimization`, `DispatchCreation`,
+  `Dialect/{Flow,Stream,HAL,VM}/Transforms`; GPU targets in `Codegen/Dialect/GPU/TargetUtils/KnownTargets.cpp`. Also
+  `compiler/plugins/input/StableHLO/Conversion/Passes.cpp`, `compiler/plugins/target/*`, runtime `runtime/src/iree/*`.
 
 ## Mental model
 
 - IREE compiles a whole tensor program into (a) **dispatches**, fused linalg regions, each one device kernel in a
   `hal.executable`, and (b) a **host program** that allocates buffers, records and replays command buffers and orders
   work with fences. The host program becomes `vm` bytecode in a `.vmfb` (a FlatBuffer that is also a ZIP); kernels are
-  embedded per target (an embedded ELF for CPU, PTX for CUDA, HSACO for ROCm, SPIR-V for Vulkan, MSL or a metallib for
-  Metal).
+  embedded per target (embedded ELF for CPU, PTX for CUDA, HSACO for ROCm, SPIR-V for Vulkan, MSL/metallib for Metal).
 - Asynchronous everywhere: Stream timepoints in the compiler, HAL semaphores/fences and queue-ordered alloca/dealloca
   at run time (docs `design-docs/invocation-execution-model.md`).
 - HAL is a thin Vulkan-like API (devices, queues, command buffers, buffers with memory types, executables with
@@ -48,13 +48,13 @@ stream → executable-sources → executable-configurations → executable-targe
 
 | Phase | Does | Look for in the IR |
 |---|---|---|
-| input | the input plugin (StableHLO: deserialize VHLO, legalize CHLO, custom calls, control flow, inliner, StableHLO → linalg; sort/scatter/fft/scan/topk → `iree_linalg_ext`), then public/ml_program import, f64 → f32 demotion (default on) | `util.func`, `linalg.*` |
+| input | the input plugin (StableHLO: deserialize VHLO, legalize CHLO, custom calls, control flow, inliner, StableHLO → linalg; sort/scatter/scan/topk and 1-D power-of-two fft → `iree_linalg_ext`), then public/ml_program import, f64 → f32 demotion (default on) | `util.func`, `linalg.*` |
 | abi | `WrapEntryPoints`: tensors at the boundary become `!hal.buffer_view` | `hal.tensor.import/export`, `iree.abi.declaration` |
 | (devices) | `--iree-hal-target-device` → `util.global @__device_0 = #hal.device.target<"local", [#hal.executable.target<"llvm-cpu", "embedded-elf-arm_64", {cpu = "apple-m2", …}>]>` | |
-| preprocessing | user hooks only: `--iree-preprocessing-pass-pipeline=`, `--iree-preprocessing-transform-spec-filename=` | |
-| global-optimization | quantized → float, shape expansion, elementwise → linalg, `RaiseSpecialOps` (softmax, …), generalization (O2), unit-dim folding, transpose propagation, data tiling (opt-in), const-expr hoisting and const-eval, parameter import/export | `linalg.softmax`, `iree_tensor_ext.compute_barrier.*` |
-| dispatch-creation | fusion: `FormScalarDispatches`, **`FormDispatchRegions`**, elementwise fusion inside dispatches, `CloneProducersIntoDispatchRegions`, `CollapseDimensions`, encodings, `ConvertDispatchRegionsToWorkgroups` | `flow.dispatch.workgroups` on `!iree_tensor_ext.dispatch.tensor<readonly:…>` |
-| flow | outline dispatches into executables with names like `main_dispatch_0_matmul_like_4x16x8_f32`, deduplicate, outline constants | `flow.executable`, `flow.dispatch` |
+| preprocessing | user hooks only, in order: `--iree-preprocessing-pass-pipeline=`, `--iree-preprocessing-transform-spec-filename=`, `--iree-preprocessing-pdl-spec-filename=`, then plugin extensions and `preprocessing_pipeline` attributes | |
+| global-optimization | quantized matmul/conv → integer matmul/conv + zero-point corrections (also contractions over dequantized operands: `--iree-global-opt-enable-qdq-to-integer-math`, default on), shape expansion, elementwise → linalg, `RaiseSpecialOps` (softmax, …), matmul generalization (O2), unit-dim folding, transpose propagation, data tiling only with `--iree-global-opt-data-tiling` (to be deprecated) or the experimental `--iree-opt-experimental-early-data-tiling`, const-expr hoisting and const-eval, parameter import/export | `linalg.softmax`, `iree_tensor_ext.compute_barrier.*` |
+| dispatch-creation | fusion: `FormScalarDispatches`, **`FormDispatchRegions`**, elementwise fusion inside dispatches, `CloneProducersIntoDispatchRegions`, `CollapseDimensions`, encodings (the `--iree-opt-data-tiling` path), `ConvertDispatchRegionsToWorkgroups` | `flow.dispatch.workgroups` on `!iree_tensor_ext.dispatch.tensor<readonly:…>` |
+| flow | outline dispatches into executables with names like `main_dispatch_0_matmul_4x16x8_f32` (`…_matmul_like_…` at O2+, where matmuls are generalized), deduplicate, outline constants | `flow.executable`, `flow.dispatch` |
 | stream | asynchronous resources, copy-on-write, scheduling into execution regions with concurrency, timepoints, allocation, binding fusion, operand packing | `stream.cmd.execute`, `stream.cmd.dispatch`, `!stream.resource<transient>`, `!stream.timepoint` |
 | executable-sources | `MaterializeInterfaces`: one `hal.executable.variant` per target, bindings | `hal.interface.binding.subspan … binding(N)` |
 | executable-configurations | a strategy per dispatch | `translation_info = #iree_codegen.translation_info<pipeline = #iree_cpu.pipeline<DoubleTilingExpert>, …>`, `lowering_config` |
@@ -75,32 +75,47 @@ iree-compile model.mlir -o m.vmfb --iree-input-type=stablehlo \
   --iree-llvmcpu-target-cpu=host --iree-opt-level=O2
 # Metal on Apple silicon (verified; see the Metal section)
 iree-compile model.mlir -o m_metal.vmfb --iree-hal-target-device=metal --iree-metal-compile-to-metallib=false
-# Vulkan (compile verified): --iree-vulkan-target accepts gfx*, rdna3, sm_*, valhall*, adreno, llvmpipe
-iree-compile model.mlir -o m_vk.vmfb --iree-hal-target-device=vulkan --iree-vulkan-target=rdna3
-# CUDA and ROCm (Linux wheel)
+# Vulkan, CUDA, ROCm (verified; target names: see the table below)
+iree-compile model.mlir -o m_vk.vmfb --iree-hal-target-device=vulkan --iree-vulkan-target=sm_120
 iree-compile model.mlir -o m_cuda.vmfb --iree-hal-target-device=cuda --iree-cuda-target=sm_120
 iree-compile model.mlir -o m_rocm.vmfb --iree-hal-target-device=hip --iree-rocm-target=gfx942
 ```
 - The older `--iree-hal-target-backends=llvm-cpu` still works and is what Python's
   `iree.compiler.compile_str(src, target_backends=["llvm-cpu"], input_type="stablehlo", extra_args=[...])` passes
   (`compiler/bindings/python/iree/compiler/tools/core.py`); it returns the `.vmfb` bytes.
-- Without `--iree-llvmcpu-target-cpu=host` (or a named CPU such as `znver4`) the CPU target is generic: always set it.
-- `--iree-opt-level` defaults to **O0** (`Pipelines/Options.h`): aggressive fusion and matmul generalization (O2),
-  assertion stripping (O1) and aggressive transpose propagation (O3) are off unless you pass the level or the single
-  flag; explicit flags override the level. Say which level you measured.
-- `--iree-cuda-target` defaults to `sm_60` (`CUDATarget.cpp`); the PTX feature is raised automatically for newer
-  architectures; executables embed PTX unless `--iree-cuda-use-ptxas`. Verified for `sm_120`: the dumped PTX says
-  `.version 8.7` / `.target sm_120`, the dispatches used `TileAndFuse` and `VectorDistribute`, and the module ran on the
-  `cuda` driver matching JAX-on-CPU within 2.4e-7. `gfx942` produced an HSACO (`.amdgcn_target
-  "amdgpu9.42-amd-amdhsa-unknown-gfx942"`). There is no `--iree-hip-target`: use
-  `--iree-rocm-target` (`gfx942`, `mi300x`, `cdna3`, …).
-- GPU targets come from `Codegen/Dialect/GPU/TargetUtils/KnownTargets.cpp`: entries for Turing, Ampere, Ada and named
-  RTX cards, plus `sm_120`/`sm_121` (sm_121 = initial GB10 support; the comment leaves sm_120 "for follow-up
-  validation"). There is **no** `sm_90`/`hopper` entry although the CUDA docs mention it: expect generic code without
-  tensor-core instructions there; check before relying on Hopper/Blackwell performance.
-- Data tiling (matmul → pack + `mmt4d` + unpack, with the `mmt4d` microkernel on x86-64/AArch64): `--iree-opt-data-tiling`
-  (verified: one matmul dispatch becomes 2 encoding dispatches + 1 `Mmt4dTilingExpert` dispatch); supported on CPU,
-  ROCm and VMVX (`reference/optimization-options.md`).
+- Without `--iree-llvmcpu-target-cpu=host` (or a named CPU such as `znver4`) the CPU target is silently generic; `host`
+  code may crash on other CPUs. Cross-compile with `--iree-llvmcpu-target-triple=aarch64-unknown-linux-gnu
+  --iree-llvmcpu-target-cpu=cortex-a78ae` (Jetson Orin) or `-target-cpu-features=`; `iree-cpuinfo` shows the host's.
+- `--iree-opt-level` defaults to **O0** (`Pipelines/Options.h`): O1 enables `--iree-opt-strip-assertions` and
+  `--iree-opt-outer-dim-concat`; O2 adds `--iree-dispatch-creation-enable-aggressive-fusion`,
+  `--iree-opt-generalize-matmul` and on CPU `--iree-llvmcpu-reassociate-fp-reductions` (verified: `reassoc` FP
+  reductions); O3 adds `--iree-opt-aggressively-propagate-transposes`. Explicit flags and the per-pipeline levels
+  (`--iree-{global-optimization,dispatch-creation}-opt-level`, `--iree-llvmcpu-mlir-opt-level`) override it.
+- CUDA (`plugins/target/CUDA/CUDATarget.cpp`; verified on Linux): `--iree-cuda-target` defaults to `sm_60`,
+  `--iree-cuda-target-features` to `+ptx76`, raised only at that default for `sm_89`/`sm_120`/`sm_121` (PTX versions
+  in the table); the matmul+softmax test model used `TileAndFuse` and `VectorDistribute`. **No Hopper or datacenter
+  Blackwell target**: compile those for `sm_80`; that module ran correctly on an H100 and a B200 (2.4e-7 against JAX
+  on the CPU), without Hopper/Blackwell instructions (IREE's NVIDIA MMA kinds are `mma.sync`/`wmma` only). PTX is
+  always embedded and JIT-compiled by the driver at load (`--iree-cuda-use-ptxas` is accepted but ignored:
+  `produceGpuImage()` is never called): compile for the GPU you run on, as a newer arch fails at load (sm_120 PTX on
+  the sm_87 Jetson: `Error registering modules: … CUDA_ERROR_INVALID_PTX (218): a PTX JIT compilation failed; … ptxas
+  fatal : SM version specified by .target is higher than default SM version assumed`). Runs matched JAX on the CPU:
+  sm_87 (Jetson AGX Orin, aarch64; 2.1e-7), sm_120 (RTX PRO 6000 Blackwell, RTX 5090, RTX PRO 2000 laptop; 2.4e-7).
+- ROCm: no `--iree-hip-target`; `--iree-rocm-target` has no default (`ROCM target not set; did you forget to pass
+  '--iree-rocm-target'?`) and takes only the table's names. Cross-compiled without an AMD GPU (verified; not yet run on
+  one): `gfx942` → `.amdgcn_target "amdgpu9.42-amd-amdhsa-unknown-gfx942"`; a 2048³ matmul for `gfx950` (= `mi350x`)
+  → `amdgpu9.50-amd-amdhsa-unknown-gfx950`, `TileAndFuse`, MFMA `v_mfma_f32_16x16x32_bf16` (bf16 inputs) /
+  `v_mfma_f32_16x16x4_f32` (f32). Without an AMD GPU `rt.Config("hip")` fails with `Could not create device`.
+- Data tiling (matmul → pack + `mmt4d` + unpack; the `mmt4d` microkernel is on by default on x86-64/AArch64):
+  `--iree-opt-data-tiling` (verified: one matmul dispatch becomes 2 `DataTiling` encoding dispatches + 1
+  `Mmt4dTilingExpert` dispatch calling `iree_uk_mmt4d_*`); CPU, ROCm, VMVX (`reference/optimization-options.md`). This
+  path has no const-eval: constant weights are packed in initializers at load time.
+
+| GPU target flag (`Codegen/Dialect/GPU/TargetUtils/KnownTargets.cpp`) | Accepted | Fails (as do all other names) |
+|---|---|---|
+| `--iree-cuda-target` (default `sm_60`) | `sm_60/61/62` = `pascal` (no tensor cores), `sm_70/72` = `volta`, `sm_75` = `turing`, `sm_80/86/87` = `ampere`, `sm_89` = `ada`, `sm_120`, `sm_121` (the comment calls sm_121 initial GB10 support and leaves sm_120 "for follow-up validation"), `a100`, `rtx4090/4080/4070/4060`, `rtx3090ti/3090/3080ti/3080/3070ti/3070`. Verified PTX `.version`: sm_80/86/87 7.6, sm_89 8.4, sm_120 8.7, sm_121 8.8 | other `sm_*` (`sm_90`, `sm_90a`, `sm_100`, `sm_100a`, `sm_103`: verified) and unlisted cards (`rtx3060`): no entry, so no `#iree_gpu.target` and `error: missing GPU target in #hal.executable.target`; `hopper` and other names: `Unknown CUDA target '<name>'` (the flag help and the CUDA guide still name `sm_90`/`hopper`) |
+| `--iree-rocm-target` (no default) | `gfx908` (`mi100`, `cdna1`), `gfx90a` (`mi250x/mi250/mi210`, `cdna2`), `gfx942` (`mi300x/mi300a/mi308x/mi325x`), `gfx950` (`mi350x/mi355x`), `gfx1250` (`mi455x`, `cdna5`), `gfx1100` (`rx7900xtx/rx7900xt/w7900/w7800`), `gfx1101` (`rx7800xt/rx7700xt/v710/w7700`), `gfx1103` (`phoenix`), `gfx1150` (`strix-point`), `gfx1151` (`strix-halo`), `gfx1200` (`rx9060xt`), `gfx1201` (`rx9070xt/rx9070/r9700`) | `cdna3`, `cdna4`, `rdna*`, other `gfx*` (`gfx1030`): `Unknown ROCM target '<name>'` (verified for `cdna3`, `cdna4`, `rdna3`, `gfx1030`, although the flag help and the ROCm guide suggest `cdna3`/`rdna3`) |
+| `--iree-vulkan-target` (default `vp_android_baseline_2022`: i32/f32 only, no subgroup ops or cooperative matrix, ≤ 128 threads, 16 KB shared memory) | the CUDA names; AMD `cdna1`–`cdna5`, `rdna1`–`rdna4`, their `gfx*` chips (incl. `gfx1010`–`gfx1036`) and product names; `mali-g*`, `valhall*`, `arm5gen`; `adreno`, `adreno-NNN`; `videocore_vii`; `llvmpipe` | `sm_90`, `sm_100` and unknown names (`apple`, `rtx3060`): `Unknown Vulkan target '<name>'` |
 
 ## Running (verified)
 
@@ -111,7 +126,8 @@ iree-benchmark-module --device=local-task --module=m.vmfb --function=main --inpu
 iree-dump-module m.vmfb      # dependencies, imports, exports with iree.abi.declaration, rodata (dispatch names)
 ```
 Devices: `local-sync` (inline, one thread), `local-task` (task system), `metal`, `cuda`, `hip`, `vulkan`.
-`--expected_output` compares with `abs(a-e) <= atol + rtol*abs(e)`.
+`--expected_output` compares `abs(a-e) <= atol + rtol*abs(e)` (`--expected_f32_threshold=1e-4`, f16 1e-3, bf16 1e-2,
+`--expected_rtol=1e-5`; `--equality_mode=exact`; `(ignored)` skips one); `--output=@y.npy` saves (`+y.npy` appends).
 
 ```python
 import iree.runtime as rt
@@ -122,17 +138,25 @@ y = ctx.modules.jit_model.main(x, w, b).to_host()                  # module name
 m = rt.load_vm_flatbuffer(vmfb_bytes, driver="local-sync")          # one-liner; m.main(...)
 ```
 `backend=` only maps `llvm-cpu`/`vmvx` → `local-task` and `vulkan-spirv` → `vulkan`: pass `driver="metal"` explicitly.
+One specific device: `rt.Config(device=rt.get_device("vulkan://GPU-<uuid>"))`; runtime flags:
+`rt.flags.parse_flags("--task_topology_group_count=2")` or the `IREE_PY_RUNTIME_FLAGS` environment variable.
 
-Devices (verified on Linux): `iree-run-module --list_devices` prints `cuda://GPU-<uuid>`, `local-sync://`,
-`local-task://` and one `vulkan://GPU-<uuid>` per Vulkan device — on a laptop the integrated GPU, the NVIDIA GPU (the
-same UUID as its `cuda://` entry) and Mesa's software rasterizer. Pick one with `--device=vulkan://GPU-<uuid>`; plain
-`vulkan` takes the first. The Python runtime's `to_host()` on Vulkan failed with `could not import host allocation: …
-host allocation import pointer does not satisfy Vulkan minImportedHostPointerAlignment 4096` (it imports a fresh
-NumPy array as the destination, `iree/runtime/array_interop.py`); `iree-run-module` on the NVIDIA Vulkan device ran
-the same module correctly (`[SUCCESS] all function outputs matched their expected values.` with
-`--expected_output=@ref.npy`).
-Python cannot call `async-external` exports: passing a `HalFence` raises `ValueError: could not convert python value to
-VM` (verified); use `iree-run-module` or synchronous exports.
+Devices (verified on Linux): `--list_devices` prints `cuda://GPU-<uuid>`, `local-sync://`, `local-task://` and a
+`vulkan://GPU-<uuid>` per Vulkan device (on a laptop also the iGPU and Mesa's rasterizer; none in GPU containers
+without the NVIDIA Vulkan ICD): pick the one with the `cuda://` device's UUID (plain `vulkan` takes the first device
+meeting the Vulkan 1.3 baseline). `iree-run-module --device=vulkan://GPU-<uuid> … --expected_output=…` printed
+`[SUCCESS] all function outputs matched their expected values.` on a Jetson AGX Orin (1 Vulkan device), an RTX PRO
+6000 machine (2) and an RTX 5090 (1). Python's `to_host()` on Vulkan fails: `could not import host allocation: … host
+allocation import pointer does not satisfy Vulkan minImportedHostPointerAlignment 4096` (it imports a fresh NumPy
+array, `iree/runtime/array_interop.py`); read Vulkan results with `iree-run-module`.
+
+`async-external` exports take wait/signal fences, which the high-level call cannot pass (`ValueError: could not
+convert python value to VM: <…HalFence…>`); `iree-run-module` runs them, and so does the VM API (verified): put the
+inputs as buffer views (`dev.allocator.allocate_buffer_copy(memory_type=rt.MemoryType.DEVICE_LOCAL,
+allowed_usage=rt.BufferUsage.DEFAULT, device=dev, buffer=x, element_type=rt.HalElementType.FLOAT_32)`) and then
+`rt.HalFence.create_at(sem, 0)` and `(sem, 1)` (`sem = dev.create_semaphore(0)`) into an `rt.VmVariantList`, call
+`ctx.vm_context.invoke(mod.vm_module.lookup_function("main"), args, results)`, wait on the signal fence and read
+`rt.DeviceArray(dev, results.get_as_object(0, rt.HalBufferView)).to_host()`.
 
 ## Inspecting and debugging
 
@@ -140,18 +164,17 @@ VM` (verified); use `iree-run-module` or synchronous exports.
 |---|---|
 | IR after a phase | `--compile-to=<phase>` (stdout or `-o`) |
 | IR after one pass | `--mlir-print-ir-after=<pass>` (stderr), e.g. `iree-dispatch-creation-form-dispatch-regions`; `--mlir-print-ir-after-all`, `--mlir-elide-elementsattrs-if-larger=16` |
-| everything per executable | `--iree-hal-dump-executable-files-to=DIR`: sources, `configured_*.mlir`, benchmarks, intermediates, binaries |
-| CPU code | DIR gets `.codegen.ll`, `.linked.ll`, `.optimized.ll`, `.o`, `.s`, `.so` (verified) |
-| GPU code | CUDA `.ptx`; ROCm `.rocmasm`, `.hsaco`; Vulkan/Metal `.spv`; Metal `.metal` (MSL) |
+| everything per executable | `--iree-hal-dump-executable-files-to=DIR`: sources, `configured_*.mlir`, benchmarks, intermediates, binaries (one kind: `--iree-hal-dump-executable-{sources,configurations,benchmarks,intermediates,binaries}-to`) |
+| code in DIR | CPU `.codegen.ll`, `.linked.ll`, `.optimized.ll`, `.o`, `.s`, `.so` (verified); CUDA `.ptx`; ROCm `.rocmasm`, `.hsaco`; Vulkan/Metal `.spv`; Metal `.metal` (MSL) |
 | benchmark one dispatch | `iree-compile DIR/<…>_benchmark.mlir -o b.vmfb && iree-benchmark-module --module=b.vmfb --device=local-task` |
 | print each dispatch's tensors | compile with `--iree-flow-trace-dispatch-tensors` (verified); `--iree-flow-break-dispatch=@main:2` |
+| static statistics, graph | `--iree-scheduling-dump-statistics-format=pretty` (or `csv`, `json`: dispatches, submissions, D→H syncs, executables; verified); `--iree-flow-dump-dispatch-graph` (`dispatch.dot`) |
 | hand-edit a kernel | `--iree-hal-substitute-executable-{source,configuration,object}=<exe>=<file>` |
 | one binary per dispatch | `--iree-hal-link-executables=false` (dumps are per linked executable otherwise) |
 | VM as text | `--output-format=vm-asm` |
-| Tracy | `IREE_PY_RUNTIME=tracy iree-run-module …` (the wheel's Tracy runtime), `TRACY_NO_EXIT=1`; compile with `--iree-hal-executable-debug-level=3`; on CPU `--iree-llvmcpu-link-embedded=false` for symbols |
-| HAL profiling, replay | `--device_profiling_mode=…` + `iree-profile`; `--device_replay_output=x.ireereplay` + `iree-run-replay` |
-
-`--trace_execution` prints nothing in release wheels (VM tracing is compiled out).
+| Tracy | `IREE_PY_RUNTIME=tracy iree-run-module …` (the wheel's Tracy runtime), `TRACY_NO_EXIT=1`, `TRACY_PORT` (default 8086); compile with `--iree-hal-executable-debug-level=3`; on CPU `--iree-llvmcpu-link-embedded=false` (+ `IREE_PRESERVE_DYLIB_TEMP_FILES=1`) for symbols; `iree-tracy-capture` ships only in the Linux runtime wheel |
+| HAL profiling, replay | `--device_profiling_mode=queue-events,host-execution --device_profiling_output=p.ireeprof` (the output is required; the local CPU drivers reject `dispatch-events`) + `iree-profile summary p.ireeprof`; `--print_device_statistics`; `--device_replay_output=x.ireereplay` + `iree-run-replay --device=… x.ireereplay` (verified) |
+| VM execution trace | `--trace_execution` prints nothing in release wheels (VM tracing is compiled out) |
 
 ## Dialects
 
@@ -168,34 +191,40 @@ VM` (verified); use `iree-run-module` or synchronous exports.
 | `iree_codegen`, `iree_cpu`, `iree_gpu` | code-generation configuration | `translation_info`, `lowering_config`, `compilation_info`, `#iree_gpu.target`, `#iree_gpu.mma_layout` |
 
 What the compiled host program does (from `--compile-to=hal`, verified): an initializer selects the device (it
-queries device ids and executable formats; failures read `HAL device '__device_0' not found or unavailable` / `does not
-support any variant of executable …`), another creates the executables; command buffers are memoized once and replayed
-with `hal.device.queue.execute.indirect` (`--iree-hal-memoization=false` disables); each call checks inputs, allocates
-outputs and transients on the queue, executes, frees transients and (synchronous ABI) waits on a fence.
+queries device ids and executable formats; failures read ``HAL device `__device_0` not found or unavailable: …`` /
+``… does not support any variant of executable `<name>`; available formats: […]``), another creates the executables;
+command buffers are memoized once and replayed with `hal.device.queue.execute.indirect` (`--iree-hal-memoization=false`
+disables); each call checks inputs, allocates outputs and transients on the queue, executes, frees transients and
+(synchronous ABI) waits on a fence.
 
 ## How fusion is decided (`DispatchCreation/FormDispatchRegions.cpp`)
 
-- Roots: linalg named ops except `fill`; `linalg.generic` only with a reduction loop; other tileable ops except
-  gather/pad/concat/pack; `linalg.unpack`. Dequantization-like ops are cloned into consumers, never roots.
-- Walk backwards: a root takes its producers, then consumers join roots in program order; leftover linalg ops get their
-  own dispatch; `fill` and cloneable ops never do.
-- Without aggressive fusion (O0/O1) producers fuse only through the consumer's destination operand and only with a
-  single consumer. Verified: `softmax(tanh(xW+b)*(xW+b))` → O0 `[matmul+epilogue, softmax]`, O2 `[matmul,
-  epilogue+softmax]`. Attention takes no producer fusion; data-tiled roots claim their `unpack`.
+- Roots: linalg named ops except `fill`; `linalg.generic` only with a reduction loop (not when fed by a fusable
+  `linalg.unpack`); other tileable ops except gather/pad/concat/pack; `linalg.unpack`. Dequantization-like
+  (bit-extend) ops are cloned into consumers, never roots.
+- Walk backwards: a root takes its producers, then consumers join roots in program order; leftover linalg ops,
+  `tensor.pad` and `linalg.pack` get their own dispatch; `fill` and cloneable ops never do.
+- Without aggressive fusion (O0/O1) a producer joins only through the consumer's destination (init) operand, and a
+  root takes a consumer only if it is its only one and has no more loops (convolutions: if it can reuse the buffer);
+  multi-use producers still fuse (`--iree-dispatch-creation-fuse-multi-use`, default on). Always: consumers are
+  all-parallel, with no more non-unit loops than the root. Verified: `softmax(tanh(xW+b)*(xW+b))` → O0
+  `[matmul+epilogue, softmax]`, O2 `[matmul, epilogue+softmax]`. Attention takes no producer fusion; data-tiled roots
+  claim their `unpack` only with `fuse-mmt4d`/`fuse-data-tiled-convolution` (off) or after early data tiling.
 
 ## Code generation
 
 | Backend | Strategies (`translation_info` pipeline) | Configuration |
 |---|---|---|
-| LLVMCPU | `DoubleTilingExpert`, `ConvTileAndDecomposeExpert`, `Mmt4dTilingExpert`, `BufferOpsTileAndVectorize`, `DataTiling`, `LinalgExtTileAndVectorize` | `#iree_cpu.lowering_config<distribution=, cache_parallel=, vector_common_parallel=, vector_reduction=, vector_inner_parallel=>` |
-| LLVMGPU (CUDA, ROCm) | `TileAndFuse` (matmuls and implicit-GEMM convolutions, default), `VectorDistribute`, `Vectorize`, `Distribute`, `WinogradVectorize`, `BaseLowering` | `#iree_gpu.lowering_config<{mma_kind = #iree_gpu.mma_layout<MFMA_F32_32x32x8_F16>, workgroup=, reduction=, subgroup_basis=, promote_operands=}>` |
-| SPIR-V (Vulkan, Metal) | `BaseVectorize`, `BaseDistribute`, `SubgroupReduce`, `MatmulPromoteVectorize`, `CooperativeMatrixVectorize`, `WinogradVectorize` | `#iree_codegen.lowering_config<tile_sizes = [[…]]>` |
+| LLVMCPU | `DoubleTilingExpert`, `ConvTileAndDecomposeExpert`, `Mmt4dTilingExpert`, `BufferOpsTileAndVectorize`, `DataTiling`, `LinalgExtTileAndVectorize` (`#iree_cpu.pipeline<…>`) | `#iree_cpu.lowering_config<distribution=, cache_parallel=, vector_common_parallel=, vector_reduction=, vector_inner_parallel=>` |
+| LLVMGPU (CUDA, ROCm) | `TileAndFuse` (matmuls and implicit-GEMM convolutions, default), `VectorDistribute`, `Vectorize`, `Distribute`, `WinogradVectorize`, `BaseLowering` (`#iree_gpu.pipeline<…>`) | `#iree_gpu.lowering_config<{mma_kind = #iree_gpu.mma_layout<MFMA_F32_32x32x8_F16>, workgroup=, reduction=, subgroup_basis=, promote_operands=}>` |
+| SPIR-V (Vulkan, Metal) | `BaseLowering`, `BaseDistribute`, `BaseVectorize`, `SubgroupReduce`, `MatmulPromoteVectorize`, `CooperativeMatrixVectorize`, `WinogradVectorize` (`#iree_gpu.spirv_pipeline<…>`) | `#iree_codegen.lowering_config<tile_sizes = [[…]]>` |
 
-Strategy selection: `Codegen/LLVMCPU/KernelDispatch.cpp`, `Codegen/LLVMGPU/KernelConfig.cpp`,
-`Codegen/SPIRV/KernelConfig.cpp` (+ per-vendor `AppleConfig.cpp`, `NVIDIAConfig.cpp`, `AMDConfig.cpp`). Override one
+Strategy selection: `Codegen/LLVMCPU/KernelDispatch.cpp`, `Codegen/LLVMGPU/KernelConfig.cpp` and
+`Codegen/SPIRV/KernelConfig.cpp` (+ `{AMD,Apple,NVIDIA,Mali,Adreno,VideoCore}Config.cpp` next to it). Override one
 dispatch with `#iree_codegen.compilation_info<…>` through a **tuning spec** (a transform-dialect library with
-`@__kernel_config`; `--iree-codegen-tuning-spec-path=spec.mlir`; default specs ship for gfx942) or by
-`--compile-to=executable-configurations`, editing, and `--compile-from=executable-configurations`
+`@__kernel_config`; `--iree-codegen-tuning-spec-path=spec.mlir`; the shipped gfx942 default spec, "not intended for
+production use", applies only with `--iree-codegen-enable-default-tuning-specs`, off by default), or edit the output
+of `--compile-to=executable-configurations` and resume with `--compile-from=executable-configurations`
 (`reference/tuning.md`).
 
 CPU kernel ABI (`runtime/src/iree/hal/local/executable_library.h`): `int fn(environment, dispatch_state,
@@ -211,16 +240,17 @@ any OS; `false` gives a system library (for debuggers and profiler symbols).
   Metal Toolchain; use: xcodebuild -downloadComponent MetalToolchain` … `failed to compile to MTLLibrary from MSL`.
   Fix: `--iree-metal-compile-to-metallib=false` (embed MSL; the driver calls `newLibraryWithSource:` at load time) or
   install the component.
-- Runs on the GPU with `rt.Config("metal")` / `--device=metal`; results matched JAX within 1e-7.
+- Runs on the GPU with `rt.Config("metal")` / `--device=metal`; results matched JAX (max |diff| 1.04e-7).
 
 ## Parameters (external weights, verified)
 
 - Formats `.irpa` (IREE archive, aligned, splats), `.gguf`, `.safetensors`. The module holds `util.global @w =
   #flow.parameter.named<"model"::"w">`.
 - Export while compiling: `--iree-parameter-export=model=weights.irpa --iree-parameter-export-minimum-size=65536`
-  **plus** `--iree-preprocessing-pass-pipeline="builtin.module(iree-flow-outline-constants)"`; without the outlining,
-  the export sees only inline constants and silently writes no file (a 668 KB module became 12 KB + a 659 KB weights
-  file with it).
+  **plus** `--iree-preprocessing-pass-pipeline="builtin.module(iree-flow-outline-constants)"` (a 668 KB module became
+  12 KB + a 659 KB weights file). Without the outlining nothing is exported, silently: the export pass (end of global
+  optimization) takes only `util.global`s with serializable initial values ≥ the minimum size, and frontend weights
+  are still inline `arith.constant`s there (outlined in the flow phase).
 - Run: `iree-run-module --parameters=model=weights.irpa …`; Python: `idx = rt.ParameterIndex(); idx.load(path)`,
   `pm = rt.create_io_parameters_module(config.vm_instance, idx.create_provider(scope="model"))`,
   `rt.load_vm_modules(pm, rt.create_hal_module(config.vm_instance, config.device), main_module, config=config)`.
@@ -229,11 +259,11 @@ any OS; `false` gives a system library (for debuggers and profiler symbols).
 
 ## Frontends
 
-- JAX: `jax.jit(f).lower(...).as_text()` or a `jax.export` artifact, with `--iree-input-type=stablehlo` (detected
-  automatically). **JAX 0.12 turns closed-over arrays larger than 1024 bytes into extra `{jax.const = true}`
-  arguments**, so IREE's `main` then expects the weights as inputs; use `jax.export` or raise
-  `jax_embedded_constants_max_bytes` (verified). IREE's PJRT plugin for JAX (`integrations/pjrt`) is experimental and
-  pinned to an old JAX.
+- JAX: `jax.jit(f).lower(...).as_text()` or a `jax.export` artifact (its VHLO bytes, `exp.mlir_module_serialized`,
+  compile directly), with `--iree-input-type=stablehlo` (detected automatically). **JAX 0.12 turns closed-over arrays
+  larger than 1024 bytes into extra `{jax.const = true}` arguments**, so IREE's `main` then expects the weights as
+  inputs; use `jax.export` or raise `jax_embedded_constants_max_bytes` (verified). IREE's PJRT plugin for JAX
+  (`integrations/pjrt`) is experimental and pinned to an old JAX.
 - PyTorch: the separate `iree-turbine` package (`torch.compile(m, backend="turbine_cpu")`,
   `iree.turbine.aot.export(m, args)`). ONNX: `iree-import-onnx model.onnx --opset-version 17 -o model.mlir` (needs the
   `onnx` extra; typical failure `failed to legalize operation 'torch.operator'`). TFLite through TOSA is marked
@@ -244,9 +274,9 @@ any OS; `false` gives a system library (for debuggers and profiler symbols).
 | Old | Now |
 |---|---|
 | `--iree-hal-target-backends=llvm-cpu` | `--iree-hal-target-device=local --iree-hal-local-target-device-backends=llvm-cpu` (old still works) |
-| `module attributes {hal.device.targets = [...]}` | `util.global @__device_0 = #hal.device.target<...>` |
+| `module attributes {hal.device.targets = [...]}` | `util.global @__device_0 = #hal.device.target<...>` (the attribute is still accepted, and is what `--iree-hal-target-backends` produces internally; `iree-hal-materialize-target-devices` turns it into device globals) |
 | `!flow.dispatch.tensor`, `flow.dispatch.tensor.load/store` | `!iree_tensor_ext.dispatch.tensor`, `iree_tensor_ext.dispatch.tensor.load/store` |
-| fusion flags `--iree-flow-*` | `--iree-dispatch-creation-*` (some `--iree-flow-*` debug flags remain) |
+| fusion flags `--iree-flow-*` | `--iree-dispatch-creation-*` (old names fail with a "Did you mean"); kept: `--iree-flow-enable-pad-handling` (a dispatch-creation option) and `break-dispatch`, `trace-dispatch(-tensors)`, `dump-dispatch-graph`, `export-benchmark-funcs`, `zero-fill-empty-tensors`, `inline-constants-max-byte-length` |
 | `CPUDoubleTilingExpert`, `tile_sizes = [[...]]` on CPU | `#iree_cpu.pipeline<DoubleTilingExpert>`, `#iree_cpu.lowering_config<...>` |
 | `--iree-opt-export-parameters` | `--iree-parameter-export` (old = deprecated alias) |
 | `iree-compiler`, `iree-runtime`, `shark-turbine` packages | `iree-base-compiler`, `iree-base-runtime`, `iree-turbine` |
@@ -254,21 +284,22 @@ any OS; `false` gives a system library (for debuggers and profiler symbols).
 ## Pitfalls
 
 1. Import `iree.compiler.version` / `iree.runtime.version` explicitly.
-2. The default is `--iree-opt-level=O0`; pass `O2`/`O3` for performance work.
+2. The default is `--iree-opt-level=O0`; pass `O2`/`O3` for performance work and say which level you measured.
 3. Always set a target CPU (`host` or a name).
-4. CUDA/ROCm need the Linux compiler wheel.
-5. Metal: install the Metal Toolchain or use `--iree-metal-compile-to-metallib=false`.
-6. JAX 0.12's constant hoisting changes the function signature.
-7. Parameter export needs `iree-flow-outline-constants` for frontend constants.
-8. `--mlir-print-ir-*` prints to stderr; `--compile-to` prints to stdout or `-o`.
+4. CUDA/ROCm need a Linux or Windows compiler wheel (not macOS).
+5. CUDA: no `sm_90`/`sm_100` (use `sm_80`), never newer than the GPU; ROCm: `gfx942`/`gfx950`, not `cdna3`/`rdna3`.
+6. Metal: install the Metal Toolchain or use `--iree-metal-compile-to-metallib=false`.
+7. JAX 0.12's constant hoisting changes the function signature.
+8. Parameter export needs `iree-flow-outline-constants` for frontend constants.
+9. `--mlir-print-ir-*` prints to stderr; `--compile-to` prints to stdout or `-o`.
 
 ## Examples (each ends with OK)
 
 `01_jax_to_iree_cpu` (JAX → StableHLO → `.vmfb`, run from Python and with the command-line tools, the `.vmfb` as a ZIP),
 `02_phase_dumps` (what appears at each phase; O0 vs O2 fusion; printing after one pass; resuming), `03_executable_dumps`
 (LLVM IR, assembly, configurations, one dispatch benchmarked), `04_metal_gpu` (Metal on the Mac GPU; needs Metal),
-`05_cross_compile_gpu` (CUDA sm_120, ROCm gfx942 and Vulkan device code; CUDA/ROCm parts are skipped where the compiler
-lacks them; on a machine with the GPU it runs the CUDA module from Python and the Vulkan one with `iree-run-module` on
-the matching device), `06_parameters` (constant hoisting, exporting weights to `.irpa`). The examples compare with JAX
-on the CPU (`JAX_PLATFORMS=cpu`): JAX's default float32 matmul precision on NVIDIA GPUs is too low for a reference
-(see **xla**).
+`05_cross_compile_gpu` (cross-compiles CUDA sm_120, ROCm gfx942 and Vulkan sm_120, compile and dump only; checks that
+sm_90a fails with `missing GPU target`; then compiles for the GPUs present, NVIDIA arch from libcuda and AMD gfx from
+KFD's `gfx_target_version`, and runs on `cuda` (sm_80 fallback for sm_90/sm_100), the NVIDIA Vulkan device and `hip`),
+`06_parameters` (constant hoisting, exporting weights to `.irpa`). They compare with JAX on the CPU
+(`JAX_PLATFORMS=cpu`): JAX's default float32 matmul precision on NVIDIA GPUs is too low for a reference (see **xla**).

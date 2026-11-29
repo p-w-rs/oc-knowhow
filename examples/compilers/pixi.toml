@@ -5,6 +5,8 @@ channels = ["conda-forge"]
 platforms = [
   { name = "linux-64-cuda", platform = "linux-64", cuda = "13" },
   { name = "linux-64-cpu", platform = "linux-64" },
+  # 64-bit Arm Linux with CUDA 13: NVIDIA Jetson (Orin with JetPack 7, Thor) and Grace (GH200, GB200) machines
+  { name = "linux-aarch64-cuda", platform = "linux-aarch64", cuda = "13" },
   "osx-arm64",
 ]
 
@@ -46,6 +48,27 @@ cuda-cccl = "*"
 cuda-cudart-dev = "*"
 triton = "*"
 
+[feature.tvm.target.linux-aarch64-cuda.dependencies]
+pytorch-cpu = "*"
+cuda-version = "13.*"
+cuda-bindings = "*"
+cuda-nvrtc = "*"
+cuda-nvrtc-dev = "*"
+cuda-cccl = "*"
+cuda-cudart-dev = "*"
+
+# TVM gives NVRTC the CUDA headers under CUDA_PATH, else under the nvcc found on PATH, else /usr/local/cuda: use this
+# environment's headers, which match its NVRTC (a system CUDA can be older or newer).
+# The wheel's tvm/lib/libtvm_runtime_cuda.so needs libcudart.so.13 but has no search path into this environment, and
+# `import tvm` skips it silently when it cannot load: without a system CUDA 13 runtime tvm.cuda(0).exist is then False.
+[feature.tvm.target.linux-64-cuda.activation.env]
+CUDA_PATH = "$CONDA_PREFIX"
+LD_LIBRARY_PATH = "$CONDA_PREFIX/lib"
+
+[feature.tvm.target.linux-aarch64-cuda.activation.env]
+CUDA_PATH = "$CONDA_PREFIX"
+LD_LIBRARY_PATH = "$CONDA_PREFIX/lib"
+
 # tinygrad from its master branch (v0.14.0 on PyPI is 1499 commits older), pinned to the commit the skills cite.
 # libLLVM: the CPU:LLVM renderer, and on macOS the host side of every device (HCQ_RUNTIME_DEV defaults to CPU:LLVM);
 # tinygrad looks only in Homebrew's folders on macOS, so LLVM_PATH points it at this environment's copy.
@@ -65,16 +88,51 @@ LLVM_PATH = "$CONDA_PREFIX/lib/libLLVM-21.dylib"
 [feature.tinygrad.target.linux-64.activation.env]
 LLVM_PATH = "$CONDA_PREFIX/lib/libLLVM-21.so"
 
+[feature.tinygrad.target.linux-aarch64.activation.env]
+LLVM_PATH = "$CONDA_PREFIX/lib/libLLVM-21.so"
+
+# tinygrad looks for NVRTC and nvJitLink only in system folders unless NVRTC_PATH / NVJITLINK_PATH name a file or a
+# folder, and NVRTC gets -I$CUDA_PATH/include (else /usr/local/cuda/include): point all three at this environment.
+# Without an NVRTC the CUDA device silently falls back to tinygrad's PTX renderer (no bf16/fp8 tensor cores).
+[feature.tinygrad.target.linux-64-cuda.activation.env]
+LLVM_PATH = "$CONDA_PREFIX/lib/libLLVM-21.so"
+NVRTC_PATH = "$CONDA_PREFIX/lib"
+NVJITLINK_PATH = "$CONDA_PREFIX/lib"
+CUDA_PATH = "$CONDA_PREFIX/targets/x86_64-linux"
+
+[feature.tinygrad.target.linux-aarch64-cuda.activation.env]
+LLVM_PATH = "$CONDA_PREFIX/lib/libLLVM-21.so"
+NVRTC_PATH = "$CONDA_PREFIX/lib"
+NVJITLINK_PATH = "$CONDA_PREFIX/lib"
+CUDA_PATH = "$CONDA_PREFIX/targets/sbsa-linux"
+
+# DEV=CUDA hands NVRTC's PTX to the driver, whose JIT rejects a PTX ISA newer than itself
+# (CUDA_ERROR_UNSUPPORTED_PTX_VERSION): NVRTC 13.0 writes PTX 9.0, which every CUDA 13 driver (580 and later) accepts.
+# cuda-cudart-dev: cuda_fp16.h, cuda_bf16.h and cuda_fp8.h for half, bfloat16 and fp8 kernels. libnvjitlink: DEV=NV:PTX
+# links tinygrad's own PTX into a cubin.
 [feature.tinygrad.target.linux-64-cuda.dependencies]
-cuda-version = "13.*"
+cuda-version = "13.0.*"
 cuda-nvrtc = "*"
 cuda-cudart = "*"
+cuda-cudart-dev = "*"
+libnvjitlink = "13.0.*"
+
+[feature.tinygrad.target.linux-aarch64-cuda.dependencies]
+cuda-version = "13.0.*"
+cuda-nvrtc = "*"
+cuda-cudart = "*"
+cuda-cudart-dev = "*"
+libnvjitlink = "13.0.*"
 
 # OpenXLA: JAX 0.12.1 (built from XLA 97b8433 with StableHLO dc47f83) and IREE 3.14.
 [feature.openxla.dependencies]
 python-flatbuffers = "*"
 onnx = "*"
 cxx-compiler = "*"
+
+# JAX reserves 75 % of a GPU's memory when it starts unless told otherwise: the examples run on shared GPUs too
+[feature.openxla.activation.env]
+XLA_PYTHON_CLIENT_PREALLOCATE = "false"
 
 [feature.openxla.pypi-dependencies]
 jax = "==0.12.1"
@@ -83,6 +141,10 @@ iree-base-compiler = "==3.14.0"
 iree-base-runtime = "==3.14.0"
 
 [feature.openxla.target.linux-64-cuda.pypi-dependencies]
+jax-cuda13-plugin = { version = "==0.12.1", extras = ["with-cuda"] }
+jax-cuda13-pjrt = "==0.12.1"
+
+[feature.openxla.target.linux-aarch64-cuda.pypi-dependencies]
 jax-cuda13-plugin = { version = "==0.12.1", extras = ["with-cuda"] }
 jax-cuda13-pjrt = "==0.12.1"
 

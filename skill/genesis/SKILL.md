@@ -97,9 +97,10 @@ frameworks at equal physics dt, solver iterations and contact settings, and meas
 `examples/speed_benchmark/franka.py` claims 43 M FPS for a Franka with 30 000 envs (a no-contact best case; 32 M with
 the arm in floor contact).
 
-A llama-server holding 24 GB of the GPU at 0 % utilization changed nothing here; on 2P (20 Nov) another user's jobs at
-99 % utilization cut the same script to 0.12 M env-steps/s (~23× slower): **throughput on a busy GPU says nothing about
-the simulator**. Check `nvidia-smi` utilization (not just memory) before benchmarking; compare versions back to back.
+A llama-server holding 24 GB of the GPU at 0 % utilization changed nothing here; on a shared RTX PRO 6000 (20 Nov)
+another user's jobs at 99 % utilization cut the same script to 0.12 M env-steps/s (~23× slower): **throughput on a
+busy GPU says nothing about the simulator**. Check `nvidia-smi` utilization (not just memory) before benchmarking;
+compare versions back to back.
 `torch.cuda.max_memory_allocated()` showed only 0.2–0.8 GB because Quadrants allocations are not counted, so use
 `nvidia-smi`.
 

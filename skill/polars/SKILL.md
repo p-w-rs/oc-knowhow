@@ -205,7 +205,7 @@ separator=" ", include_header=False)` then `plot "x.dat" using 1:2 with lines`. 
 ## 9. GPU engine (cudf-polars)
 
 ```toml
-# pixi.toml (tested on 2P: RTX PRO 6000 Blackwell 96 GB, driver 580, CUDA 13.0)
+# pixi.toml (tested on an RTX PRO 6000 Blackwell 96 GB, driver 580, CUDA 13.0)
 [workspace]
 channels = ["conda-forge"]
 platforms = [{ name = "linux-64-cuda", platform = "linux-64", cuda = "13" }]
@@ -248,7 +248,7 @@ Not supported (27.02a56, same in 26.10): **`join_asof`** (`Unsupported join type
 `.rolling("ts", period=…)` context and `rolling_mean(n)` work), **Categorical/Enum** group/sort keys (`Grouping by
 Categorical/Enum keys is not supported`; cast to String), `map_elements`/Python UDFs.
 
-**Benchmarks** (2P: 112 cores, 503 GB RAM; GPU shared with another job, capped at 34 GB; synthetic sensor log,
+**Benchmarks** (a 112-core server, 503 GB RAM; GPU shared with another job, capped at 34 GB; synthetic sensor log,
 9 columns, 10M rows per zstd Parquet file, 346 MB each; warm second run, seconds, `scan_parquet` → result
 including the read):
 

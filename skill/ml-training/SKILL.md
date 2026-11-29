@@ -8,9 +8,12 @@ description: Train and evaluate models reproducibly on NVIDIA and AMD GPUs — P
 ## Environment
 
 - One Pixi workspace per project, committed with `pixi.lock`. NVIDIA and AMD in **separate environments**:
-  - `cuda`: conda-forge `pytorch-gpu` + `cuda-version = "13.*"` on a platform that declares CUDA
-    (`platforms = [{ platform = "linux-64", cuda = "13.0" }]`; `[system-requirements]` is the deprecated form).
-    conda-forge can lag PyPI by a minor (Nov 2026: 2.14.1 vs 2.15.0); else use the `whl/cu13x` index as below.
+  - `cuda`: conda-forge `pytorch-gpu` + `cuda-version = "13.*"` on a platform that declares CUDA **and the oldest
+    GPU's compute capability**: `platforms = [{ name = "linux-64-cuda", platform = "linux-64", cuda = { driver = "13",
+    arch = "7.5" } }]` (`[system-requirements]` is the deprecated form). Without `arch`, conda-forge's cuDNN locks its
+    "no GPU" `cuda-arch` build, and Pixi ≥ 0.85 then refuses the CUDA platform on a GPU machine, or silently installs
+    a CPU platform listed next to it (verified Nov 2026; details and workarounds in the pixi skill). conda-forge can lag
+    PyPI by a minor (29 Nov 2026: both 2.15.0); else use the `whl/cu13x` index as below.
     For `torch.compile` on GPU also add `cuda-cudart-dev` (Triton compiles a helper against `cuda.h`; without it:
     `fatal error: cuda.h: No such file or directory`) and a C compiler (system `gcc`, or conda-forge `c-compiler`).
     Blackwell (sm_100/sm_120) is in the conda-forge builds (`torch.cuda.get_arch_list()`). Builds for a newer CUDA

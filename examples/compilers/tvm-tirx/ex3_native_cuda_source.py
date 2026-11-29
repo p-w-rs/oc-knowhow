@@ -1,11 +1,11 @@
 # env: tvm
 # expect-contains: OK
-# Shows: native TIRx CUDA kernels (docs/tirx/native_basics/cuda) compiled to CUDA C++ on a Mac without a GPU
-# or NVRTC: a shared-memory tree reduction (alloc_shared, cta_sync, while, thread predicate), a warp all-reduce
-# with tvm_warp_shuffle_xor, raw CUDA injected with Tx.cuda.func_call, launch-bound attributes, a thread-block
-# cluster, a symbolic size and @Tx.jit + constexpr specialization. Then what does NOT work here: launching
-# (the CUDA module is a source-only fallback) and NVRTC compilation (no cuda-bindings).
-# Generates CUDA source only (it never launches a kernel), so it runs the same with or without an NVIDIA GPU.
+# Shows: native TIRx CUDA kernels (docs/tirx/native_basics/cuda) compiled to CUDA C++ for sm_90a, also on a Mac
+# without a GPU or NVRTC: a shared-memory tree reduction (alloc_shared, cta_sync, while, thread predicate), a warp
+# all-reduce with tvm_warp_shuffle_xor, raw CUDA injected with Tx.cuda.func_call, launch-bound attributes, a
+# thread-block cluster, a symbolic size and @Tx.jit + constexpr specialization. On a machine with an NVIDIA GPU it
+# then builds the same kernels for that GPU and checks their results (the cluster kernel needs compute capability
+# 9.0+); without one it shows what does not work (no CUDA device; NVRTC needs cuda-bindings).
 from __future__ import annotations  # needed for Tx.constexpr inside annotations (@Tx.jit)
 
 import re
@@ -19,7 +19,11 @@ TARGET = tvm.target.Target({"kind": "cuda", "arch": "sm_90a"})
 
 
 def cuda_source(func, name="main"):
-    exe = tvm.compile(tvm.IRModule({name: func}), target=TARGET, tir_pipeline="tirx")
+    # With cuda-bindings installed (Linux), tvm.compile also compiles the source with NVRTC, which takes the arch
+    # from Target.current() and otherwise from the local GPU: without `with TARGET:` a Jetson Orin (sm_87) fails on
+    # the cluster kernel ("ptxas ... Feature '%clusterid' requires .target sm_90 or higher").
+    with TARGET:
+        exe = tvm.compile(tvm.IRModule({name: func}), target=TARGET, tir_pipeline="tirx")
     dev_mod = exe.mod.imports[0]
     assert dev_mod.kind == "cuda"
     return exe, dev_mod.inspect_source()
@@ -141,20 +145,66 @@ full = exes["block_sum"].mod.imports[0].inspect_source()
 print("===== start of the full CUDA file (header that TVM prepends) =====")
 print("\n".join(full.splitlines()[:12]))
 
-print("\n===== what does not work on this Mac =====")
-a = tvm.runtime.tensor(np.arange(256, dtype="float32"))  # CPU tensor; there is no CUDA device here
-o = tvm.runtime.tensor(np.zeros(1, dtype="float32"))
-print("tvm.cuda(0).exist =", tvm.cuda(0).exist)
-try:
-    exes["block_sum"](a, o)
-    raise SystemExit("expected launching to fail")
-except Exception as e:  # noqa: BLE001
-    print("launch ->", type(e).__name__ + ":", " ".join(str(e).split())[:260])
-try:
-    from tvm.support import nvcc
+dev = tvm.cuda(0)
+print("\ntvm.cuda(0).exist =", dev.exist)
+if dev.exist:
+    # Build for this GPU: Target.from_device reads its arch (e.g. sm_120, sm_87), and compiling inside `with target:`
+    # makes NVRTC use the same arch. Calling the Executable runs its "main".
+    target = tvm.target.Target.from_device(dev)
+    cc = tuple(int(v) for v in dev.compute_version.split("."))
+    print(f"===== running on {dev.device_name} (compute {dev.compute_version}, target arch {target.arch}) =====")
 
-    nvcc.compile_cuda(full, target_format="ptx", arch="sm_90a")  # NVRTC through cuda-bindings by default
-    print("NVRTC compiled PTX (cuda-bindings present)")
-except Exception as e:  # noqa: BLE001
-    print("NVRTC ->", type(e).__name__ + ":", " ".join(str(e).split())[:200])
+    def build(func):
+        with target:
+            return tvm.compile(tvm.IRModule({"main": func}), target=target, tir_pipeline="tirx")
+
+    def on_gpu(arr):
+        return tvm.runtime.tensor(np.ascontiguousarray(arr), dev)
+
+    rng = np.random.default_rng(0)
+    out = on_gpu(np.zeros(1, "float32"))
+    build(block_sum)(on_gpu(np.arange(256, dtype="float32")), out)
+    assert out.numpy()[0] == 32640.0, out.numpy()
+    w = on_gpu(np.zeros(32, "float32"))
+    build(warp_reduce)(w)
+    assert (w.numpy() == 496.0).all(), w.numpy()  # butterfly all-reduce: every lane holds 0 + 1 + ... + 31
+    x = rng.standard_normal(256).astype("float32")
+    y = on_gpu(np.zeros(256, "float32"))
+    build(relu_raw)(on_gpu(x), y)
+    np.testing.assert_array_equal(y.numpy(), np.maximum(x, 0))
+    p, q = rng.standard_normal(256).astype("float32"), rng.standard_normal(256).astype("float32")
+    r = on_gpu(np.zeros(256, "float32"))
+    build(add.specialize(N=256))(on_gpu(p), on_gpu(q), r)
+    np.testing.assert_array_equal(r.numpy(), p + q)
+    v = np.arange(100, dtype="float32")
+    s = on_gpu(np.zeros(100, "float32"))
+    build(scale_dyn)(on_gpu(v), s)  # n = 100 comes from the tensor's shape at call time
+    np.testing.assert_array_equal(s.numpy(), 2 * v)
+    ran = ["block_sum = 32640", "warp_reduce = 496 in every lane", "relu_raw", "add_256", "scale_dyn (n=100)"]
+    if cc >= (9, 0):
+        m = np.arange(8 * 128, dtype="float32").reshape(8, 128)
+        c = on_gpu(np.zeros((8, 128), "float32"))
+        build(cluster_copy)(on_gpu(m), c)  # 4 clusters of 2 CTAs
+        np.testing.assert_array_equal(c.numpy(), m)
+        ran.append("cluster_copy")
+    else:
+        print("cluster_copy: skipped (thread-block clusters need compute capability 9.0 or newer)")
+    print("results correct:", ", ".join(ran))
+else:
+    print("===== what does not work without an NVIDIA GPU =====")
+    a = tvm.runtime.tensor(np.arange(256, dtype="float32"))  # CPU tensors: there is no CUDA device to allocate on
+    o = tvm.runtime.tensor(np.zeros(1, dtype="float32"))
+    try:
+        exes["block_sum"](a, o)
+        raise SystemExit("expected the call to fail")
+    except Exception as e:  # noqa: BLE001
+        # the host wrapper checks each argument's device before it launches anything
+        print("call with CPU tensors ->", type(e).__name__ + ":", " ".join(str(e).split())[:260])
+    try:
+        from tvm.support import nvcc
+
+        nvcc.compile_cuda(full, target_format="ptx", arch="sm_90a")  # NVRTC through cuda-bindings by default
+        print("NVRTC compiled PTX (cuda-bindings present)")
+    except Exception as e:  # noqa: BLE001
+        print("NVRTC ->", type(e).__name__ + ":", " ".join(str(e).split())[:200])
 print("OK")

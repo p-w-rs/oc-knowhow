@@ -27,6 +27,14 @@ N = 128
 TARGET = tvm.target.Target({"kind": "llvm", "num-cores": 4})
 
 
+def preload_builder_worker():
+    # default_build imports tvm.s_tir.tensor_intrin inside each timed build (9 s on an M-series Mac, 13 s on a Xeon,
+    # 25 s on a Jetson Orin), and LocalBuilder starts fresh worker processes for every batch, so on a slow CPU every
+    # build hits the 30 s timeout ("LocalBuilder: Timeout, killed after 30.0 seconds"). The initializer runs untimed
+    # once per worker process.
+    import tvm.s_tir.tensor_intrin  # noqa: F401
+
+
 @T.prim_func(s_tir=True)
 def matmul(A: T.Buffer((N, N), "float32"), B: T.Buffer((N, N), "float32"),
            C: T.Buffer((N, N), "float32")):
@@ -80,8 +88,9 @@ def main():
     work_dir = tempfile.mkdtemp(prefix="ms_")
     t0 = time.perf_counter()
     # population_size 512 (the default) spends most of a tiny run evolving candidates; 128 is plenty here.
+    builder = ms.builder.LocalBuilder(max_workers=4, initializer=preload_builder_worker)
     db = ms.tune_tir(mod=mod, target=TARGET, work_dir=work_dir, max_trials_global=32,
-                     num_trials_per_iter=16, seed=0,
+                     num_trials_per_iter=16, seed=0, builder=builder,
                      strategy=ms.search_strategy.EvolutionarySearch(population_size=128))
     print(f"\ntune_tir (32 trials) took {time.perf_counter() - t0:.1f} s; returned {type(db).__name__}; files:")
     for root, _, files in os.walk(work_dir):
@@ -92,6 +101,9 @@ def main():
     secs = sorted(float(np.mean([float(s) for s in r.run_secs])) * 1e3 for r in records if r.run_secs)
     print(f"{len(records)} records; fastest measured (ms): {[round(s, 4) for s in secs[:5]]}")
     assert len(records) >= 16
+    # a failed build or run is still recorded, with run_secs = [1e10] s (measure_callback/add_to_database.cc; the
+    # database treats kMaxMeanTime = 1e10 as "no measurement"): require at least one real one
+    assert secs and secs[0] < 1e3, "no candidate built and ran (see the task log in work_dir/logs)"
 
     # 3) What a record is: one line of database_tuning_record.json = [workload index, record JSON], and the
     #    record holds the trace (instructions + the decisions taken at each Sample*), run_secs, the target and

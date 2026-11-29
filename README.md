@@ -119,7 +119,9 @@ pixi run compiler-examples -- --skill tvm-tensorir              # one skill; --f
 pixi run compiler-examples -- --remote <ssh-host>               # on another machine (for example one with an NVIDIA GPU)
 ```
 
-Examples that need a Metal GPU, an NVIDIA GPU or clang say so in their first lines and are skipped elsewhere.
+Examples that need a Metal GPU, an NVIDIA GPU or clang say so in their first lines and are skipped elsewhere. They are
+tested on an Apple silicon Mac (CPU and Metal) and on Linux x86-64 and aarch64 with NVIDIA GPUs from sm_87 to sm_120;
+GPU code for AMD is only compiled so far.
 
 ## Development
 

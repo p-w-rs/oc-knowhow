@@ -7,10 +7,11 @@ description: OpenXLA's XLA compiler at implementation depth (Nov 2026, the commi
 
 Pinned and validated: XLA `97b8433` (17 Nov 2026), the commit jaxlib **0.12.1** was built from (JAX pins it in
 `MODULE.bazel`); StableHLO 1.25.3, Shardy `57fffc2`. "(verified)" = run with JAX on XLA:CPU on macOS arm64 and
-Ubuntu, and, in the GPU sections where it says so, with `jax-cuda13-plugin` 0.12.1 on an NVIDIA RTX PRO 2000 Blackwell
-laptop GPU (sm_120; example 06). Other GPU statements are read in the source at the pin. Library ids: `xla-source` (docs, `xla/hlo`, `xla/service`, `xla/backends`, `xla/pjrt`, `xla/ffi`,
-`xla/AGENTS.md`), `jax-source` (lowering, `jax/_src/compiler.py`, plugins), `stablehlo-source`, `shardy-source`.
-Related: **stablehlo** (the input), **iree** (the other StableHLO compiler), **tensor-compilers** (vs TVM and tinygrad).
+Ubuntu, and, in the GPU sections where it says so, with `jax-cuda13-plugin` 0.12.1 on NVIDIA GPUs: RTX PRO Blackwell
+(sm_120), H100 (sm_90), B200 (sm_100) and Jetson AGX Orin (sm_87); example 06 passed on sm_120, sm_90 and sm_100.
+Other GPU statements are read in the source at the pin. Library ids: `xla-source` (docs, `xla/hlo`, `xla/service`,
+`xla/backends`, `xla/pjrt`, `xla/ffi`, `xla/AGENTS.md`), `jax-source` (lowering, `jax/_src/compiler.py`, plugins),
+`stablehlo-source`, `shardy-source`. Related: **stablehlo**, **iree**, **tensor-compilers** (vs TVM and tinygrad).
 
 ## Ground truth first
 
@@ -50,8 +51,8 @@ first, code generation handles the rest; autotuning picks between them per fusio
 
 | Step | Where (`xla-source`) | Notes |
 |---|---|---|
-| plugin side serializes StableHLO for the plugin's version | `xla/pjrt/c_api_client/pjrt_c_api_client.cc` → `xla/pjrt/mlir_to_hlo.cc` | VHLO portable artifact, `StablehloCompatibilityExpander`, Shardy round-trip export, target `WEEK_12` |
-| C API compile | `xla/pjrt/c/pjrt_c_api_wrapper_impl.cc` | `PJRT_Program.format` = `"mlir"`, `"hlo"` or `"hlo_with_config"` |
+| plugin side serializes StableHLO for the plugin's version | `xla/pjrt/c_api_client/pjrt_c_api_client.cc` → `xla/pjrt/mlir_to_hlo.cc` | VHLO portable artifact at min(plugin's `stablehlo_current_version` attribute, own version; WEEK_12 = 1.19.0 only if the plugin reports none); `sdy` stays native, downgraded to the plugin's `sdy_current_version`; CHLO kept as composites, `StablehloCompatibilityExpander` |
+| C API compile | `xla/pjrt/c/pjrt_c_api_wrapper_impl.cc` | `PJRT_Program.format` = `"mlir"` (text, bytecode or portable artifact) or `"hlo"` (`HloModuleProto`); `PJRT_Executable_OptimizedProgram` returns `"hlo_with_config"` |
 | parse + upgrade | `xla/pjrt/mlir_to_hlo.cc` | "Failed to parse using StableHLO v…" = version skew |
 | `MlirToXlaComputation` | `xla/pjrt/mlir_to_hlo.cc` | GSPMD fallback, Shardy export, CHLO → StableHLO (some kept as high-level MHLO), complex-math expander, constant sinking |
 | `ConvertStablehloToHlo*` | `xla/hlo/translate/stablehlo.cc` | runs StableHLO's aggressive simplification first |
@@ -99,15 +100,15 @@ scheduled, fused, laid out and carries `backend_config`s.
 - Passes are `HloModulePass`es; `HloPassPipeline` runs them in order with invariant checkers; `HloPassFix<P>` reruns
   to a fixed point. `RunImpl` must report `changed` truthfully (with
   `xla_unsupported_crash_on_hlo_pass_silent_hlo_change` the pipeline hashes the module and fails on a wrong report).
-- Filters: `--xla_disable_hlo_passes=` / `--xla_enable_hlo_passes_only=` (mutually exclusive) match pass names and
-  occurrences such as `simplification/algsimp:2`; `--xla_disable_all_hlo_passes`.
+- Filters: `--xla_disable_hlo_passes=` / `--xla_enable_hlo_passes_only=` (setting both is a CHECK crash) take pass
+  names, `pipeline/pass` scopes, 0-based occurrences (`simplification/algsimp:2`) and `@<pass_id>`; a plain name also
+  matches a whole pipeline (on GPU, `fusion` disables the entire fusion pipeline); `--xla_disable_all_hlo_passes`.
 - Pass names in dumps and filters are `name()` strings, not class names: `CpuInstructionFusion` → `fusion`,
   `FusionWrapper` → `fusion-wrapper`, `LibraryRewriter` → `dot-library-rewriter`, `AlgebraicSimplifier` → `algsimp`,
   `CpuLayoutAssignment` → `layout-assignment`, `ParallelTaskAssigner` → `cpu-parallel-task-assigner`, `ShardyXLA` →
   `shardy-xla`, `SpmdPartitioner` → `spmd-partitioning` (verified); GPU: `priority-fusion`, `multi_output_fusion`,
   `triton-gemm-rewriter` (GemmFusion), `cublas-gemm-rewriter` (GemmRewriter), `triton-softmax-rewriter`,
-  `config-assigner` (autotuning), `latency-hiding-scheduler`, `rematerialization`, thunk pass
-  `command-buffer-conversion`.
+  `config-assigner`, `latency-hiding-scheduler`, `rematerialization`, thunk pass `command-buffer-conversion`.
 - New in 2026: declarative pipelines (`HloPipelineProto`, a string-keyed pass registry, `BuildHloPassPipeline`);
   XLA:GPU builds its pre-SPMD/SPMD stage this way (`xla/service/gpu/gpu_pipeline.cc`).
 
@@ -118,33 +119,36 @@ scheduled, fused, laid out and carries `backend_config`s.
 | `async-collective` | collectives become synchronous |
 | `spmd-partitioner` (partitions > 1) / `sharding-removal` | call-graph flattening, inlining, `shardy-xla` (or ShardingPropagation), `spmd-partitioning` |
 | `HLO passes through layout assignment` | DotDecomposer, OperandUpcaster, RNG/sort/linalg expanders, FloatNormalization (bf16/f8/s4/u4 → wider), BatchNormExpander, DynamicPadder, F16 → F32 dot/conv, `simplification` (fixed point), scatter expansion, TransposeFolding, CSE, `layout-assignment` |
-| `simplification` | `algsimp`, sort simplifier, DCE, gather passes, `tree_reduction_rewriter`, while-loop passes, ReshapeMover, constant folding (fixed point up to 25 iterations; 4 with `xla_cpu_opt_preset=FAST_COMPILE`) |
+| `simplification` (whole pipeline to a fixed point: ≤ 25 iterations, 4 with `xla_cpu_opt_preset=FAST_COMPILE`) | `algsimp`, sort simplifier, DCE, gather passes, `tree_reduction_rewriter`, while-loop passes, ReshapeMover, constant folding, conditional simplifier |
 | `dot-library-passes` | `dot-library-rewriter`: YNNPACK / oneDNN library fusions |
 | `HLO passes after layout assignment` | `fusion`, `fusion-wrapper`, all-reduce combiner, simplification, `cpu-parallel-task-assigner`, buffer-alias optimization, `copy-insertion` |
-| backend | schedule (BFS; DFS memory scheduler with `xla_cpu_scheduler_type=MEMORY_OPTIMIZED`), buffer assignment, ThunkEmitter |
+| backend | schedule (BFS; DFS memory scheduler with `xla_cpu_scheduler_type=CPU_SCHEDULER_TYPE_MEMORY_OPTIMIZED`: the full enum name, the short one aborts `XLA_FLAGS` parsing), buffer assignment, ThunkEmitter |
 
 **Who fuses on CPU** (example 02):
 - **YNNPACK is on by default**: `xla_cpu_experimental_ynn_fusion_type` = INDIVIDUAL_DOT, INDIVIDUAL_CONVOLUTION, REDUCE
   (`xla/debug_options_flags.cc`). A whole row softmax becomes one `__ynn_fusion` (verified).
 - To study XLA's own fusion, drop REDUCE: `compiler_options={"xla_cpu_experimental_ynn_fusion_type":
   "LIBRARY_FUSION_TYPE_INDIVIDUAL_DOT,LIBRARY_FUSION_TYPE_INDIVIDUAL_CONVOLUTION"}` or
-  `XLA_FLAGS=--xla_cpu_experimental_ynn_fusion_type=-REDUCE`. The softmax then becomes 6 fusions: each 512-wide
-  reduce is first split by `TreeReductionRewriter` into reduce-window(32) + reduce for accuracy, and `exp` (two
-  users) stays in one fusion because expensive producers are never duplicated. With `fusion` disabled, every op gets
-  its own single-op `wrapped_*` fusion (9).
+  `XLA_FLAGS=--xla_cpu_experimental_ynn_fusion_type=-REDUCE`. The softmax then becomes 6 fusions (TreeReductionRewriter
+  splits each 512-wide reduce into reduce-window(32) + reduce; `exp`, with two users, is expensive and not duplicated);
+  with `fusion` disabled every op is its own single-op `wrapped_*` fusion (9).
 - `CpuInstructionFusion` rules (`cpu_instruction_fusion.cc`): producers may be elementwise, broadcast, reshape,
   transpose, slice, pad, gather, dynamic-(update-)slice, iota, reverse, concatenate or **reduce**; a fusion is never
-  fused as a producer; at most 5 reductions per fusion (`kMaxReductionsInFusion`); at most 96 operands
-  (`--xla_backend_extra_options=xla_cpu_max_fusion_operands=N`); cheap producers are duplicated into several
-  consumers (verified: `x*x+1` was fused into a reduce and into a multiply).
+  fused as a producer; no reduce joins a fusion that already holds more than 5 (`kMaxReductionsInFusion`, checked
+  with `>`: 6 occur, verified); at most 96 operands (`--xla_backend_extra_options=xla_cpu_max_fusion_operands=N`);
+  non-scalar constants, concatenates of > 8 operands and large minor-dimension concatenates are not fused; a
+  matrix·vector dot + add becomes a `kOutput` fusion; cheap producers are duplicated into several consumers
+  (verified: `x*x+1` was fused into a reduce and into a multiply), except an elementwise op feeding both a softmax's
+  row max and its exp-shift subtract (FMA contraction could make the copies differ by 1 ulp, then inf/NaN).
 
 **CPU code generation and runtime**: `ThunkEmitter` needs a schedule; loop and scatter fusions go to **MLIR fusion
-emitters** (the tiled `xtile` emitter first, on by default; then concatenate, in-place dynamic-update-slice, loop and
-scatter emitters; `xla/backends/cpu/codegen/fusion_emitter.cc`); dot fusions to a dot kernel emitter; plain dots to
-Eigen; FFT to DUCC; YNNPACK/oneDNN fusions to library thunks; custom calls to FFI on platform `"Host"`. Kernels are
-compiled in parallel with ORC JIT (`xla_cpu_parallel_codegen_split_count` = 32), and `ThunkExecutor` runs thunks
-concurrently along buffer-conflict dependencies. Kernel ABI: `XLA_CPU_KernelCallFrame`
-(`kHostExecutionAbiVersion = 5`).
+emitters** (`xla/backends/cpu/codegen/fusion_emitter.cc`: the tiled `xtile` emitter first, on by default, off with
+`--xla_backend_extra_options=xla_cpu_disable_tiled_emitter`, falling back when tiling fails; then the scatter
+emitter; for loop fusions the concatenate, in-place dynamic-update-slice or loop emitter); dot fusions to a dot
+kernel emitter; other dots to Eigen (`DotThunk`) or naive/tiled LLVM IR kernels (`DotImplementationStrategy`); FFT
+to DUCC; YNNPACK/oneDNN fusions to library thunks; custom calls to FFI on platform `"Host"`. Kernels are compiled in
+parallel with ORC JIT (`xla_cpu_parallel_codegen_split_count` = 32), and `ThunkExecutor` runs thunks concurrently
+along buffer-conflict dependencies. Kernel ABI: `XLA_CPU_KernelCallFrame` (`kHostExecutionAbiVersion = 5`).
 
 ## XLA:GPU (`xla/service/gpu/gpu_compiler.cc`)
 
@@ -155,17 +159,17 @@ concurrently along buffer-conflict dependencies. Kernel ABI: `XLA_CPU_KernelCall
 | `collective-optimizations` | all-reduce simplify/fold/split/reassociate, all-gather optimizers, CollectivePipeliner, reduce-scatter creation |
 | convolutions (NVPTX) | ConvRewriter, CudnnFusedConvRewriter, cuDNN padding |
 | `layout assignment`, `layout normalization` | library layout constraints, propagation, copies → transpose + bitcast |
-| post layout | GemmRewriter (→ `__cublas$lt$matmul`), **GemmFusion** (Triton GEMM), **SoftmaxRewriterTriton**, cuDNN norm rewriter, reduction splitters, TreeReductionRewriter, host offloading |
+| post layout | [NVPTX: cuDNN norm rewriter, only with `xla_gpu_enable_cudnn_layer_norm`], **GemmFusion** (Triton GEMM) first, then GemmRewriter (→ `__cublas$lt$matmul`) for the remaining dots, **SoftmaxRewriterTriton**, reduction splitters, TreeReductionRewriter; host offloading |
 | `fusion` (`fusion_pipeline.cc`) | **PriorityFusion**, CSE, **MultiOutputFusion**, [MultiPhaseFusion] |
 | `config-assigner` | autotuning across backends (CUBLASLT, CUDNN, TRITON, BLOCK_LEVEL_EMITTER, NATIVE_EMITTER, TENSOR_IR, …; the old CUBLAS/ROCBLAS backends are gone) |
 | schedule (`gpu_hlo_schedule.cc`) | memory-minimizing scheduler, then the **LatencyHidingScheduler** when enabled |
 | post schedule | async collectives with nothing to overlap → sync, **HloRematerialization** (`remat-pipeline`), `fusion-wrapper`, [HorizontalFusion, experimental] |
 | backend | buffer assignment, ThunkEmitter → emitters → LLVM NVPTX → PTX → cubin; thunk passes incl. **command-buffer-conversion** |
 
-- **PriorityFusion** (`xla/backends/gpu/transforms/priority_fusion.cc`): producers are visited in priority order;
-  a producer is fused into **all** its consumers when the GPU cost model predicts `time_unfused − time_fused > 0`;
-  priorities are updated as the graph changes. MultiOutputFusion then merges siblings and producer–consumer pairs
-  that share inputs.
+- **PriorityFusion** (`xla/backends/gpu/transforms/priority_fusion.cc`): producers go by priority, the cost model's
+  `time_unfused − time_fused` (bitcasts first, constants last); one that can fuse into **all** its users is fused
+  into all of them if its priority is ≥ 0; one that cannot may form a Triton multi-output fusion with a preferred
+  consumer; priorities update as fusion proceeds. MultiOutputFusion then merges siblings and producer–consumer pairs.
 - **Emitter choice** (`hlo_fusion_analysis.cc`): `backend_config.kind` first (`__custom_fusion`, `__triton*`,
   `__cudnn$fusion`, `__tensorir`, `__thread_block_specialized`); otherwise the fusion's **hero**: a reduction →
   reduction emitter, a tiled transpose → transpose emitter, then concatenate, loop (several roots), scatter, sort,
@@ -178,48 +182,55 @@ concurrently along buffer-conflict dependencies. Kernel ABI: `XLA_CPU_KernelCall
   index` with interval constraints, built per op; now implemented on XLA's own `SymbolicExpr`/`SymbolicMap`
   (replacing `mlir::AffineMap`). Used for coalescing analysis, tiling and code generation (also by the CPU emitters).
 - **Triton**: GEMM fusions (`__triton_gemm`, tile sizes autotuned into `triton_gemm_config`), softmax-like fusions
-  (`__triton`), collective emitters (`xla/backends/gpu/codegen/triton/`). cuDNN fusions for convolutions, norms and
-  scaled/ragged dots. NVIDIA TensorIR (`__tensorir`) behind `xla_gpu_experimental_enable_tensor_ir`.
+  (`__triton`), collective emitters (`xla/backends/gpu/codegen/triton/`). Scaled dots reach Triton or cuDNN through
+  GemmFusion's fusion (autotuned); cuDNN fusions (`__cudnn$fusion`) for convolutions and ragged dots and the cuDNN
+  norm rewrite are opt-in (`xla_gpu_experimental_enable_conv_fusion`, `xla_gpu_experimental_use_ragged_dot_fusion`,
+  `xla_gpu_enable_cudnn_layer_norm`, default false), as is NVIDIA TensorIR (`xla_gpu_experimental_enable_tensor_ir`).
 - **PTX → cubin** (`assemble_compilation_provider.cc`): libnvptxcompiler + libnvjitlink, else nvjitlink, else
-  libnvptxcompiler, else `ptxas`/`nvlink` subprocesses, else driver JIT only with
-  `--xla_gpu_unsafe_fallback_to_driver_on_ptxas_not_found`; JAX sets `xla_gpu_cuda_data_dir`.
-- **Scheduling and memory**: the memory limit is device memory (or the configured size) minus parameters and
-  results, times `xla_gpu_memory_limit_slop_factor` (95 %); the LatencyHidingScheduler runs when its flag says so,
-  or at effort ≥ O1, or when the analytical (SOL) estimator supports the module, or with a PGLE profile;
-  rematerialization recomputes or compresses to fit; buffer assignment uses an ordering that matches the
-  command-buffer scheduling mode.
+  libnvptxcompiler, else `ptxas` + `nvlink` subprocesses, else `ptxas` alone, else driver JIT only with
+  `--xla_gpu_unsafe_fallback_to_driver_on_ptxas_not_found`; JAX sets `xla_gpu_cuda_data_dir` when it finds CUDA
+  (`CUDA_ROOT`, or the pip `nvidia.cu13`/`nvidia.cuda_nvcc` package).
+- **Scheduling and memory**: the memory limit is (the configured device memory size, else 80 % of the device's
+  memory) minus parameter and result bytes, times `xla_gpu_memory_limit_slop_factor` (95 %); the
+  LatencyHidingScheduler runs when its flag says so, or at effort ≥ O1, or when the analytical (SOL) estimator
+  supports the module, or with a PGLE profile; rematerialization recomputes or compresses to fit; buffer assignment
+  uses an ordering that matches the command-buffer scheduling mode.
 - **Command buffers** (CUDA graphs): `command-buffer-conversion` replaces runs of at least
-  `xla_gpu_graph_min_graph_size` (5) compatible thunks with a `CommandBufferThunk` that records once and replays;
-  `--xla_gpu_enable_command_buffer=+WHILE,-CUSTOM_CALL` modifies the type list, an empty value disables it. FFI
-  handlers must be marked command-buffer compatible. Verified: the small module above (a few thunks) got none with the
-  defaults and a `CommandBufferThunk` with `--xla_gpu_graph_min_graph_size=1`.
-- **What a real compile looked like** (verified, sm_120, bf16 `softmax(tanh(a @ b))` 1024×512×2048, example 06):
-  the GEMM became a `__triton_nested_gemm_fusion` and the softmax a `__triton` fusion (also with
-  `--xla_gpu_autotune_level=0`); with `--xla_gpu_enable_triton_gemm=false` the GEMM became a `__cublas$lt$matmul`
-  custom call. Passes that changed the module included `triton-gemm-rewriter`, `triton-softmax-rewriter`,
-  `priority-fusion`, `config-assigner`, `convert_triton_gemm_config` and `pdl-launch-annotation` (fusions get
-  `frontend_attributes={xla.pdl_launch="true"}`: programmatic dependent launch); `cublas-gemm-rewriter`,
-  `multi_output_fusion`, `rematerialization` and `latency-hiding-scheduler` left it unchanged. The GEMM's PTX
-  (`.version 9.5`, `.target sm_120a`) uses `mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32`,
-  `ldmatrix.sync.aligned.m8n8.x4[.trans].shared.b16` and `cp.async.cg.shared.global`: Ampere-style instructions;
-  consumer Blackwell (sm_120) has no wgmma or tcgen05.
-- **float32 matmuls on NVIDIA GPUs use reduced precision by default** (verified): a 256×512×256 f32 `a @ b` had a
-  relative error of 3.1e-4 on the GPU vs 8.8e-7 on XLA:CPU; `precision="highest"` (or
-  `jax.default_matmul_precision("float32")`) gave 3.1e-7, and `"high"` behaved like the default. XLA chose a split-K
-  Triton GEMM (`gemm_fusion_dot`, then a `loop_reduce_fusion`). Compare GPU results against CPU or `"highest"`
-  before blaming a compiler bug.
-- Deviceless GPU compiles (with an XLA build): `hlo-opt --platform=CUDA
-  --xla_gpu_target_config_filename=xla/backends/gpu/target_config/specs/<gpu>.txtpb`; specs exist for `rtx6000pro`,
-  `b200`, `b300`, `gb200`, `gb300`, `h100_*`, `h200`, `a100_*`, `a6000`, `v100`, `mi200/300/350/450`, Intel `pvc`,
-  `bmg_g21`, and more.
+  `xla_gpu_graph_min_graph_size` (5) compatible thunks with a `CommandBufferThunk` that records once and replays.
+  Default types FUSION, CUBLAS, CUBLASLT, CUDNN, CUSTOM_CALL, CONDITIONAL, COLLECTIVES_KERNEL, DYNAMIC_SLICE_FUSION (no
+  WHILE): `--xla_gpu_enable_command_buffer=+WHILE,-CUSTOM_CALL` edits the list, an empty value disables it; FFI
+  handlers must be marked compatible. Verified: the small module of the next bullet got none with the defaults and a
+  `CommandBufferThunk` with `--xla_gpu_graph_min_graph_size=1`.
+- **What a real compile looked like** (verified on sm_90, sm_100 and sm_120; bf16 `softmax(tanh(a @ b))`
+  1024×512×2048, example 06): the GEMM became a `__triton_nested_gemm_fusion` and the softmax a `__triton` fusion
+  (also with `--xla_gpu_autotune_level=0`); with `--xla_gpu_enable_triton_gemm=false` the GEMM became a
+  `__cublas$lt$matmul` custom call on all three. Passes that changed the module included `triton-gemm-rewriter`,
+  `triton-softmax-rewriter`, `priority-fusion`, `config-assigner`, `convert_triton_gemm_config` and
+  `pdl-launch-annotation` (fusions get `frontend_attributes={xla.pdl_launch="true"}`: programmatic dependent launch,
+  Hopper and newer only; `xla_gpu_enable_pdl` and `xla_gpu_enable_pdl_launch`, default true); `cublas-gemm-rewriter`,
+  `multi_output_fusion`, `rematerialization` and `latency-hiding-scheduler` left it unchanged.
+- **The GEMM's PTX** (verified; `--xla_dump_emitter_re=ptx`; all `.version 9.5`): H100 (`.target sm_90a`)
+  `wgmma.mma_async.sync.aligned.m64n128k16.f32.bf16.bf16`, `wgmma.fence`/`commit_group`/`wait_group`, TMA
+  (`cp.async.bulk.tensor.2d` loads and a store); B200 (`sm_100a`) `tcgen05.mma.cta_group…`, `tcgen05.alloc`,
+  `dealloc`, `relinquish_alloc_permit`, `tcgen05.ld`/`st.sync.aligned.16x32bx2.x64.b32`, `tcgen05.commit`/`wait`
+  (tensor memory), `ldmatrix`; RTX Blackwell (`sm_120a`) `mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32`,
+  `ldmatrix`, `cp.async` (Ampere-style: consumer Blackwell has no wgmma or tcgen05).
+- **float32 matmuls on NVIDIA GPUs use reduced precision by default** (verified on sm_120): a 256×512×256 f32
+  `a @ b` had a relative error of 3.1e-4 vs 8.8e-7 on XLA:CPU; `precision="highest"` or
+  `jax.default_matmul_precision("float32")` gave 3.1e-7, `"high"` behaved like the default (XLA chose a split-K Triton
+  GEMM, `gemm_fusion_dot` + `loop_reduce_fusion`). Compare against CPU or `"highest"` before blaming a compiler bug.
+- Deviceless GPU compiles (with an XLA build): `hlo-opt --platform=CUDA --xla_gpu_target_config_filename=<spec>`,
+  specs in `xla/backends/gpu/target_config/specs/` (`h100_*`, `h200`, `b200`, `gb200`, `rtx6000pro`, `mi300`, …).
 
 ## Autotuning, effort levels, determinism
 
-- The autotuning pass is `config-assigner`; old flags naming `autotuner` are mapped to it with the warning "The
-  autotuner pass has been renamed to config-assigner…" (verified). It does more than measure: it assigns every Triton
-  fusion its tile configuration, so disabling it breaks compilation (see "Gotchas"); `--xla_gpu_autotune_level=0`
-  keeps the assignment and skips the measuring. Defaults: `xla_gpu_autotune_level=4`, 3 timed runs, Triton GEMM and
-  cuBLASLt on. (`xla_gpu_autotune_gemm_rtol` is a reserved, removed field: don't use it.)
+- The autotuning pass is `config-assigner`; flags naming `autotuner` are mapped to it with the warning "The
+  autotuner pass has been renamed to config-assigner. Please update your flags to use config-assigner." (verified).
+  It also gives every Triton fusion its tile configuration, so disabling it (`--xla_disable_hlo_passes=autotuner`)
+  fails with `INVALID_ARGUMENT: Block level fusion config is required for Triton fusions: …` (verified);
+  `--xla_gpu_autotune_level=0` keeps the assignment and skips the measuring. Defaults: `xla_gpu_autotune_level=4`,
+  3 timed runs, Triton GEMM and cuBLASLt on. (`--xla_gpu_autotune_gemm_rtol` survives only as a deprecated
+  `XLA_FLAGS` alias of `--xla_autotune_rtol`; its `DebugOptions` field is reserved, so `compiler_options` rejects it.)
 - Persist results: `--xla_gpu_per_fusion_autotune_cache_dir=DIR`, or `--xla_gpu_dump_autotune_results_to` /
   `--xla_gpu_load_autotune_results_from`; JAX's persistent compilation cache can enable the per-fusion cache.
 - Determinism (`docs/determinism.md`): compile time → a complete cache plus
@@ -228,19 +239,24 @@ concurrently along buffer-conflict dependencies. Kernel ABI: `XLA_CPU_KernelCall
 - Effort levels: `ExecutionOptions.EffortLevel` O0=9, O1=19, O2=29, O3=39 (`optimization_level`,
   `memory_fitting_level`; `xla/xla.proto`). On GPU only CollectivePipeliner, double-buffer loop unrolling and the
   LatencyHidingScheduler are gated at ≥ O1 (`flag_utils.h`). JAX's `jax_optimization_level` defaults to `'UNKNOWN'`
-  (= `EFFORT_UNKNOWN`, below O1): opt in with `jax.config.update("jax_optimization_level", "O1")`.
+  (= `EFFORT_UNKNOWN`, below O1): opt in with `jax.config.update("jax_optimization_level", "O1")`;
+  `jax_memory_fitting_level` defaults to `'O2'` (passed through, but no XLA:CPU/GPU pass reads it at the pin).
 
 ## SPMD partitioning with Shardy (example 04)
 
-- JAX always compiles with `use_spmd_partitioning=True` and `use_shardy_partitioner=True`
-  (`jax/_src/compiler.py`). StableHLO carries `sdy.mesh`/`sdy.sharding`; inside XLA, `shardy-xla` converts HLO → MLIR,
-  propagates shardings to every op, converts back, then `spmd-partitioning` rewrites the global program into a
-  per-device program (`ENTRY *_spmd`) with collectives. A contraction sharded on `model` gives partial sums and an
-  `all-reduce` over the `model` groups; constraining an output to be replicated gives an `all-gather` (verified on 8
-  fake CPU devices).
+- JAX always compiles with `use_spmd_partitioning=True` and `use_shardy_partitioner=True` (`jax/_src/compiler.py`).
+  StableHLO carries `sdy.mesh`/`sdy.sharding`; inside XLA, `shardy-xla` converts HLO → MLIR, propagates shardings to
+  every op, converts back, then `spmd-partitioning` rewrites the global program into a per-device program
+  (`ENTRY *_spmd`) with collectives. A contraction sharded on `model` gives partial sums and an `all-reduce` over the
+  `model` groups; constraining an output to be replicated gives an `all-gather` (verified on 8 fake CPU devices).
 - A module that still carries GSPMD shardings logs "Module has GSPMD attrs or ops, but Shardy is enabled. Disabling
   Shardy and falling back to using GSPMD propagation." (`xla/pjrt/mlir_to_hlo.cc`).
 - `--xla_force_host_platform_device_count=8` gives fake CPU devices for studying partitioning on a laptop.
+- Real GPUs (verified, 4× H100 with NVLink; `jax.shard_map` + `psum`, and `jit` with shardings): each optimized
+  per-device module had one `all-reduce` (shard_map: `replica_groups=mesh['x'=4] {'x'}`; SPMD partitioner:
+  `mesh['axis_0'=4] {'axis_0'}`) run as NCCL `kAllReduce` thunks, no command buffers by default. A psum of 268 MB
+  per device took 3.36 ms (≈ 120 GB/s bus bandwidth); a Megatron-style tensor-parallel MLP (x replicated, w1
+  column-split, w2 row-split; 8192×8192×32768 bf16) 5.19 ms (≈ 1700 TFLOPS in total); a data-parallel step 2.56 ms.
 - JAX 0.12: `jax.make_mesh` defaults to **Explicit** axes, so ambiguous shardings raise `ShardingTypeError:
   Contracting dimensions are sharded and it is ambiguous how the output should be sharded…`: pass
   `axis_types=(AxisType.Auto,)*n` or an `out_sharding` (verified).
@@ -256,11 +272,14 @@ concurrently along buffer-conflict dependencies. Kernel ABI: `XLA_CPU_KernelCall
   (`JAX_SKIP_CUDA_CONSTRAINTS_CHECK` skips the check).
 - `compiler_options` vs `XLA_FLAGS` (verified): `compiler_options` keys must be exact `DebugOptions` field names ("No
   such compile option"), repeated fields are replaced and split on `,`, enums need full names
-  (`LIBRARY_FUSION_TYPE_REDUCE`) or numbers; `XLA_FLAGS` also accepts `+X`/`-X` modifiers and short enum names, and
-  is read **once**, when the first backend is created (set it before using JAX).
+  (`LIBRARY_FUSION_TYPE_REDUCE`) or numbers, bad values give `INVALID_ARGUMENT`. `XLA_FLAGS` also takes `+X`/`-X`
+  modifiers and short enum names where the flag adds a prefix (`*_fusion_type`, `xla_cpu_opt_preset`); it is read
+  **once**, when the first backend is created (set it before using JAX); an unknown flag or bad value **ends the
+  process**.
 - `jax.experimental.serialize_executable.serialize` / `deserialize_and_load` pickle the compiled executable: same
   jaxlib and platform only, never untrusted input (verified). For portability ship StableHLO (`jax.export`). GPU AOT
-  uses `GpuExecutableProto` with a stated backward/forward compatibility window (`docs/gpu_aot.md`).
+  serializes a `GpuExecutableProto` (`docs/gpu_aot.md`) with 6 months backward and 2 weeks forward compatibility
+  (`docs/gpu_aot_compatibility.md`).
 
 ## XLA FFI (custom calls; example 05)
 
@@ -285,12 +304,13 @@ os.environ["XLA_FLAGS"] = (f"--xla_dump_to={d} --xla_dump_hlo_as_text "
                            "--xla_dump_hlo_pass_re=.* --xla_dump_hlo_module_re=jit_myfn")
 import jax          # then run jax.jit(myfn)(...) and list d
 ```
-- Files (verified): `module_NNNN.jit_f.before_optimizations.txt`, `….cpu_after_optimizations.txt` (GPU:
-  `….sm_12.0a_gpu_after_optimizations.txt` on sm_120: the compute capability with its `a` suffix),
-  `…-buffer-assignment.txt`, `…-memory-usage-report.txt`, `…-live-range.txt`, `….debug_options`, object files per
-  kernel module (CPU), and per pass `….<NNNN>.<pipeline>.after_<pass>.before_<next>.txt`. One dump folder collects
-  every module compiled in the process (on a GPU machine also the small jit modules of `jax.random` and any CPU
-  compile): select files by the module id of the `*after_optimizations.txt` you care about.
+- Files (verified): `module_NNNN.jit_f.before_optimizations.txt`, `….cpu_after_optimizations.txt` (GPU: named after
+  the compute capability with its `a` suffix: `….sm_9.0a_gpu_after_optimizations.txt` on H100, `sm_10.0a` on B200,
+  `sm_12.0a` on RTX Blackwell), `…-buffer-assignment.txt`, `…-memory-usage-report.txt`, `…-live-range.txt`,
+  `….debug_options`, object files per kernel module (CPU), and per pass
+  `….<NNNN>.<pipeline>.after_<pass>.before_<next>.txt`. One dump folder collects every module compiled in the process
+  (on a GPU machine also the small jit modules of `jax.random` and any CPU compile): select files by the module id
+  of the `*after_optimizations.txt` you care about.
 - With `pass_re=.*` only passes that changed the module are dumped; with a narrower regex, matching passes are dumped
   even when unchanged; every pipeline dumps `after_pipeline-start`. A `pass_re` matching `shardy-xla` also writes
   Shardy MLIR to `<dump>/shardy/<module>/`.
@@ -322,11 +342,8 @@ module.before_optimizations.txt`, `hlo-opt --list-stages` / `--stage=hlo|llvm|pt
 
 ## Gotchas and errors
 
-- Disabling the autotuner pass breaks Triton fusions (verified): `--xla_disable_hlo_passes=autotuner` logs "The
-  autotuner pass has been renamed to config-assigner. Please update your flags to use config-assigner." and the
-  compile then fails with `INVALID_ARGUMENT: Block level fusion config is required for Triton fusions: …`, because
-  `config-assigner` is also what gives each Triton fusion its tile configuration. Use
-  `--xla_gpu_autotune_level=0` to skip measuring instead.
+- JAX reserves 75 % of each GPU's memory at start unless `XLA_PYTHON_CLIENT_PREALLOCATE=false` (verified; the
+  examples' environment sets it so they run on shared GPUs); `XLA_CLIENT_MEM_FRACTION` sets the fraction.
 - The CUDA plugin wheel ships `jax_plugins/xla_cuda13/xla_cuda_plugin.so` (verified).
 - CPU defaults differ from GPU: `xla_cpu_enable_fast_min_max=true` (NaN-dropping min/max) vs
   `xla_gpu_enable_fast_min_max=false`; `xla_cpu_ftz=true`.
@@ -356,11 +373,10 @@ module.before_optimizations.txt`, `hlo-opt --list-stages` / `--stage=hlo|llvm|pt
 
 ## Examples (each ends with OK)
 
-`01_dump_passes` (XLA_FLAGS dumps, which passes changed the module, before/after HLO), `02_fusion_decisions` (YNN
-library fusion vs XLA's own loop fusion vs fusion disabled on a softmax; producer duplication),
-`03_compiled_cost_memory` (StableHLO, pre- and post-optimization HLO, cost and memory analysis, executable
-serialization), `04_spmd_8_devices` (Shardy + SPMD partitioner on 8 fake devices: all-reduce, all-gather, replica
-group formats), `05_ffi_ctypes_handler` (the XLA FFI C ABI end to end from Python: version handshake, attributes,
-errors; real handlers are C++), `06_gpu_pipeline` (XLA:GPU on an NVIDIA GPU: dump files, GPU passes, Triton IR, LLVM
-IR and PTX dumps, emitter choices with and without Triton GEMM, the config-assigner rename, command buffers; Linux
-with an NVIDIA GPU). 01–05 study XLA:CPU and pin `JAX_PLATFORMS=cpu` so they show the same thing on a GPU machine.
+`01_dump_passes` (XLA_FLAGS dumps, passes that changed the module, before/after HLO), `02_fusion_decisions` (YNN
+library fusion vs XLA's loop fusion vs fusion disabled; producer duplication), `03_compiled_cost_memory` (StableHLO,
+pre-/post-optimization HLO, cost/memory analysis, executable serialization), `04_spmd_8_devices` (Shardy + SPMD on 8
+fake devices: all-reduce, all-gather, replica-group formats), `05_ffi_ctypes_handler` (the XLA FFI C ABI from
+Python: version handshake, attributes, errors), `06_gpu_pipeline` (Linux with an NVIDIA GPU: dump files, GPU passes,
+Triton IR, LLVM IR and PTX, emitters with and without Triton GEMM, the config-assigner rename, command buffers).
+01–05 study XLA:CPU and pin `JAX_PLATFORMS=cpu`, so they show the same thing on a GPU machine.
