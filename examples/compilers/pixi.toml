@@ -1,0 +1,92 @@
+[workspace]
+name = "oc-knowhow-compiler-examples"
+description = "Tested examples for the tensor-compiler skills: Apache TVM, tinygrad, StableHLO with JAX, XLA and IREE"
+channels = ["conda-forge"]
+platforms = [
+  { name = "linux-64-cuda", platform = "linux-64", cuda = "13" },
+  { name = "linux-64-cpu", platform = "linux-64" },
+  "osx-arm64",
+]
+
+[dependencies]
+python = "3.12.*"
+numpy = ">=2"
+
+# Apache TVM 0.27 from its PyPI wheels (Linux wheels carry the CUDA runtime, macOS wheels the Metal runtime).
+# CUDA kernels are compiled with NVRTC through cuda-bindings (tvm/support/nvcc.py, compile_cuda).
+# apache-tvm-ffi is pinned to the build TVM 0.27.0.post1 was compiled against (its 3rdparty/tvm-ffi submodule is
+# v0.1.14-post0): the wheel only asks for >=0.1.14.post0, and from 0.1.15 on the custom-hash hook ABI changed, so
+# save_json, pickling IR, tensorize and MetaSchedule's JSON database fail with
+# "Check failed: error.type_index() == TypeIndex::kTVMFFIError (... vs. 67)".
+[feature.tvm.dependencies]
+xgboost = "*"
+psutil = "*"
+cloudpickle = "*"
+tornado = "*"
+ml_dtypes = "*"
+onnx = "*"
+
+[feature.tvm.pypi-dependencies]
+apache-tvm = "==0.27.0.post1"
+apache-tvm-ffi = "==0.1.14.post0"
+
+[feature.tvm.target.osx-arm64.dependencies]
+pytorch = "*"
+
+[feature.tvm.target.linux-64-cpu.dependencies]
+pytorch-cpu = "*"
+
+[feature.tvm.target.linux-64-cuda.dependencies]
+pytorch-cpu = "*"
+cuda-version = "13.*"
+cuda-bindings = "*"
+cuda-nvrtc = "*"
+cuda-nvrtc-dev = "*"
+cuda-cccl = "*"
+cuda-cudart-dev = "*"
+triton = "*"
+
+# tinygrad from its master branch (v0.14.0 on PyPI is 1499 commits older), pinned to the commit the skills cite.
+# libLLVM: the CPU:LLVM renderer, and on macOS the host side of every device (HCQ_RUNTIME_DEV defaults to CPU:LLVM);
+# tinygrad looks only in Homebrew's folders on macOS, so LLVM_PATH points it at this environment's copy.
+[feature.tinygrad.dependencies]
+libllvm21 = "*"
+tabulate = "*"
+# clang: the default CPU renderer (Clang) compiles kernels with `clang -c --target=<arch>-none-unknown-elf`, and the toy
+# backend example builds shared libraries with it
+clang = "21.*"
+
+[feature.tinygrad.pypi-dependencies]
+tinygrad = { git = "https://github.com/tinygrad/tinygrad.git", rev = "20b719058ac0713cf732724274e79d757526f0ff" }
+
+[feature.tinygrad.target.osx-arm64.activation.env]
+LLVM_PATH = "$CONDA_PREFIX/lib/libLLVM-21.dylib"
+
+[feature.tinygrad.target.linux-64.activation.env]
+LLVM_PATH = "$CONDA_PREFIX/lib/libLLVM-21.so"
+
+[feature.tinygrad.target.linux-64-cuda.dependencies]
+cuda-version = "13.*"
+cuda-nvrtc = "*"
+cuda-cudart = "*"
+
+# OpenXLA: JAX 0.12.1 (built from XLA 97b8433 with StableHLO dc47f83) and IREE 3.14.
+[feature.openxla.dependencies]
+python-flatbuffers = "*"
+onnx = "*"
+cxx-compiler = "*"
+
+[feature.openxla.pypi-dependencies]
+jax = "==0.12.1"
+jaxlib = "==0.12.1"
+iree-base-compiler = "==3.14.0"
+iree-base-runtime = "==3.14.0"
+
+[feature.openxla.target.linux-64-cuda.pypi-dependencies]
+jax-cuda13-plugin = { version = "==0.12.1", extras = ["with-cuda"] }
+jax-cuda13-pjrt = "==0.12.1"
+
+[environments]
+tvm = { features = ["tvm"], no-default-feature = false }
+tinygrad = { features = ["tinygrad"] }
+openxla = { features = ["openxla"] }

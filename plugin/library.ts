@@ -58,6 +58,25 @@ export interface SyncResult { readonly report: SyncReport; readonly libraries: r
 interface SyncRun { libraries: Libraries; signal?: AbortSignal; done: Promise<SyncResult> }
 
 const UNIT_CHARS = 6000
+/**
+ * The formats source trees were read in, each with the file types whose reading it changed. A stored tree in an
+ * older format is read again only if it contains such a file; otherwise it keeps its sections. v4 (1.7.8): Jai
+ * here-strings. v5 (1.8.0): Python and Cython declarations, sphinx-gallery tutorials, reStructuredText titles,
+ * TableGen records, and CUDA, Objective-C++ and TableGen files indexed for the first time.
+ */
+const READ_CHANGES: readonly (readonly [token: string, extensions: readonly string[]])[] = [
+  ["v4", [".jai"]],
+  ["v5", [".py", ".pyi", ".pyx", ".pxd", ".pxi", ".td", ".rst", ".cu", ".cuh", ".mm"]],
+]
+const TREE_FORMAT = READ_CHANGES.at(-1)![0]
+/** File types changed since `token`, or undefined when the token is not a known older format (read again). */
+function changedSince(token: string): Set<string> | undefined {
+  if (token === "v3") return new Set(READ_CHANGES.flatMap(([, extensions]) => extensions))
+  const at = READ_CHANGES.findIndex(([known]) => known === token)
+  return at < 0 ? undefined : new Set(READ_CHANGES.slice(at + 1).flatMap(([, extensions]) => extensions))
+}
+/** Single files whose reading changed in 1.8.0 (their format token went from v2 to v3). */
+const FILE_RESPLIT = new Set([".py", ".rst"])
 const TEXT_FILES = new Set([".md", ".markdown", ".txt", ".rst", ".tex", ".gp", ".gnu", ".plt", ".dem", ".py", ".d2", ".dot", ".mmd"])
 export const LIBRARY_FILES = new Set([...TEXT_FILES, ".pdf", ".html", ".htm", ".ipynb", ".docx", ".pptx", ".xlsx", ".jai", ".odin"])
 
@@ -142,7 +161,8 @@ export function htmlToText(html: string): string {
   const main = /<(main|article)\b[\s\S]*?<\/\1>/i.exec(body)
   if (main && main[0].length > 2000) body = main[0]
   body = body
-    .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level: string, inner: string) => `\n\n${"#".repeat(Number(level))} ${inner.replace(/<[^>]+>/g, "").trim()}\n\n`)
+    // Headings lose permalink markers ("¶", "#") that documentation sites append.
+    .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level: string, inner: string) => `\n\n${"#".repeat(Number(level))} ${inner.replace(/<[^>]+>/g, "").replace(/\s*(?:¶|&para;|&#182;|#)\s*$/, "").trim()}\n\n`)
     .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_, inner: string) => `\n\n\`\`\`\n${inner.replace(/<[^>]+>/g, "")}\n\`\`\`\n\n`)
     .replace(/<li\b[^>]*>/gi, "\n- ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|table|ul|ol|blockquote|section)>/gi, "\n\n")
     .replace(/<t[dh]\b[^>]*>/gi, " | ").replace(/<[^>]+>/g, "")
@@ -201,7 +221,9 @@ export function demoUnit(name: string, script: string): Omit<Unit, "id"> {
 
 // ------------------------------------------------------------------ source code (Odin, C, C++ headers)
 
-export const CODE_FILES = new Set([".odin", ".jai", ".c", ".h", ".cc", ".cpp", ".hpp", ".inl", ".rs", ".zig", ".py", ".pyi", ".js", ".ts", ".json5", ".fbs", ".proto", ".cmake", ".repl", ".resc", ".robot", ".yaml"])
+export const CODE_FILES = new Set([".odin", ".jai", ".c", ".h", ".cc", ".cpp", ".hpp", ".inl", ".cu", ".cuh", ".mm", ".rs", ".zig", ".py", ".pyi", ".pyx", ".pxd", ".pxi", ".td", ".js", ".ts", ".json5", ".fbs", ".proto", ".cmake", ".repl", ".resc", ".robot", ".yaml"])
+/** Python and Cython sources: split by their own rules (indentation, decorators, docstrings). */
+export const PYTHON_FILES = new Set([".py", ".pyi", ".pyx", ".pxd", ".pxi"])
 const CODE_UNIT_CHARS = 2500
 
 interface Declaration { readonly line: number; readonly name: string }
@@ -225,7 +247,8 @@ function groupDeclarations(relpath: string, source: string, lines: readonly stri
     const names = group.map(d => d.name)
     const label = names.length <= 4 ? names.join(", ") : `${names.slice(0, 3).join(", ")} … ${names.at(-1)}`
     for (const [index, part] of chunk(body, size).entries()) {
-      const members = [...new Set(inner(part))].filter(name => !names.includes(name))
+      // Members already named as "Class.member" are not repeated.
+      const members = [...new Set(inner(part))].filter(name => !names.includes(name) && !names.some(other => other.endsWith(`.${name}`)))
       const shown = members.length ? `${label}: ${members.slice(0, 3).join(", ")}${members.length > 3 ? " …" : ""}` : label
       units.push({ heading: [relpath, `${shown} (line ${first.line + 1})${index ? ` part ${index + 1}` : ""}`], text: `${relpath}:${first.line + 1} — ${[...names, ...members].join(", ")}\n\n${part}` })
     }
@@ -241,12 +264,65 @@ function groupDeclarations(relpath: string, source: string, lines: readonly stri
   return units
 }
 
+/** Wording that marks a comment block as a license or copyright notice (not just any comment mentioning a license). */
+const LICENSE_TEXT = /\bcopyright\b|\(c\)\s*(?:19|20)\d\d|\blicensed\s+(?:under|to)\b|\bSPDX-License-Identifier\b|permission is hereby granted|all rights reserved|\b(?:apache|mit|bsd|gnu|mozilla)\b[^\n]{0,40}\blicen[cs]e\b|\blicen[cs]e,?\s+version\s+\d/i
+
+/**
+ * Boilerplate that would fill the sections of large code bases with the same text: a leading license comment becomes
+ * one line, and a long run of `#include` lines (XLA's files start with hundreds) keeps its first lines and a count.
+ * Removed lines are blanked, not deleted, so line numbers stay right. Not a format change (see READ_CHANGES): sources
+ * already indexed keep their sections until they are read again.
+ */
+export function trimBoilerplate(lines: readonly string[], style: "c" | "python", keepIncludes = 12): string[] {
+  const out = [...lines]
+  const marker = style === "c" ? "//" : "#"
+  let start = 0
+  while (start < out.length && (!out[start]!.trim() || /^#!/.test(out[start]!))) start++
+  let end = -1
+  if (style === "c" && /^\s*\/\*/.test(out[start] ?? "")) {
+    let j = start
+    while (j < out.length && !out[j]!.includes("*/")) j++
+    if (j < out.length && !out[j]!.slice(out[j]!.indexOf("*/") + 2).trim()) end = j
+  } else if ((style === "c" ? /^\s*\/\// : /^\s*#/).test(out[start] ?? "")) {
+    end = start
+    while (end + 1 < out.length && (style === "c" ? /^\s*\/\// : /^\s*#(?!!)/).test(out[end + 1]!)) end++
+  }
+  if (end >= start + 3 && LICENSE_TEXT.test(out.slice(start, end + 1).join("\n"))) {
+    out[start] = `${marker} (license header, lines ${start + 1}–${end + 1})`
+    for (let k = start + 1; k <= end; k++) out[k] = ""
+  }
+  if (style !== "c") return out
+  let kept = 0, dropped = 0, first = -1, last = -1, region = false
+  const close = () => {
+    if (dropped) out[first] = `// … ${dropped} more #include lines (lines ${first + 1}–${last + 1})`
+    kept = dropped = 0; first = last = -1; region = false
+  }
+  for (let k = 0; k < out.length; k++) {
+    const line = out[k]!
+    if (/^\s*#\s*(?:include|import)\b/.test(line)) {
+      region = true
+      if (kept < keepIncludes) { kept++; continue }
+      if (first < 0) first = k
+      last = k; dropped++; out[k] = ""
+      continue
+    }
+    if (region && (!line.trim() || /^\s*\/\//.test(line))) { if (first >= 0) out[k] = ""; continue }
+    if (region) close()
+  }
+  if (region) close()
+  return out
+}
+
 /** Top-level declarations of one source file with the comments above them, in groups of about UNIT_CHARS. */
 export function codeUnits(relpath: string, source: string, size = CODE_UNIT_CHARS): Omit<Unit, "id">[] {
   const ext = extname(relpath).toLowerCase()
   if (ext === ".jai") return jaiUnits(relpath, source, size)
-  const lines = source.replace(/\r\n?/g, "\n").split("\n")
+  if (PYTHON_FILES.has(ext)) return pythonUnits(relpath, source, size)
+  if (ext === ".td") return tablegenUnits(relpath, source, size)
   const odin = ext === ".odin"
+  const raw = source.replace(/\r\n?/g, "\n").split("\n")
+  const lines = odin ? raw : trimBoilerplate(raw, "c")
+  source = lines.join("\n")
   // A declaration starts at depth 0 on a line that is not a comment/blank/closing brace; it owns the comment lines just above it.
   const starts: { line: number; name: string }[] = []
   let depth = 0, inBlock = false, transparent = 0
@@ -373,6 +449,265 @@ export function jaiUnits(relpath: string, source: string, size = CODE_UNIT_CHARS
   return groupDeclarations(relpath, source, lines, starts, j => !!commentOnly[j] || /^\s*@\w/.test(lines[j]!), size, part => [...part.matchAll(member)].map(m => m[1]!).filter(name => !/^(if|else|for|while|case|return|defer|using|it|it_index)$/.test(name)))
 }
 
+// ------------------------------------------------------------------ Python and Cython
+
+/** Columns of leading whitespace (a tab advances to the next multiple of 8, as in Python). */
+function indentOf(line: string): number {
+  let n = 0
+  for (const ch of line) {
+    if (ch === " ") n++
+    else if (ch === "\t") n += 8 - (n % 8)
+    else break
+  }
+  return n
+}
+
+/** What one logical Python (or Cython) line declares: a function, a class, the main block, or module-level names. */
+export function pythonDeclaration(line: string): { readonly name: string; readonly kind: "def" | "class" | "value" | "main" } | undefined {
+  const s = line.trim().replace(/\s+#.*$/, "")
+  let m: RegExpExecArray | null
+  if ((m = /^(?:async\s+)?def\s+([A-Za-z_]\w*)/.exec(s))) return { name: m[1]!, kind: "def" }
+  if ((m = /^class\s+([A-Za-z_]\w*)/.exec(s))) return { name: m[1]!, kind: "class" }
+  if (/^if\s+__name__\s*==/.test(s)) return { name: "__main__", kind: "main" }
+  // Cython: cdef classes, extern blocks, structs, typedefs, functions and variables.
+  if ((m = /^cdef\s+(?:(?:public|api|readonly|final)\s+)*class\s+([A-Za-z_]\w*)/.exec(s))) return { name: m[1]!, kind: "class" }
+  if ((m = /^cdef\s+extern\s+from\s+([^\s:]+)/.exec(s))) return { name: `extern from ${m[1]}`, kind: "value" }
+  if ((m = /^c?(?:type)?def\s+(?:packed\s+)?(?:struct|union|enum|cppclass|fused)\s+([A-Za-z_]\w*)/.exec(s))) return { name: m[1]!, kind: "value" }
+  if ((m = /^ctypedef\s+.*\(\s*\*\s*([A-Za-z_]\w*)\s*\)/.exec(s))) return { name: m[1]!, kind: "value" }
+  if ((m = /^ctypedef\s+.*?([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*:?$/.exec(s))) return { name: m[1]!, kind: "value" }
+  if (/^c?p?def\s/.test(s)) {
+    if ((m = /^c?p?def\s+(?:[^(=]*?\s)?\**([A-Za-z_]\w*)\s*\(/.exec(s))) return { name: m[1]!, kind: "def" }
+    if ((m = /^c?p?def\s+(?:[^=]*?\s)?\**([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*(?:=|$)/.exec(s))) return { name: m[1]!, kind: "value" }
+    return undefined
+  }
+  if ((m = /^type\s+([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*=/.exec(s))) return { name: m[1]!, kind: "value" }
+  if ((m = /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*(?::\s*[^=]+)?=(?!=)/.exec(s))) return { name: m[1]!.split(/\s*,\s*/).join(", "), kind: "value" }
+  return undefined
+}
+
+/** Where a string that starts before `from` ends (just after `delim`), or -1 when it continues past this line. */
+function closeOf(line: string, from: number, delim: string): number {
+  for (let k = from; k < line.length; k++) {
+    if (line[k] === "\\") { k++; continue }
+    if (line.startsWith(delim, k)) return k + delim.length
+  }
+  return -1
+}
+
+const GALLERY_DOC = /^(?:[ \t]*#[^\n]*\n|[ \t]*\n)*[ \t]*[rRuU]?("""|''')([\s\S]*?)\1/
+const RST_TITLE = /(?:^|\n)\S[^\n]*\n([=\-~^"*+#`':.])\1{2,}[ \t]*(?:\n|$)/
+
+/** A sphinx-gallery script (tutorials under docs/): a docstring with a reStructuredText title, then cells of comments and code. */
+export function isGalleryScript(source: string): boolean {
+  if ((source.match(/^#{20,}[ \t]*\r?\n#( |\r?$)/gm) ?? []).length + (source.match(/^# %%/gm) ?? []).length < 2) return false
+  const doc = GALLERY_DOC.exec(source.replace(/\r\n?/g, "\n"))
+  return !!doc && RST_TITLE.test(doc[2]!)
+}
+
+/** A sphinx-gallery script → its reStructuredText and code, split at its section titles. */
+function galleryUnits(relpath: string, source: string): Omit<Unit, "id">[] {
+  const text = source.replace(/\r\n?/g, "\n")
+  const doc = GALLERY_DOC.exec(text)!
+  const parts: string[] = [doc[2]!.trim()]
+  for (const cell of text.slice(doc.index + doc[0].length).split(/^(?:#{20,}[ \t]*|# %%.*)$/m)) {
+    const lines = cell.replace(/^\n+/, "").split("\n")
+    let k = 0
+    const prose: string[] = []
+    while (k < lines.length && /^#( |$)/.test(lines[k]!)) prose.push(lines[k++]!.replace(/^# ?/, ""))
+    const code = lines.slice(k).join("\n").trim()
+    if (prose.length) parts.push(prose.join("\n"))
+    if (code) parts.push(`\`\`\`python\n${code}\n\`\`\``)
+  }
+  return rstUnits(parts.join("\n\n")).map(unit => ({ ...unit, heading: [relpath, ...unit.heading] }))
+}
+
+/**
+ * Python (and Cython) source → declarations with the comments above them. A small scanner follows strings
+ * (triple-quoted ones across lines), comments, brackets and backslash continuations, so only real statements count.
+ * Module-level functions, classes and assignments are listed; methods are listed as `Class.method` (one level deep);
+ * the bodies of `if`/`try`/`with` blocks at those levels count as the level itself (e.g. `if TYPE_CHECKING:`).
+ * Decorators belong to what they decorate. sphinx-gallery tutorials are split like documents instead.
+ */
+export function pythonUnits(relpath: string, source: string, size = CODE_UNIT_CHARS): Omit<Unit, "id">[] {
+  if (isGalleryScript(source)) return galleryUnits(relpath, source)
+  const lines = trimBoilerplate(source.replace(/\r\n?/g, "\n").split("\n"), "python")
+  source = lines.join("\n")
+  const starts: Declaration[] = []
+  const commentOnly: boolean[] = []
+  /** Indentation levels whose statements are listed: the module, class bodies, transparent blocks. */
+  const levels: { indent: number; owner?: string }[] = [{ indent: 0 }]
+  let depth = 0, continued = false
+  let quote: string | undefined
+  /** A class or transparent block whose body level is set by its first statement. */
+  let pending: { indent: number; owner?: string } | undefined
+  let decorator: number | undefined
+  /** Functions defined inside other code (real statements, not examples in docstrings). */
+  const nested = new Set<string>()
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]!
+    // A def or class at the margin while brackets look open: the scanner lost track (an unusual string); start over.
+    if (quote === undefined && (depth > 0 || continued) && /^(?:async\s+def|def|class)\s+[A-Za-z_]/.test(raw)) { depth = 0; continued = false }
+    const logical = quote === undefined && depth === 0 && !continued
+    let j = 0, code = ""
+    if (quote !== undefined) {
+      const end = closeOf(raw, 0, quote)
+      if (end < 0) continue
+      j = end; quote = undefined
+    }
+    while (j < raw.length) {
+      const ch = raw[j]!
+      if (ch === "#") break
+      if (ch === "\"" || ch === "'") {
+        const triple = raw.startsWith(ch.repeat(3), j) ? ch.repeat(3) : undefined
+        const end = closeOf(raw, j + (triple ? 3 : 1), triple ?? ch)
+        code += "\"\""
+        if (end < 0) { if (triple) quote = triple; j = raw.length; break }
+        j = end
+        continue
+      }
+      code += ch; j++
+    }
+    for (const ch of code) {
+      if (ch === "(" || ch === "[" || ch === "{") depth++
+      else if (ch === ")" || ch === "]" || ch === "}") depth = Math.max(0, depth - 1)
+    }
+    continued = quote === undefined && /\\$/.test(code.trimEnd())
+    if (!logical) continue
+    const trimmed = raw.trim()
+    if (!trimmed) continue
+    if (trimmed.startsWith("#")) { commentOnly[i] = true; continue }
+    const indent = indentOf(raw)
+    if (pending) { if (indent > pending.indent) levels.push({ indent, ...(pending.owner && { owner: pending.owner }) }); pending = undefined }
+    while (levels.length > 1 && levels.at(-1)!.indent > indent) levels.pop()
+    const level = levels.at(-1)!
+    if (indent !== level.indent) {
+      decorator = undefined
+      const inner = /^(?:async\s+)?c?p?def\s+(?:[^(=]*?\s)?\**([A-Za-z_]\w*)\s*\(/.exec(trimmed)
+      if (inner) nested.add(inner[1]!)
+      continue
+    }
+    if (trimmed.startsWith("@")) { decorator ??= i; continue }
+    const at = decorator ?? i
+    decorator = undefined
+    const found = pythonDeclaration(trimmed)
+    if (!found) {
+      if (/^(?:if|elif|else|try|except|finally|with|async\s+with)\b/.test(trimmed)) pending = { indent, ...(level.owner && { owner: level.owner }) }
+      continue
+    }
+    if (level.owner) {
+      if (found.kind === "def" || found.kind === "class") starts.push({ line: at, name: `${level.owner}.${found.name}` })
+      continue
+    }
+    starts.push({ line: at, name: found.name })
+    if (found.kind === "class") pending = { indent, owner: found.name }
+  }
+  // Nested functions are searchable by name.
+  const member = /^[ \t]+(?:async\s+)?(?:c?p?def)\s+(?:[^(=\n]*?\s)?\**([A-Za-z_]\w*)\s*\(/gm
+  return groupDeclarations(relpath, source, lines, starts, j => !!commentOnly[j], size, part => [...part.matchAll(member)].map(m => m[1]!).filter(name => nested.has(name)))
+}
+
+// ------------------------------------------------------------------ reStructuredText
+
+/**
+ * reStructuredText → units following its section titles: a title line under a line of one repeated punctuation
+ * character (optionally also above it). As in docutils, a style's level is the order in which it first appears.
+ * Code fences (in converted tutorial scripts) are left alone.
+ */
+export function rstUnits(text: string): Omit<Unit, "id">[] {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n")
+  const adornment = (line: string | undefined) => line !== undefined && /^([!-/:-@[-`{-~])\1{2,}[ \t]*$/.test(line) ? line[0]! : undefined
+  const styles: string[] = []
+  const units: Omit<Unit, "id">[] = []
+  const path: string[] = []
+  let buffer = "", fence = false
+  const flush = () => { for (const part of chunk(buffer)) units.push({ heading: [...path].filter(Boolean), text: part }); buffer = "" }
+  const title = (style: string, name: string) => {
+    flush()
+    let level = styles.indexOf(style)
+    if (level < 0) { styles.push(style); level = styles.length - 1 }
+    path.length = level
+    path[level] = name
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (/^```/.test(line)) fence = !fence
+    // Comments (`.. text` that is no directive, target, substitution or footnote), e.g. license headers, are dropped
+    // together with their indented continuation lines.
+    const remark = !fence && /^\.\.(?:[ \t]+(.*))?$/.exec(line)
+    if (remark && !/^(?:[\w:+.-]+::|_|\||\[)/.test(remark[1] ?? "")) {
+      while (i + 1 < lines.length && (/^[ \t]+\S/.test(lines[i + 1]!) || (!lines[i + 1]!.trim() && /^[ \t]+\S/.test(lines.slice(i + 2).find(next => next.trim()) ?? "")))) i++
+      continue
+    }
+    if (!fence) {
+      const next = lines[i + 1]
+      const over = adornment(line)
+      if (over && next?.trim() && !adornment(next) && adornment(lines[i + 2]) === over) { title(`o${over}`, next.trim()); i += 2; continue }
+      const under = adornment(next)
+      if (under && line.trim() && !/^\s/.test(line) && !adornment(line) && (i === 0 || !lines[i - 1]!.trim()) && next!.trim().length >= Math.min(line.trim().length, 3)) { title(`u${under}`, line.trim()); i += 1; continue }
+    }
+    buffer += `${line}\n`
+  }
+  flush()
+  return units.filter(unit => unit.text.length > 40)
+}
+
+// ------------------------------------------------------------------ TableGen
+
+/**
+ * TableGen (.td: LLVM and MLIR records, MLIR's operation and pass definitions) → top-level records with the comments
+ * above them. Code blocks `[{ … }]`, strings and comments are skipped; `let … in {`, `foreach … in {` and
+ * `if … then {` blocks are transparent. A record's label carries the first string argument of its parent class,
+ * which is an operation's mnemonic or a pass's flag: `StableHLO_AbsOp "abs"`, `RefineShapesPass "stablehlo-refine-shapes"`.
+ */
+export function tablegenUnits(relpath: string, source: string, size = CODE_UNIT_CHARS): Omit<Unit, "id">[] {
+  const lines = trimBoilerplate(source.replace(/\r\n?/g, "\n").split("\n"), "c")
+  source = lines.join("\n")
+  const starts: Declaration[] = []
+  const commentOnly: boolean[] = []
+  /** Depths inside transparent blocks; `opener`: the depth of a `let`/`foreach`/`if`/`else` whose `{` is still to come. */
+  const transparent: number[] = []
+  let opener: number | undefined
+  let depth = 0, comment = false, block = false
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]!
+    const top = !comment && !block && depth === (transparent.at(-1) ?? 0)
+    let text = "", j = 0
+    while (j < raw.length) {
+      if (block) { const end = raw.indexOf("}]", j); if (end < 0) { j = raw.length; break } block = false; j = end + 2; continue }
+      if (comment) { const end = raw.indexOf("*/", j); if (end < 0) { j = raw.length; break } comment = false; j = end + 2; continue }
+      if (raw.startsWith("//", j)) break
+      if (raw.startsWith("/*", j)) { comment = true; j += 2; continue }
+      if (raw.startsWith("[{", j)) { block = true; j += 2; text += " "; continue }
+      const ch = raw[j]!
+      if (ch === "\"") { j++; while (j < raw.length && raw[j] !== "\"") j += raw[j] === "\\" ? 2 : 1; j++; text += "\"\""; continue }
+      text += ch; j++
+    }
+    const stripped = text.trim()
+    if (top && !stripped && raw.trim()) commentOnly[i] = true
+    else if (top && stripped) {
+      const m = /^(def|defm|class|multiclass|defset|defvar)\b\s*([A-Za-z_][\w#]*)?/.exec(stripped) ?? /\bin\s+(def|defm)\s+([A-Za-z_][\w#]*)/.exec(stripped)
+      if (m) {
+        const keyword = m[1]!
+        const head = lines.slice(i, i + 6).join(" ").split(/[{;]/)[0]!
+        const mnemonic = keyword === "def" || keyword === "defm" ? /:\s*[A-Za-z_][\w:]*\s*<\s*"([^"]+)"/.exec(head)?.[1] : undefined
+        starts.push({ line: i, name: `${keyword === "def" ? "" : `${keyword} `}${m[2] ?? "(anonymous)"}${mnemonic ? ` "${mnemonic}"` : ""}` })
+      }
+    }
+    // `let … in {`, `foreach … in {`, `if … then {` and `} else {` (possibly over several lines) open transparent blocks.
+    if (top && /^(?:let|foreach|if)\b/.test(stripped)) opener = depth
+    else if (top && /^\}\s*else\b/.test(stripped)) opener = depth - 1
+    for (const ch of text) {
+      if (ch === "{" || ch === "[" || ch === "(" || ch === "<") depth++
+      else if (ch === "}" || ch === "]" || ch === ")" || ch === ">") { depth = Math.max(0, depth - 1); while (transparent.length && depth < transparent.at(-1)!) transparent.pop() }
+    }
+    if (opener !== undefined && depth === opener + 1 && /\{$/.test(stripped)) { transparent.push(depth); opener = undefined }
+    else if (opener !== undefined && depth <= opener && /;$/.test(stripped)) opener = undefined
+  }
+  // Records inside multiclasses and transparent blocks are searchable by name (not those in code blocks' text).
+  const member = /^[ \t]+(?:def|defm)\s+([A-Za-z_][\w#]*)/gm
+  return groupDeclarations(relpath, source, lines, starts, j => !!commentOnly[j], size, part => [...part.replace(/\[\{[\s\S]*?(?:\}\]|$)/g, "").matchAll(member)].map(m => m[1]!))
+}
+
 /**
  * A changelog with versioned headings ("Version: beta 0.2.032, 26 November 2026", "## 1.2.0 - 2026-01-02",
  * "v1.2.0 (2026-01-02)") → one section per version, split further when long. The heading is the version line.
@@ -406,7 +741,9 @@ export interface TreeOptions { readonly paths?: readonly string[]; readonly excl
 export async function sourceTreeFiles(root: string, options: TreeOptions = {}): Promise<{ rel: string; path: string; size: number; mtimeMs: number }[]> {
   // Unit tests drown real API matches in search results: skip them, except under a path the reference keeps on purpose.
   const kept = (rel: string) => (options.paths ?? []).some(path => { const p = path.replace(/\/$/, ""); return /(^|\/)tests?(\/|$)/.test(p) && (rel === p || rel.startsWith(`${p}/`)) })
-  const patterns = (options.exclude ?? []).filter(pattern => pattern.includes("*")).map(pattern => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*\*\//g, "(?:.*/)?").replace(/\*\*/g, ".*").replace(/\*/g, "[^/]*")}(?:/|$)`))
+  // One pass over the pattern: `**/` is any number of folders (also none), `**` anything, `*` anything within a name.
+  const glob = (pattern: string) => new RegExp(`^${pattern.split(/(\*\*\/|\*\*|\*)/).map(part => part === "**/" ? "(?:.*/)?" : part === "**" ? ".*" : part === "*" ? "[^/]*" : part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("")}(?:/|$)`)
+  const patterns = (options.exclude ?? []).filter(pattern => pattern.includes("*")).map(glob)
   const excluded = (rel: string) => (options.exclude ?? []).some(pattern => !pattern.includes("*") && (rel === pattern || rel.startsWith(`${pattern.replace(/\/$/, "")}/`)))
     || patterns.some(pattern => pattern.test(rel))
     || /(^|\/)(\.git|node_modules|build|\.build|\.pixi)(\/|$)/.test(rel)
@@ -448,8 +785,8 @@ export async function sourceTreeUnits(root: string, options: TreeOptions = {}): 
     options.signal?.throwIfAborted()
     const ext = extname(file.rel).toLowerCase()
     const text = await readFile(file.path, "utf8")
-    if (ext === ".md" || ext === ".markdown" || ext === ".rst") units.push(...markdownUnits(text).map(unit => ({ ...unit, heading: [file.rel, ...unit.heading] })))
-    else if (ext === ".txt") units.push(...markdownUnits(text).map(unit => ({ ...unit, heading: [file.rel, ...unit.heading] })))
+    if (ext === ".rst") units.push(...rstUnits(text).map(unit => ({ ...unit, heading: [file.rel, ...unit.heading] })))
+    else if (ext === ".md" || ext === ".markdown" || ext === ".txt") units.push(...markdownUnits(text).map(unit => ({ ...unit, heading: [file.rel, ...unit.heading] })))
     else units.push(...codeUnits(file.rel, text))
   }
   return units
@@ -729,12 +1066,15 @@ export class Library {
       this.progress = { step: `Reading ${source.title}`, done: done++, total: wanted.size }
       const fingerprint = await this.#fingerprint(source, signal)
       const old = current.get(key)
-      if (old && old.fingerprint === fingerprint) {
-        if (JSON.stringify(old.meta) !== JSON.stringify(metaOf(source))) {
+      // A tree read in an older format, otherwise unchanged, keeps its sections unless it holds a file type whose
+      // reading changed since (the upgrade then re-reads a few trees, not the whole library).
+      const kept = !!old && old.fingerprint !== fingerprint && !old.error && await this.#keepsFormat(source, old.fingerprint, fingerprint, signal)
+      if (old && (old.fingerprint === fingerprint || kept)) {
+        if (JSON.stringify(old.meta) !== JSON.stringify(metaOf(source)) || kept) {
           // Description changes (catalog entries, references.json) don't need a re-read; the texts stay as they are.
           const { sections: _, ...rest } = old
-          await this.#save(key, { ...rest, meta: metaOf(source), units: await this.units(key) })
-          changed.add(key)
+          await this.#save(key, { ...rest, meta: metaOf(source), fingerprint, units: await this.units(key) })
+          if (JSON.stringify(old.meta) !== JSON.stringify(metaOf(source))) changed.add(key)
         }
         report.unchanged++
         continue
@@ -800,9 +1140,9 @@ export class Library {
   /** What identifies a source's content: file size and time, or for deep trees every kept file's. */
   async #fingerprint(source: SourceInput, signal?: AbortSignal): Promise<string> {
     if (source.kind === "link" || !source.path) return `link:${source.url ?? ""}`
-    // Same format as before for existing kinds, so an upgrade does not re-read every book and source tree. Jai trees
-    // are "v4": 1.7.8 fixed their splitting (code after a here-string's end), so they are read once more.
-    const tree = source.kind === "source-tree" ? (source.extensions?.includes(".jai") ? "v4" : "v3") : "v2"
+    // The last part names the format the source was read in; it changes when the reading changes (see READ_CHANGES),
+    // and an upgrade then re-reads only the sources that contain an affected file type.
+    const tree = source.kind === "source-tree" ? TREE_FORMAT : source.kind === "file" && FILE_RESPLIT.has(extname(source.path).toLowerCase()) ? "v3" : "v2"
     const options = `${source.version ?? ""}:${(source.paths ?? []).join(",")}:${(source.exclude ?? []).join(",")}:${(source.extensions ?? []).join(",")}:${tree}`
     try {
       if (source.kind === "source-tree" && source.deep) {
@@ -812,6 +1152,21 @@ export class Library {
       const info = await stat(source.path)
       return `${source.kind}:${info.size}:${Math.round(info.mtimeMs)}:${options}`
     } catch { return "missing" }
+  }
+
+  /**
+   * Whether a stored source tree, whose fingerprint differs from `fresh` only in its format token, can keep its
+   * sections: none of its files is of a type whose reading changed since that format.
+   */
+  async #keepsFormat(source: SourceInput, stored: string, fresh: string, signal?: AbortSignal): Promise<boolean> {
+    if (source.kind !== "source-tree" || !source.path) return false
+    const token = /:(v\d+)$/.exec(stored)?.[1]
+    if (!token || stored.slice(0, -token.length) !== fresh.slice(0, -TREE_FORMAT.length) || !fresh.endsWith(`:${TREE_FORMAT}`)) return false
+    const changed = changedSince(token)
+    if (!changed) return false
+    if (!changed.size) return true
+    const files = await sourceTreeFiles(source.path, { paths: source.paths, exclude: source.exclude, extensions: source.extensions, signal }).catch(() => undefined)
+    return !!files && !files.some(file => changed.has(extname(file.rel).toLowerCase()))
   }
 
   async #convert(source: SourceInput, signal?: AbortSignal): Promise<Omit<Unit, "id">[]> {
@@ -840,7 +1195,9 @@ export class Library {
     }
     if (TEXT_FILES.has(extension)) {
       const text = await readFile(path, "utf8")
-      return [".md", ".markdown", ".txt", ".rst"].includes(extension) ? markdownUnits(text) : chunk(text).map(text => ({ heading: [basename(path)], text }))
+      if (extension === ".rst") return rstUnits(text)
+      if (extension === ".py") return pythonUnits(basename(path), text)
+      return [".md", ".markdown", ".txt"].includes(extension) ? markdownUnits(text) : chunk(text).map(text => ({ heading: [basename(path)], text }))
     }
     throw new Error(`Unsupported file type ${extension}`)
   }

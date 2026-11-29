@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Backend } from "./backend.js"
-import { changelogUnits, chunk, cleanPages, codeUnits, excerpt, folderSources, gnuplotDocUnits, htmlToText, jaiDeclarationName, jaiUnits, Library, markdownUnits, pdfUnits, sourceTreeUnits } from "./library.js"
+import { changelogUnits, chunk, cleanPages, codeUnits, excerpt, folderSources, gnuplotDocUnits, htmlToText, isGalleryScript, jaiDeclarationName, jaiUnits, Library, markdownUnits, pdfUnits, pythonDeclaration, pythonUnits, rstUnits, sourceTreeFiles, sourceTreeUnits, tablegenUnits, trimBoilerplate } from "./library.js"
 import { pdf } from "./testdocs.js"
 
 const dirs: string[] = []
@@ -184,6 +184,225 @@ static int counter = 0;
   assert.doesNotMatch(names, /\bif\b|\bfor\b/)
 })
 
+test("Python splits into module-level declarations and Class.method entries; strings and comments don't confuse it", () => {
+  const python = `# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.
+"""The schedule module."""
+import os
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .state import ScheduleState
+
+_LIMIT, _SEED = 10, 0
+TEMPLATE = """
+def not_a_function(x):
+    return x
+"""
+
+# Raised when a primitive cannot be applied.
+class ScheduleError(Exception):
+    pass
+
+@register_object("s_tir.Schedule")
+class Schedule(Object):
+    """The user-facing schedule."""
+    mode = "traced"
+
+    def __init__(self, mod,
+                 seed=None):
+        self.mod = mod
+
+    @property
+    def trace(self):
+        def helper_inside():
+            return '''
+class AlsoNotAClass:
+'''
+        return helper_inside()
+
+    if os.name == "nt":
+        def windows_only(self):
+            pass
+
+async def tune(task):
+    return await task
+
+def split(sch, loop, factors=(  # tuple of ints
+    4, 8)):
+    return sch.split(loop, factors)
+
+if __name__ == "__main__":
+    tune(None)
+`
+  const units = pythonUnits("tvm/s_tir/schedule.py", python, 200)
+  const names = units.flatMap(u => u.text.split("\n")[0]!.replace(/^[^—]*— /, "").split(", "))
+  for (const name of ["_LIMIT", "_SEED", "TEMPLATE", "ScheduleError", "Schedule", "Schedule.__init__", "Schedule.trace", "Schedule.windows_only", "tune", "split", "__main__"]) assert.ok(names.includes(name), `${name} in ${names.join(" | ")}`)
+  for (const name of ["not_a_function", "AlsoNotAClass", "mode", "self.mod"]) assert.ok(!names.includes(name), `${name} is not a declaration`)
+  assert.ok(names.includes("helper_inside"), "nested functions are listed as members")
+  const schedule = units.find(u => /^tvm\/s_tir\/schedule\.py:\d+ — .*\bSchedule\b/.test(u.text) && /@register_object/.test(u.text))
+  assert.ok(schedule, "a decorator belongs to its class")
+  assert.match(units.find(u => /ScheduleError/.test(u.heading[1]!))!.text, /Raised when a primitive/, "comments above belong to the declaration")
+  assert.match(units[0]!.text, /# \(license header, lines 1–4\)/)
+  assert.doesNotMatch(units.map(u => u.text).join("\n"), /contributor license agreements/)
+  assert.ok(units.every(u => /\(line \d+\)/.test(u.heading[1]!)))
+  assert.match(units.find(u => /\btune\b/.test(u.heading[1]!))!.heading[1]!, new RegExp(`\\(line ${python.split("\n").findIndex(l => l.startsWith("async def tune")) + 1}\\)|tune`))
+  // Cython (tvm-ffi's .pyx/.pxi files).
+  const cython = `cdef extern from "tvm/ffi/c_api.h":
+    ctypedef struct TVMFFIAny:
+        int32_t type_index
+
+cdef class Function(Object):
+    cdef object _handle
+    cpdef call(self, args):
+        return 1
+
+cdef inline object make_ret(TVMFFIAny result):
+    return None
+
+ctypedef int (*TVMFFISafeCallType)(void* handle)
+cdef int _RELEASE_GIL = 1
+`
+  const cy = pythonUnits("cython/function.pxi", cython, 120).flatMap(u => u.text.split("\n")[0]!.replace(/^[^—]*— /, "").split(", "))
+  for (const name of ['extern from "tvm/ffi/c_api.h"', "Function", "Function.call", "make_ret", "TVMFFISafeCallType", "_RELEASE_GIL"]) assert.ok(cy.includes(name), `${name} in ${cy.join(" | ")}`)
+  assert.deepEqual(["def f(x):", "class A(B):", "cpdef int g(int x):", "x: int = 3", "a, b = 1, 2", "if x == 1:", "return y", "self.x = 2"].map(line => pythonDeclaration(line)?.name), ["f", "A", "g", "x", "a, b", undefined, undefined, undefined])
+  // Python goes through codeUnits too (source trees, single files).
+  assert.ok(codeUnits("x.py", "def foo():\n    pass\n").some(u => /foo/.test(u.heading[1]!)))
+})
+
+test("reStructuredText and sphinx-gallery tutorials split at their titles", () => {
+  const rst = `..  Licensed to the Apache Software Foundation (ASF) under one
+    or more contributor license agreements.
+
+.. _tir-abstraction:
+
+=================
+ TensorIR Guide
+=================
+
+Intro text that is long enough to be kept as a section of its own in the index.
+
+Tensor Program Abstraction
+--------------------------
+A primitive tensor function is a single unit of computation, such as a fused convolution and relu.
+
+.. code:: python
+
+    @T.prim_func(s_tir=True)
+    def main(): ...
+
+Key Elements
+~~~~~~~~~~~~
+Multi-dimensional buffers, loop nests and compute statements make up a tensor program.
+
+Another Top Section
+-------------------
+Sections of the same adornment style are at the same level, whatever the order they appear in.
+`
+  const units = rstUnits(rst)
+  assert.deepEqual(units.map(u => u.heading.join(" › ")), ["TensorIR Guide", "TensorIR Guide › Tensor Program Abstraction", "TensorIR Guide › Tensor Program Abstraction › Key Elements", "TensorIR Guide › Another Top Section"])
+  const all = units.map(u => u.text).join("\n")
+  assert.doesNotMatch(all, /Licensed to the Apache/, "comments are dropped")
+  assert.match(all, /\.\. code:: python/, "directives stay")
+  assert.match(all, /@T\.prim_func\(s_tir=True\)/)
+  const gallery = `"""
+.. _optimize_model:
+
+End-to-End Optimize Model
+=========================
+This tutorial shows how to optimize a model end to end with the Relax pipeline and a tuned database.
+"""
+
+######################################################################
+# Preparation
+# -----------
+# First, we prepare the model and input information for the import step below.
+
+import torch
+model = torch.nn.Linear(4, 4)
+
+######################################################################
+# Build and Deploy
+# ----------------
+# Finally, we build the optimized model and run it on the virtual machine to check the result.
+
+ex = tvm.compile(mod, target="llvm")
+`
+  assert.ok(isGalleryScript(gallery))
+  assert.ok(!isGalleryScript("def f():\n    pass\n"))
+  const parts = codeUnits("docs/how_to/tutorials/e2e_opt_model.py", gallery)
+  assert.deepEqual(parts.map(u => u.heading.slice(1).join(" › ")), ["End-to-End Optimize Model", "End-to-End Optimize Model › Preparation", "End-to-End Optimize Model › Build and Deploy"])
+  assert.match(parts[1]!.text, /```python\nimport torch/)
+  assert.match(parts[2]!.text, /tvm\.compile\(mod, target="llvm"\)/)
+})
+
+test("TableGen splits into records labelled with an operation's mnemonic or a pass's flag", () => {
+  const td = `//===- Ops.td - StableHLO dialect ops -===//
+// Copyright 2022 The StableHLO Authors.
+// Licensed under the Apache License, Version 2.0.
+//===----------------------------------===//
+
+#ifndef STABLEHLO_OPS
+include "mlir/IR/OpBase.td"
+
+class StableHLO_Op<string mnemonic, list<Trait> traits = []> :
+    Op<StableHLO_Dialect, mnemonic, traits>;
+
+// Element-wise absolute value.
+def StableHLO_AbsOp: StableHLO_UnaryElementwiseOp<"abs",
+    [Pure]> {
+  let summary = "Abs operation";
+  let description = [{
+    def NotARecord : Fake<"x">;
+    Example: %r = stablehlo.abs %x : tensor<3xi32>
+  }];
+}
+
+let hasVerifier = 1 in {
+  def StableHLO_DotOp : StableHLO_Op<"dot", [Pure]> {
+    let summary = "Dot operation";
+  }
+}
+
+let cppNamespace = "::mlir::stablehlo",
+    hasFolder = 1 in {
+  def StableHLO_AddOp : StableHLO_Op<"add"> {}
+}
+
+def StablehloRefineShapesPass : Pass<"stablehlo-refine-shapes", "ModuleOp"> {
+  let summary = "Refines shapes across a StableHLO program.";
+}
+
+multiclass Binary<string name> {
+  def _I : Op<name>;
+}
+defm Sub : Binary<"subtract">;
+#endif
+`
+  const units = tablegenUnits("stablehlo/dialect/StablehloOps.td", td, 220)
+  const names = units.flatMap(u => u.text.split("\n")[0]!.replace(/^[^—]*— /, "").split(", "))
+  for (const name of ["class StableHLO_Op", "StableHLO_AbsOp \"abs\"", "StableHLO_DotOp \"dot\"", "StableHLO_AddOp \"add\"", "StablehloRefineShapesPass \"stablehlo-refine-shapes\"", "multiclass Binary", "defm Sub \"subtract\""]) assert.ok(names.includes(name), `${name} in ${names.join(" | ")}`)
+  assert.ok(!names.includes("NotARecord"), "text in code blocks is not a record")
+  assert.ok(!units.some(u => /\b_I\b/.test(u.heading[1]!.split(":")[0]!)), "records inside a multiclass are members, not top-level records")
+  assert.match(units.find(u => /StableHLO_AbsOp/.test(u.heading[1]!))!.text, /Element-wise absolute value/)
+  assert.ok(codeUnits("Passes.td", "def P : Pass<\"p-flag\"> {}\n").some(u => /P "p-flag"/.test(u.heading[1]!)))
+})
+
+test("license headers and long #include runs shrink, and line numbers stay right", () => {
+  const lines = ["/* Copyright 2017 The OpenXLA Authors.", "", "Licensed under the Apache License, Version 2.0.", "==============*/", "", ...Array.from({ length: 30 }, (_, k) => `#include "xla/h${k}.h"`), "", "namespace xla {", "", "int Answer() {", "  return 42;", "}", "", "}  // namespace xla"]
+  const trimmed = trimBoilerplate(lines, "c")
+  assert.equal(trimmed.length, lines.length)
+  assert.equal(trimmed[0], "// (license header, lines 1–4)")
+  assert.equal(trimmed.filter(line => line.startsWith("#include")).length, 12)
+  assert.match(trimmed.join("\n"), /\/\/ … 18 more #include lines \(lines 18–35\)/)
+  // Small units, so that Answer gets one of its own and shows its own line.
+  const unit = codeUnits("xla/service/answer.cc", lines.join("\n"), 80).find(u => /Answer/.test(u.heading[1]!))!
+  assert.match(unit.heading[1]!, new RegExp(`^Answer \\(line ${lines.indexOf("int Answer() {") + 1}\\)`))
+  assert.deepEqual(trimBoilerplate(["// Not a license, just a note.", "// Second line.", "// Third.", "// Fourth.", "int x;"], "c")[0], "// Not a license, just a note.", "only license comments shrink")
+})
+
 test("a source tree keeps only the listed paths and indexes code and READMEs", async () => {
   const root = await scratch()
   await mkdir(join(root, "core", "mem"), { recursive: true })
@@ -206,29 +425,52 @@ test("a source tree keeps only the listed paths and indexes code and READMEs", a
   assert.equal((await lib.stored())[0]!.meta.edition, "dev-2026-11")
 })
 
-test("after the 1.7.8 upgrade only Jai source trees are read again (their splitting was fixed)", async () => {
+test("an upgrade that changes how files are read re-reads only the trees that contain such files", async () => {
   const root = await scratch()
   await writeFile(join(root, "module.jai"), "report :: () {\n    log_error(#string END\ntext\nEND, 1);\n}\nlater :: 2;\n")
   await writeFile(join(root, "a.odin"), "package a\n\nPool :: struct { x: int }\n")
+  await writeFile(join(root, "ops.py"), "def add(a, b):\n    return a + b\n")
+  await writeFile(join(root, "Ops.td"), "def AddOp : Base_Op<\"add\"> {}\n")
   const data = await scratch()
-  const sources = [
-    { id: "jai-tree", title: "Jai tree", kind: "source-tree", path: root, version: "abc", paths: ["module.jai"], extensions: [".jai"] },
-    { id: "odin-tree", title: "Odin tree", kind: "source-tree", path: root, version: "abc", paths: ["a.odin"], extensions: [".odin"] },
-  ] as const
+  const tree = (id: string, file: string, ext: string) => ({ id, title: id, kind: "source-tree" as const, path: root, version: "abc", paths: [file], extensions: [ext] })
+  const sources = [tree("jai-v3", "module.jai", ".jai"), tree("jai-v4", "module.jai", ".jai"), tree("odin-v3", "a.odin", ".odin"), tree("py-v4", "ops.py", ".py"), tree("td-v3", "Ops.td", ".td"), tree("odin-v1", "a.odin", ".odin")]
   const library = new Library(data, async () => undefined)
-  assert.equal((await library.sync([{ id: "references", name: "Free", sources }])).added, 2)
-  // What 1.7.7 stored: the same fingerprints with the old tree token.
+  assert.equal((await library.sync([{ id: "references", name: "Free", sources }])).added, 6)
+  // What older releases stored: the same fingerprints with an older format token (v3 before 1.7.8, v4 before 1.8.0;
+  // "v1" never existed, so it is read again to be safe).
   const { readFile: read, writeFile: write } = await import("node:fs/promises")
-  for (const id of ["jai-tree", "odin-tree"]) {
+  const stored = async (id: string) => JSON.parse((await read(join(data, "library", "sources", `references--${id}.jsonl`), "utf8")).split("\n")[0]!) as { fingerprint: string; indexedAt: string }
+  for (const [id, token] of [["jai-v3", "v3"], ["jai-v4", "v4"], ["odin-v3", "v3"], ["py-v4", "v4"], ["td-v3", "v3"], ["odin-v1", "v1"]]) {
     const file = join(data, "library", "sources", `references--${id}.jsonl`)
     const [first, ...rest] = (await read(file, "utf8")).split("\n")
-    const item = JSON.parse(first!) as { fingerprint: string }
-    item.fingerprint = item.fingerprint.replace(/:v4$/, ":v3")
+    const item = JSON.parse(first!) as { fingerprint: string; indexedAt: string }
+    assert.match(item.fingerprint, /:v5$/)
+    item.fingerprint = item.fingerprint.replace(/:v5$/, `:${token}`)
+    item.indexedAt = "2026-01-01T00:00:00.000Z"
     await write(file, [JSON.stringify(item), ...rest].join("\n"))
     await rm(join(data, "library", "info", `references--${id}.json`), { force: true })
   }
   const report = await new Library(data, async () => undefined).sync([{ id: "references", name: "Free", sources }])
-  assert.deepEqual({ updated: report.updated, unchanged: report.unchanged }, { updated: 1, unchanged: 1 })
+  assert.deepEqual({ updated: report.updated, unchanged: report.unchanged }, { updated: 4, unchanged: 2 })
+  const reread = [] as string[]
+  for (const source of sources) {
+    const item = await stored(source.id)
+    assert.match(item.fingerprint, /:v5$/, `${source.id} has the current format afterwards`)
+    if (item.indexedAt !== "2026-01-01T00:00:00.000Z") reread.push(source.id)
+  }
+  assert.deepEqual(reread, ["jai-v3", "py-v4", "td-v3", "odin-v1"], "Jai (since v3), Python and TableGen (since v4) and an unknown format are read again; Odin and current Jai keep their sections")
+  const again = await new Library(data, async () => undefined).sync([{ id: "references", name: "Free", sources }])
+  assert.deepEqual({ updated: again.updated, unchanged: again.unchanged }, { updated: 0, unchanged: 6 })
+})
+
+test("exclude patterns: ** spans any number of folders, * stays within one name", async () => {
+  const root = await scratch()
+  for (const rel of ["a/x.c", "a/b/c/y.c", "a/b/keep.h", "a/b/Passes.td", "mods/one/examples/e.py", "mods/one/deep/examples/f.py", "z/license.txt", "z/q/r/LICENSE.txt"]) {
+    await mkdir(join(root, rel, ".."), { recursive: true })
+    await writeFile(join(root, rel), "x = 1\n")
+  }
+  const files = await sourceTreeFiles(root, { exclude: ["a/**/*.c", "mods/*/examples", "**/license.txt", "**/LICENSE.txt"], extensions: [".c", ".h", ".td", ".py", ".txt"] })
+  assert.deepEqual(files.map(file => file.rel).sort(), ["a/b/Passes.td", "a/b/keep.h", "mods/one/deep/examples/f.py"])
 })
 
 test("source trees skip unit tests unless the reference keeps a test folder on purpose", async () => {

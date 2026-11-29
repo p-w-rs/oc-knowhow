@@ -22,4 +22,9 @@ test("pins are parsed from codeload URLs and compared with the newest matching u
   assert.equal(newestLike("v6.1", ["v6.1", "v6.1.1", "v6.2-dev"]), "v6.1.1")
   assert.equal(newestLike("dev-2026-11a", ["dev-2026-11a", "dev-2026-12"]), "dev-2026-12")
   assert.equal(newestLike("releases/python/mcap/v1.6.0", ["releases/python/mcap/v1.6.0", "releases/python/mcap/v1.7.0", "releases/cpp/v3.0.0"]), "releases/python/mcap/v1.7.0")
+  // Post-releases are part of their release family (Apache TVM "v0.27.0.post1", tvm-ffi "v0.1.14-post0").
+  assert.equal(newestLike("v0.27.0.post1", ["v0.27.0", "v0.27.0.post1", "v0.28.0.rc0", "v0.28.0"]), "v0.28.0")
+  assert.equal(newestLike("v0.27.0.post1", ["v0.27.0", "v0.27.0.post1"]), "v0.27.0.post1")
+  assert.equal(newestLike("v0.27.0", ["v0.27.0", "v0.27.0.post1"]), "v0.27.0.post1")
+  assert.equal(newestLike("v0.1.14-post0", ["v0.1.14-post0", "v0.1.14-post1", "v0.1.15", "v0.1.16-rc4", "v0.1.16"]), "v0.1.16")
 })

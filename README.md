@@ -8,6 +8,7 @@ task needs them; nothing changes how OpenCode itself works. macOS and Linux; the
 | Data science | `stats-inference`, `experiment-design`, `datasets`, `field-methods`, `arrow`, `polars` | Choosing and running analyses the current way (effect sizes with intervals, p-values as evidence not verdicts, resampling, mixed models, multiple comparisons, Bayesian options, what is outdated); ablations and whether model A really beats B (seeds, budgets, paired comparisons, aggregate metrics); building, splitting, auditing and documenting datasets; what differs between fields and their reporting standards. Apache Arrow (columnar memory, Parquet, IPC, Flight, the C Data Interface from C and Odin) and Polars (lazy queries, as-of joins for sensor data, streaming, GPU engine). Python through Pixi. |
 | Figures and diagrams | `gnuplot`, `diagrams` | gnuplot 6 for 2D/3D, interactive and animated plots and more than three dimensions, with 12 tested example scripts; D2, Graphviz, Mermaid and TikZ for diagrams, with examples. Agents render and look at the result before showing it. |
 | Machine learning | `ml-training`, `ml-data`, `ml-tuning`, `ml-qat`, `ml-deploy`, `gpu-kernels` | CUDA/ROCm environments and MLflow; data formats and loaders that keep GPUs busy (CPU-only, GPU, CPU+GPU); Leslie Smith's LR range test, 1cycle and regularization balance, batch size, optimizers (AdamW, SGD, Muon, SOAP; what fair benchmarks show), normalization, regularization, EMA/SWA, self-normalizing nets and implicit self-regularization; quantization-aware training (torchao, ModelOpt); evaluation metrics (COCO AP/AR by IoU, size and maxDets, TIDE error analysis, segmentation, tracking, calibration, ranking, generation); TensorRT 11 and Jetson deployment; Triton and CUDA/HIP kernels. |
+| Tensor compilers | `tensor-compilers`, `tvm`, `tvm-tensorir`, `tvm-relax`, `tvm-tirx`, `tvm-backends`, `tinygrad`, `tinygrad-backends`, `stablehlo`, `xla`, `iree` | How deep-learning compilers work inside, at the level of their source code, and why they are built that way: Apache TVM 0.27 (tvm-ffi, IR and passes, TVMScript, schedulable TensorIR with schedule primitives, MetaSchedule and dlight, Relax and its VM, TIRx and the tile language, code generation for CPU, CUDA, Metal, ROCm, Vulkan and WebGPU, the runtime), tinygrad as it is today (UOps and rewrite rules, scheduling and fusion, kernel optimization and BEAM search, renderers, HCQ runtimes), and StableHLO (the spec, VHLO compatibility, the dialect, the interpreter) with the compilers that consume it, XLA and IREE. Tested examples in a Pixi environment (`examples/compilers`); the pinned source trees are in the library. |
 | Odin | `odin`, `odin-performance`, `odin-targets` | The language and compiler at expert level, core and vendor packages, C interop and testing; allocators and memory strategies, data-oriented design, SIMD and profiling; embedded (freestanding) and WebAssembly targets. The library holds the Odin core and vendor source, searchable by procedure and type. |
 | Jai | `jai`, `jai-metaprogramming`, `jai-systems`, `jai-modules` | Jai (closed beta) as written today, validated with beta 0.2.032: the language and compiler, the C, C++ and Odin habits that are wrong in Jai, how to recognize and update older Jai code, and how to probe the language to learn it; compile-time execution, polymorphism, `#insert`, macros and `for_expansion`, type info, build metaprograms and the Compiler module; the context, memory by lifetime and size (arenas, slot pools with generational handles, heaps), allocators, temporary storage, caches measured on three machines (false sharing and padding, locality, struct-of-arrays, alignment, allocator speed), performance, profiling, threads and debugging; the bundled modules, writing modules, C interop and bindings, platforms. 174 tested examples, run with your installed compiler (`pixi run jai-examples`), plus a cache and allocator benchmark suite. Your installed compiler's lessons, module source and changelog are indexed on your computer only (see below). |
 | Robotics | `zenoh`, `zenoh-ros2`, `mcap`, `rerun`, `robot-serialization`, `dora`, `robot-math`, `mcu-tooling`, `mujoco`, `genesis`, `isaac-sim`, `opencv` | Zenoh pub/sub, queries, routers, security, shared memory and zenoh-pico (incl. serial); bridging Zenoh and ROS 2 (rmw_zenoh, zenoh-bridge-ros2dds); recording and reading MCAP logs; visualizing with Rerun; FlatBuffers and Protobuf messages over Zenoh and in MCAP; dora-rs dataflows; robot math (Eigen, Sophus/manif, GTSAM, Ceres, KISS-ICP, small_gicp); microcontroller tooling (probe-rs, Renode, pico-sdk, ESP-IDF) with ready-to-flash zenoh-pico firmware; simulation with MuJoCo (MJCF, MjSpec, MJX/Warp), Genesis and Isaac Sim/Isaac Lab; OpenCV for calibration, multi-view geometry, features, tracking, video and DNN. |
@@ -18,9 +19,11 @@ task needs them; nothing changes how OpenCode itself works. macOS and Linux; the
 
 Everything stays on your computer; nothing is included in the plugin, its releases or exports.
 
-- **Free references**: the plugin lists about 100 freely available sources (statistics, causal inference, ML training, optimizers, quantization and evaluation,
+- **Free references**: the plugin lists about 270 freely available sources (statistics, causal inference, ML training, optimizers, quantization and evaluation,
   dataset documentation, reporting guidelines, measurement uncertainty, visualization, the gnuplot 6 manual and its
-  official demo scripts, TikZ). **Settings → Know-how → Download free references** fetches them to your computer and
+  official demo scripts, TikZ, the source code of the libraries and tools the skills cover, including TVM, tinygrad,
+  StableHLO, XLA, IREE and JAX at the versions the tensor-compiler skills were validated with, and the papers and MLIR
+  documentation behind them). **Settings → Know-how → Download free references** fetches them to your computer and
   indexes them; sources a publisher only offers online are listed as links. See `references.json`. After that first
   download, new references and new pinned versions (when a release updates `references.json`) are downloaded in the
   background at startup and hourly; a failed one is retried after 1 hour, 4 hours, then daily. Turn this off with
@@ -101,6 +104,22 @@ OpenCode 2 does not run language servers, so Jails is used from the shell (`jail
 `jai` skill. `jai -version` and `jai -help` print only to a terminal.
 Examples that open a window (marked `NEEDS-DISPLAY`) use the macOS session; on Linux they are built and run inside a
 Pixi environment with a private headless X server (Xvfb with Mesa), so they need no desktop and no `-dev` packages.
+
+### Tensor compilers
+
+The tensor-compiler examples run in one Pixi workspace (`examples/compilers`) with three environments: `tvm` (Apache
+TVM 0.27.0.post1 with apache-tvm-ffi 0.1.14.post0, the build TVM was compiled against: newer tvm-ffi releases break
+IR serialization), `tinygrad` (tinygrad at a pinned master commit) and `openxla` (JAX 0.12.1 and IREE 3.14). They run
+from a copy in `~/.local/share/oc-knowhow/compiler-examples`, so an installed snapshot stays unchanged; the first run
+installs the environments there (several GB).
+
+```sh
+pixi run compiler-examples                                      # every example on this computer
+pixi run compiler-examples -- --skill tvm-tensorir              # one skill; --filter <name>, --list
+pixi run compiler-examples -- --remote <ssh-host>               # on another machine (for example one with an NVIDIA GPU)
+```
+
+Examples that need a Metal GPU, an NVIDIA GPU or clang say so in their first lines and are skipped elsewhere.
 
 ## Development
 

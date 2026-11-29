@@ -4,7 +4,7 @@ import { homedir } from "node:os"
 import { isAbsolute, join } from "node:path"
 
 export const PLUGIN_ID = "oc-knowhow"
-export const VERSION = "1.7.8"
+export const VERSION = "1.8.0"
 
 export const dataDirectory = (configured?: string) => configured ?? join(process.env.XDG_DATA_HOME || join(homedir(), ".local", "share"), PLUGIN_ID)
 
@@ -17,6 +17,7 @@ export const GROUPS = {
   robotics: ["zenoh", "zenoh-ros2", "mcap", "rerun", "robot-serialization", "dora", "robot-math", "mcu-tooling", "mujoco", "genesis", "isaac-sim", "opencv"],
   clibs: ["c-platform", "c-networking", "c-crypto", "c-data", "c-gamedev", "c-perf"],
   jai: ["jai", "jai-metaprogramming", "jai-systems", "jai-modules"],
+  compilers: ["tensor-compilers", "tvm", "tvm-tensorir", "tvm-relax", "tvm-tirx", "tvm-backends", "tinygrad", "tinygrad-backends", "stablehlo", "xla", "iree"],
 } as const
 export type Group = keyof typeof GROUPS
 
@@ -32,6 +33,8 @@ export interface Settings {
   readonly jai: boolean
   /** The Jai compiler folder, when it is not at ~/jai/current. */
   readonly jaiRoot?: string
+  /** Tensor compilers: Apache TVM, tinygrad, StableHLO, XLA and IREE, and how they compare. */
+  readonly compilers: boolean
   /** Library tools (search your folders and the downloaded free references). */
   readonly library: boolean
   /** Once free references were downloaded, fetch new ones and new pinned versions automatically. */
@@ -39,12 +42,12 @@ export interface Settings {
   readonly folders: readonly LibraryFolder[]
 }
 
-export const DEFAULTS: Settings = { ml: true, datascience: true, figures: true, odin: true, robotics: true, clibs: true, jai: true, library: true, autoDownload: true, folders: [] }
+export const DEFAULTS: Settings = { ml: true, datascience: true, figures: true, odin: true, robotics: true, clibs: true, jai: true, compilers: true, library: true, autoDownload: true, folders: [] }
 
 export function normalizeSettings(raw: unknown, base: Settings = DEFAULTS): Settings {
   const value = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {}
   const result: Record<string, unknown> = { ...DEFAULTS, ...base }
-  for (const key of ["ml", "datascience", "figures", "odin", "robotics", "clibs", "jai", "library", "autoDownload"] as const) if (typeof value[key] === "boolean") result[key] = value[key]
+  for (const key of ["ml", "datascience", "figures", "odin", "robotics", "clibs", "jai", "compilers", "library", "autoDownload"] as const) if (typeof value[key] === "boolean") result[key] = value[key]
   if (value.jaiRoot === null || value.jaiRoot === "") delete result.jaiRoot
   else if (typeof value.jaiRoot === "string") { const path = value.jaiRoot.trim().replace(/^~(?=\/|$)/, homedir()); if (isAbsolute(path)) result.jaiRoot = path }
   if (Array.isArray(value.folders)) {

@@ -1,0 +1,282 @@
+---
+name: tinygrad
+description: tinygrad as it is today (master, Nov 2026), its philosophy and its front half — why it is built as one IR (UOp) transformed by pattern-matching rewrites, the Ops set, hash-consed UOps, shapes without ShapeTracker (movement ops, rangeify index math), symbolic Variables, JAX-style weak dtypes, UPat/PatternMatcher/graph_rewrite and their pitfalls, Tensor operations as mixins, autograd as rewrite rules, realize = export → compile → run, the scheduler (what fuses into one kernel and why, remove_stage, split_reduceop, contiguous, assign), TinyJit and its traps, multi-device sharding and allreduce, nn/state/llm, the environment variables, and how to recognise and update code from the LazyBuffer/ShapeTracker era. Load before reading, writing, debugging or explaining tinygrad code; tinygrad-backends covers codegen, BEAM, renderers and runtimes.
+---
+
+# tinygrad: philosophy and the front half
+
+Pinned and validated: tinygrad master `20b7190` (29 Nov 2026). The package still says `0.14.0`, but PyPI 0.14.0 (Aug
+2026) is about 1500 commits older; blog posts, tinygrad-notes, the 2024 intro slides and model memory describe the
+LazyBuffer/ShapeTracker era (see the last section before trusting a snippet). "(verified)" = run at the pin on an
+Apple Silicon Mac (default device METAL; CPU and PYTHON also work); the examples also passed on Ubuntu x86-64 with an
+NVIDIA laptop GPU (default device NV there). Library ids: `tinygrad-source` (the code: it is the
+reference; docs incl. `env_vars.md`, `abstractions3.py`, `abstractions4.py`, `developer/`), `tinygrad-intro-slides`
+(the stated philosophy; dated internals). Related: **tinygrad-backends** (codegen, opts/BEAM, tensor cores,
+renderers, HCQ), **tensor-compilers** (vs TVM and XLA), **gpu-kernels**.
+
+## Ground truth first
+
+- Commit of an install: `python -c "import importlib.metadata as m, json;
+  print(json.loads(m.distribution('tinygrad').read_text('direct_url.json'))['vcs_info']['commit_id'])"`.
+- Device and target: `from tinygrad import Device; print(Device.DEFAULT, Device.target_for(Device.DEFAULT))` →
+  `METAL METAL::Apple8:copy=0` on a Mac; on Linux with an NVIDIA GPU the default is `NV` (tinygrad's own driver,
+  target `NVK+NV::sm_120:…`), ahead of `CUDA` (verified). `python -m tinygrad.device` tries every device × renderer.
+- The CPU device's default renderer (Clang) shells out to `clang` (or `$CC`): on a machine without clang, the first
+  kernel on a `CPU` device fails with `FileNotFoundError: … 'clang'` (verified on Ubuntu). Install clang (conda-forge
+  `clang`) or use `DEV=CPU:LLVM`. The HCQ host programs that submit GPU work are compiled separately for
+  `HCQ_RUNTIME_DEV` (`CPU:LLVM`, or `CPU:TCC` on Linux when libtcc is found), so GPU work does not need clang.
+- Size: core ≈ 9.3k lines (uop 2.7k, codegen 2.9k, mixin 1.7k, tensor.py 0.6k, engine 0.35k); the CI line budget is
+  `MAX_LINE_COUNT=26500 python sz.py` over the whole package minus generated bindings (`sz.py` imports `tabulate`).
+- The code wins over the docs: `env_vars.md`'s DEBUG=6 row, `developer.md`'s "base and view" UOps and `speed.md`'s
+  `kernel.py` are stale.
+
+## Why tinygrad looks like this
+
+- An end-to-end stack (Tensor + autograd, an IR and compiler that fuse and lower kernels, JIT, nn/optim/datasets),
+  "inspired by PyTorch (ergonomics), JAX (functional transforms and IR-based AD), and TVM (scheduling and codegen), but
+  stays intentionally tiny and hackable" (README). Strategy: "commoditize the petaflop" — a chip only succeeds with
+  its own stack, so porting must be cheap (intro slides).
+- **One IR, one algorithm.** Everything is a `UOp` graph transformed by `graph_rewrite(sink, PatternMatcher)`:
+  symbolic math, autograd, export, scheduling, multi-device, codegen, rendering, execution dispatch, and even compiling
+  the pattern matcher (`uop/upat.py`). Learn UPat and graph_rewrite and every layer becomes readable.
+- **Lazy by default**: kernels exist only after scheduling, so fusion is global and automatic.
+- **Few primitives**: the Tensor API emits ALU, movement, REDUCE, CAST and a few buffer ops; `exp`, `relu`,
+  `softmax`, `matmul`, `conv2d`, `sort` are Python compositions in `tinygrad/mixin/`. A new accelerator implements a
+  `Renderer` and a runtime, not op kernels; ops a renderer lacks are decomposed (README: "~25 low level ops").
+- Surface all complexity (no vendor libraries), prefer search (BEAM) over heuristics, "No code golf … the true goal
+  is reducing complexity and increasing readability" (README). Refactors must keep generated kernels identical
+  (process replay).
+
+## The pipeline
+
+```
+Tensor ops (mixin/*)  →  lazy, hash-consed UOp graph (Tensor.uop)
+Tensor.realize(*ts)                                    tensor.py
+├ Tensor.export(*ts) → (fn, externs)                   outputs get BUFFER storage; live Tensors are rebound to it NOW;
+│                                                      fn has EXTERN slots and no runtime state
+├ Tensor.compile(fn) = compile_linear(create_linear(fn))
+│   create_linear (codegen/__init__.py) = the scheduler, cached on fn:
+│     prepare_rangeify (codegen/prepare.py)    multi_pm, inline @function calls, split_reduceop, COPY/STAGE → ALLOC+STORE
+│     get_kernel_graph (codegen/rangeify.py)   run_rangeify (codegen/indexing.py): movement ops → RANGE index math and
+│                                              fusion decisions; remove_stage; STAGE → STORE; CALL(SINK(KernelInfo), *bufs)
+│     create_schedule (codegen/__init__.py)    RAW/WAR toposort → LINEAR(CALL, …); memory_plan_rewrite (codegen/memory.py)
+│   compile_linear (codegen/compile.py)        per kernel: opts/BEAM, ~45 codegen rewrite stages, render, compile; batch
+│                                              HCQ calls into host programs (see tinygrad-backends)
+└ Tensor.run(linear, externs) = run_linear(link_linear(…))   engine/realize.py
+```
+`export`, `compile`, `run`, `link` and `schedule_linear` are public (`docs/abstractions3.py`).
+
+## The IR
+
+**Ops** (`tinygrad/uop/__init__.py`, 74 members; enum order is toposort order):
+
+| Group | Ops |
+|---|---|
+| defines | SPECIAL (GPU index), BUFFER (bound storage), ALLOC (allocated at link time), EXTERN (an exported function's input storage), PARAM/REFPARAM (argument slots, also scalars and Variables) |
+| structure | NOOP, CALL (kernel, function or copy), PROGRAM, LINEAR (an ordered list), SOURCE, BINARY, SINK, AFTER ("src[0], after src[1:]"), STACK (vector/tuple), GETADDR |
+| memory | INDEX (pointer arithmetic), SHRINK, LOAD, STORE |
+| math | WMMA; CAST BITCAST EXP2 LOG2 SIN SQRT RECIP NEG TRUNC; ADD MUL SHL SHR TRUNCDIV MAX TRUNCMOD CMPLT CMPNE CMPEQ XOR OR AND THREEFRY SUB FDIV POW DIV MOD; WHERE MULACC |
+| control | BARRIER RANGE IF END ENDIF BACKEDGE CONST |
+| tensor graph only | CONTIGUOUS_BACKWARD DETACH; STAGE (`contiguous()`), COPY, MSELECT, MSTACK, NATIVE; movement RESHAPE PERMUTE EXPAND PAD (+SHRINK, UNSHARD); REDUCE ALLREDUCE |
+
+`GroupOp` gives the sets (Unary, Binary, ALU, Elementwise, Movement, Commutative, Reduce = {ADD, MUL, MAX}, …).
+
+**UOp** (`uop/ops.py`, `class UOp`):
+- Fields `op`, `src` (tuple of UOps), `arg`; `dtype`, `shape`, `device`, `ranges`, `key` are derived (cached,
+  non-recursive post-order evaluation).
+- **Hash-consed**: `UOpMetaClass` returns the existing object for the same `(op, src, arg)`, so structural equality is
+  identity: `(x+1) is (x+1)` (verified). Use `is`. `==` on UOps is identity; `!=` builds a CMPNE UOp; `bool(uop)` only
+  works when vmin == vmax. `uop.key` (sha256 of the structure) keys every cache.
+- Print: `print(u.render_uir())` (one line per UOp, round-trips through `parse_uir`), `repr(u)` (nested),
+  `u.render()` (symbolic expression). Walk with `u.toposort()`, `u.src`, `u.base`.
+
+**Shapes without ShapeTracker**: `shape` is computed per op (elementwise ops broadcast, movement ops apply their
+arguments). Movement arguments are UOps (CONST/STACK, may be symbolic), read with `u.marg`. Conventions (verified):
+PAD = `(offset, new_size)`, SHRINK = `(start, length)`, EXPAND **prepends** axes (broadcast = reshape + EXPAND +
+PERMUTE), REDUCE `(op, n)` reduces the first n axes. A "view" is a movement chain over `u.base`; index math exists only
+after scheduling: `apply_movement_op` in `codegen/indexing.py` is "the definition of the movement ops" (PAD yields
+`(r-off).valid(...)`, so out-of-range lanes become gated loads), and symbolic simplification replaces the old
+view-merging code.
+
+**Variables**: `Variable("n", 1, 32)` is a scalar PARAM with bounds; `.bind(4)` stores the value (no BIND/DEFINE_VAR
+ops). Every UOp has interval bounds `vmin/vmax`; `u.simplify()` = `graph_rewrite(u, symbolic)`; `u.sym_infer({"n": 3})`
+evaluates. Verified: `(x*2+x*3).simplify() is x*5`; `Tensor.ones(Variable("n",1,10).bind(3), 4).sum().item()` → 12.0.
+
+**dtypes** (`dtype.py`): short names `dtypes.f32/i32/u8/f16/bf16`; no `PtrDType`/`ImageDType`/`.vec()` (address
+spaces are `AddrSpace`, vectors are STACK). **Weak dtypes as in JAX** (JEP 9407 lattice): Python scalars are
+`weakint`/`weakfloat` without a device. Verified: `int8 + 1` → i8, `f16 * 2.0` → f16, `u8 + i8` → i16, `int8 + 1.5`
+→ weakfloat (cast explicitly); weak results commit to `DEFAULT_FLOAT`/`DEFAULT_INT` only when read.
+
+## The rewrite engine (`uop/ops.py`, `uop/upat.py`)
+
+| UPat | Matches |
+|---|---|
+| `UPat(Ops.ADD, src=(a, b), name="x")` | ADD with exactly these sources in order; binds `x` |
+| `src=[a, b]` | the sources in any order |
+| `src=p` (one UPat) | every source matches p |
+| `allow_any_len=True` | extra sources allowed |
+| `UPat.var("y")`, `UPat.cvar("c")`, `UPat.const(1)` | anything / a CONST / that constant |
+| `UPat((Ops.ADD, Ops.MUL))`, `dtype=...` | a set of ops, a dtype filter |
+| `UPat.var("y") * UPat.cvar("c")` | operator syntax; commutative ops match either order |
+| `.or_casted()`, `.or_after()`, `UPat.any(p1, p2)`, `.named("n")`, `.f(Ops.X)` | alternatives and wrappers |
+
+A name used twice must bind the same UOp (`UPat.var("a") + UPat.var("a")` matches `x+x`, not `x+1`; verified).
+
+```python
+from tinygrad import UOp, Variable
+from tinygrad.uop.ops import Ops, UPat, PatternMatcher, graph_rewrite
+pm = PatternMatcher([
+  (UPat.var("y") * UPat.cvar("c"), lambda y, c: y + y if c.arg == 2 else None),   # None = no match, try the next rule
+  (UPat(Ops.CONST, name="k"), lambda ctx, k: ctx.append(k.arg)),                    # name a parameter ctx to get it
+])
+seen = []; out = graph_rewrite(Variable("x", 0, 10) * 2, pm, ctx=seen)               # -> (x+x)
+```
+- Rules dispatch by op; each UPat is compiled to Python source on first use (`UPAT_COMPILE=1`). Rule functions are
+  rebuilt from their code and named globals, so (both verified): **closures fail at the first match** (`AssertionError:
+  closures are not supported in pattern matchers`), and **globals are frozen at the first compile**. Use `ctx`, module
+  constants, or `PatternMatcher(rules, compiled=False)`.
+- Combine with `pm1 + pm2`; pipelines are sequences of named `graph_rewrite(..., name="...")` calls.
+- `graph_rewrite(sink, pm, ctx=None, bottom_up=False, bpm=None, walk=False, enter_calls=False, name=None)`: by default
+  sources first, then the node, and results are rewritten again until nothing matches; `bottom_up=True` tries a node
+  before its sources (raise `BottomUpGate` to stop descending); `walk=True` is one pass; CALL bodies are skipped unless
+  `enter_calls=True`. Verified order for `(x+1)*3`: default PARAM, CONST, ADD, CONST, MUL; bottom-up MUL, ADD, PARAM,
+  CONST, CONST.
+- Cycles raise `infinite loop in fixed_point_rewrite` or `infinite loop in graph_rewrite (stack too big)`
+  (`REWRITE_STACK_LIMIT` 250000). `u.substitute({a: b})` is a bottom-up dictionary rewrite.
+- Specs: `type_verify(u, spec_tensor | spec_program | spec_kernel_graph)` (`uop/spec.py`); `SPEC=1` (default) checks
+  at scheduling and codegen, `SPEC=2` every UOp at creation.
+- Debug: `VIZ=1` (the rewrite viewer; offline `python -m tinygrad.viz.cli -q 'rangeify|kernel graph'`);
+  `TRACK_MATCH_STATS=1` **set before import** prints per-rule `matches / tries -- ms -- file:line` at exit.
+
+## What becomes a kernel (`run_rangeify` in codegen/indexing.py, `remove_stage` in codegen/rangeify.py)
+
+- A node with **one consumer inherits that consumer's ranges and fuses**. Several consumers indexing it the same way
+  still fuse; different indexing stages it (a candidate buffer). Every STORE is realized; inputs of custom kernels too.
+- A REDUCE whose result is broadcast back over the reduced axes is staged and kept (softmax, layernorm → several
+  kernels).
+- `remove_stage` then **recomputes** a scheduler-made stage inside its consumers instead of storing it, unless its
+  producer reads more than 3 buffers or contains a reduce over a buffer: the cost model counts buffers, not FLOPs.
+  A user `contiguous()` always materializes. Verified: `c=a+b; c.T+c` → 1 kernel; `c=a+b+d+e; c.T+c` → 2;
+  `c=(a+b).exp2(); c.T@c` → 1, with `exp2` recomputed for every term of the matmul: add `.contiguous()` when an
+  expensive producer feeds a matmul or reduce through two index patterns.
+- `split_reduceop` (`codegen/prepare.py`): reduces over ≥ 32768 elements (`REDUCEOP_SPLIT_THRESHOLD`) become two
+  kernels; `SPLIT_REDUCEOP=0` turns it off. One kernel per output STORE.
+
+| Expression (64×64 inputs; verified) | Kernels |
+|---|---|
+| `((a+1)*b).exp2().relu()`, `a @ b`, `(a@b).relu().sum()`, `a.T + a`, `a.sum(1).sum()`, pad/cat | 1 |
+| `(a+1).contiguous()*b`, `a - a.max(1, keepdim=True)`, `Tensor.realize((a+b).sum(), (a+b).max())` | 2 |
+| `a.softmax(-1)` | 3 |
+| `a - a.mean()` | **1**: a scalar reduce has no output ranges, so every output element recomputes the whole sum; `.contiguous()` gives 2 |
+| `Tensor.arange(16)` / `Tensor.ones(16)` / `Tensor.rand(16)` | 0 (deviceless, fuses into consumers) / 1 / 2 copies + 2 |
+| `big.sum()` over 2²⁰ elements | 2 (1 with `SPLIT_REDUCEOP=0`) |
+
+Count kernels: `fn, _ = Tensor.export(t); lin = tinygrad.codegen.create_linear(fn); [c.body.op for c in lin.src]`
+(SINK = a kernel, STORE = a copy; `c.body.render_uir()` shows the kernel), or `GlobalCounters.kernel_count` after a
+realize, or `DEBUG=2`.
+
+**Storage and assignment**: BUFFER is storage bound to a `Buffer`, ALLOC is allocated at link time (memory-planned
+into per-device arenas), EXTERN is an exported function's input, PARAM an argument slot. `t.assign(x)` and `+=` build
+`t.uop.after(t.uop.store(x.uop))`; the scheduler orders writes to one buffer as a chain of AFTER states (RAW + WAR
+edges). Lists and bytes start on the `PYTHON` device, numpy arrays on `NPY`, `Path` on `DISK:`, then a lazy COPY to
+the target: create tensors on the right device (`device=`).
+
+**Pitfalls** (verified):
+- `t.schedule_linear()` and `Tensor.export(t)` rebind `t` to fresh storage but run nothing: a later `t.realize()` does
+  nothing and `t.item()` returns garbage. Run what they return: `Tensor.run(Tensor.compile(fn), externs)`.
+- The schedule cache (`tinygrad.codegen.schedule_cache`) ignores ContextVars such as `SPLIT_REDUCEOP`, `RING`,
+  `ALL2ALL`: clear it or set `SCACHE=0` when comparing settings on the same graph.
+
+## Autograd (`mixin/gradient.py`)
+
+- `loss.backward()` / `y.gradient(*targets)` → `compute_gradient`: a reverse walk from the loss that applies
+  `pm_gradient` (one rule per primitive op; broadcast gradients are summed back). Gradients are lazy graphs (verified:
+  matches numpy backprop on a 2-layer MLP to 6e-8).
+- `backward()` sets `.grad` on **every live float Tensor on a device in the graph**, intermediates included, and
+  accumulates on repeated calls. No `requires_grad`/`no_grad`: use `detach()`. A deviceless `Tensor(3.0)` silently gets
+  no gradient; int tensors raise `only float Tensors have gradient`.
+- Custom gradients: `@function(grad_fxn=...)`, `Tensor.custom_kernel(..., grad_fxn=...)`.
+- Optimizers (`nn.optim.SGD/Adam/AdamW/LAMB/LARS/Muon`) need `with Context(TRAINING=1):` ("TRAINING must be enabled
+  to use the optimizer"); `opt.step()` realizes `opt.schedule_step()` and updates parameters with `assign`.
+
+## TinyJit (`engine/jit.py`)
+
+- `@TinyJit def step(x): ...`: call 0 runs normally; call 1 captures every `Tensor.realize` inside, schedules them into
+  one LINEAR, memory-plans and compiles it (`JITBEAM` or `BEAM`), and runs it; calls ≥ 2 replay with the new input
+  buffers (verified). `JIT=0` disables capture; `prune=True` runs input-independent kernels once.
+- Requires real device buffers as Tensor inputs (also inside one level of list/tuple/dict), the same shapes, dtypes and
+  devices on every call, and only Tensors returned.
+- Traps (all verified): replays **reuse the output buffer** (a Tensor returned by call k is overwritten by call k+1:
+  copy what you keep); Python scalars are **baked in** at capture (pass Tensors or bound Variables); `.numpy()` inside
+  fails on call 1 (`JitError: cannot access tensor data during JIT capture…`); deviceless inputs raise `JIT inputs must
+  be real buffers; use .clone()`; changed shapes raise `JitError: args mismatch in JIT`.
+- It removes per-call Python and scheduling overhead: a chain of 40 tiny kernels went from 3.1 to 0.5 ms per call on
+  METAL and 3.4 to 1.1 ms on CPU; a few large matmuls gained nothing (verified). There are no CUDAGraph/MetalGraph
+  classes any more: realizes on HCQ devices are batched into command buffers (tinygrad-backends).
+
+## Multi-device (`codegen/multi.py`, `codegen/allreduce.py`)
+
+- `t.shard(("CPU:0", "CPU:1"), axis=1)` → `UNSHARD(SHRINK(COPY(t, RANGE(2, DEVICE)), …), …)`; `axis=None` replicates.
+  Inspect `t.device` (a tuple), `t.uop.axis`, `t.uop.shard_shape`. `("METAL:0", "METAL:1")` also works on one Mac GPU
+  (verified). There is no MULTI op any more.
+- `multi_pm` rewrites ops per shard; a reduce over the sharded axis becomes ALLREDUCE, lowered by `handle_allreduce` to
+  NAIVE, RING (default when there are more than 2 devices and more than 256000 elements, `RING_ALLREDUCE_THRESHOLD`) or
+  ALL2ALL (`ALL2ALL=1` under the same condition, `ALL2ALL=2` always); `RING=0` forces naive, `RING=2` ring; `DEBUG=2`
+  prints the choice (verified). Uneven splits raise `multi axis uneven`.
+- Create the source on the right device first, or it is copied to `Device.DEFAULT` first.
+
+## nn, state, llm
+
+- `nn`: Linear, Conv1d/2d, ConvTranspose1d/2d, BatchNorm, LayerNorm, GroupNorm, InstanceNorm, RMSNorm, Embedding,
+  LSTMCell; modules are plain classes (`nn.state.get_parameters`, `get_state_dict`, `load_state_dict`).
+- `nn.state`: `safe_load`/`safe_save` (safetensors via DISK tensors), `torch_load`; GGUF in `tinygrad.llm.gguf`;
+  ONNX through `tinygrad.nn.onnx.OnnxRunner` (its own protobuf parser).
+- `python -m tinygrad.llm --model qwen3:0.6b [--serve 8000]` runs GGUF LLMs with an OpenAI-compatible server.
+- `@function` (`tinygrad/function.py`) traces a Python function into a reusable, differentiable CALL.
+
+## Environment variables (all ContextVars: `with Context(DEBUG=2): ...`)
+
+| Variable | Use |
+|---|---|
+| `DEV` | `[iface+]DEVICE[:RENDERER[:arch[:props]]]`, e.g. `DEV=CPU:LLVM`, `CPU:CLANG`, `NV:CUDA:sm_70`, `PCI+AMD`, `AMD::gfx950` |
+| `DEBUG` | 1 devices, "scheduled N kernels", memory planner; 2 one line per kernel (time, GFLOPS, GB/s), allreduce choice; 3 applied opts; 4 source; 5 kernel AST (UIR); 7 disassembly |
+| `VIZ=1`, `PROFILE`, `TRACK_MATCH_STATS` | rewrite and profile viewer; rule statistics (set before import) |
+| `BEAM=n`, `JITBEAM=n`, `NOOPT=1` | kernel search everywhere / only in TinyJit; no hand-coded opts |
+| `JIT=0`, `SPEC=0/1/2`, `SCACHE=0`, `CACHELEVEL=0`, `CCACHE=0` | JIT off; spec level; schedule cache; disk caches |
+| `SPLIT_REDUCEOP`, `NO_MEMORY_PLANNER`, `MAX_KERNEL_BUFFERS` | scheduler |
+| `RING`, `ALL2ALL`, `RING_ALLREDUCE_THRESHOLD` | allreduce |
+| `TRAINING`, `DEFAULT_FLOAT`, `DEFAULT_INT` | optimizer gate; weak-dtype commit |
+| `VALIDATE_WITH_CPU=1`, `CHECK_OOB=1` | rerun kernels on CPU and compare; index bounds checks |
+
+`getenv` is cached and ContextVars read the environment at import: set variables before `import tinygrad`, otherwise
+use `Context(...)` or `DEV.value = ...`.
+
+## Recognising and updating older code
+
+| Older (≤ v0.12, docs, model memory) | At the pin |
+|---|---|
+| `t.lazydata`, LazyBuffer, `lazy.py`, `tinygrad/ops.py` (BinaryOps, LoadOps, …) | `t.uop`; one `Ops` enum (`tinygrad/uop/__init__.py`); `UOp` in `uop/ops.py` |
+| ShapeTracker / View, `tinygrad/shape/` | movement UOps + rangeify index math (`codegen/indexing.py`) |
+| `t.schedule()`, ScheduleItem, `engine/schedule.py`, `kernelize()`, KERNEL op | `t.schedule_linear()` → LINEAR of `CALL(SINK(KernelInfo))`; `codegen/{prepare,indexing,rangeify}.py` |
+| ExecItem, CompiledRunner, `run_schedule`, GraphRunner / CUDAGraph / MetalGraph | `compile_linear` + `run_linear`; HCQ batching |
+| CONTIGUOUS, ASSIGN, BUFFER_VIEW, DEFINE_GLOBAL/VAR/ACC, BIND, PHI, VECTORIZE, GEP, MULTI | STAGE, AFTER+STORE, SHRINK views, PARAM (+ bound value), register ALLOC+STORE/END, STACK/INDEX, UNSHARD |
+| `function.py` Function classes | `pm_gradient` rules; `function.py` is now `@function` |
+| `Tensor.no_grad`, `Tensor.training`, `requires_grad` | `detach()`, `Context(TRAINING=1)` |
+| `Device.DEFAULT = "CPU"` | `with Context(DEV="CPU")` or `DEV.value = "CPU"` (the setter raises) |
+| `CPU=1`, `METAL=1`, `<DEV>_CC=…`, `CPU_LLVM=1`, CLANG/LLVM/GPU devices | `DEV=CPU`, `DEV=METAL`, `DEV=CPU:LLVM`; CPU renderers CLANG, LLVM, LVP, X86, TCC; OpenCL is `CL` (the old variables raise errors naming the new spelling) |
+| `codegen/kernel.py`, `linearizer.py`, `dtypes.float.vec(4)`, PtrDType | `codegen/opt/`, `codegen/late/linearizer.py`; AddrSpace + STACK |
+
+## Hand-over to the back half
+
+A scheduled kernel is `CALL(SINK(arg=KernelInfo(name, opts_to_apply, beam)), *buffers, *scalars)` with
+PARAM/RANGE/INDEX/REDUCE/STORE/END inside. `to_program` (codegen/__init__.py) runs `full_rewrite_to_sink` (opts or
+BEAM, expander, devectorize, decompositions for the renderer, linearize) and renders and compiles; see
+tinygrad-backends. Bypass the scheduler with `Tensor.custom_kernel(*ts, fxn=...)` (UOp-level kernels) or a hand-written
+PROGRAM (`docs/abstractions4.py`: HIP source, UOp kernel, BEAM, RDNA3 assembly).
+
+## Examples (each ends with OK)
+
+`01_uop_graph` (lazy hash-consed graph, the export/compile/run steps and the rebinding pitfall), `02_pattern_matcher`
+(UPat syntax, traversal orders, closures and frozen globals), `03_kernel_fusion` (what fuses and why, the schedule
+cache), `04_autograd_mlp` (gradients vs numpy, SGD with TRAINING=1), `05_tinyjit` (capture/replay, speedup, traps),
+`06_multi_device` (sharding and allreduce strategies on CPU devices).

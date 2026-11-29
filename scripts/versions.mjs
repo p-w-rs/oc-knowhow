@@ -36,8 +36,9 @@ export function compareVersions(a, b) {
 const PRERELEASE = /(alpha|beta|rc|pre|preview|nightly|snapshot|test|\+|-g[0-9a-f]{7})/i
 
 /** The newest release tag of a repo that looks like the pinned tag (same prefix, e.g. "release-", "v", "dev-"). */
-/** A tag's shape: version numbers collapsed ("v25.12.19" → "vV", "dev-2026-11a" → "dev-V-V", "4.3a2" → "VaV"). */
-export const shapeOf = tag => tag.replace(/(\d)[a-z]$/, "$1").replace(/\d+(\.\d+)*/g, "V")
+/** A tag's shape: version numbers collapsed ("v25.12.19" → "vV", "dev-2026-11a" → "dev-V-V", "4.3a2" → "VaV").
+ *  Post-releases belong to their release family ("v0.27.0.post1" and "v0.1.14-post0" → "vV"). */
+export const shapeOf = tag => tag.replace(/[.-]post\d+$/, "").replace(/(\d)[a-z]$/, "$1").replace(/\d+(\.\d+)*/g, "V")
 
 export function newestLike(pinned, tags) {
   const shape = shapeOf(pinned)

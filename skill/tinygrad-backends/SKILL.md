@@ -1,0 +1,280 @@
+---
+name: tinygrad-backends
+description: tinygrad's back half at master (Nov 2026) — from a scheduled kernel to machine code on a device: the ordered codegen rewrite stages (full_rewrite_to_sink), how ranges become GPU grid and workgroup dims, kernel optimizations (the four OptOps TC/SPLIT/PADTO/SWAP replacing UPCAST/LOCAL/GROUP, the hand-coded heuristic, BEAM search and its caches), tensor cores per backend (CUDA mma, AMD WMMA/MFMA, Metal simdgroup) and checking them on the PYTHON emulator, every renderer and compiler (Clang, LLVM IR, x86 machine code, Metal, CUDA C, PTX, HIP, AMD LLVM and assembly, OpenCL, WGSL, Mesa NIR), rendering for hardware you do not have (NULL device), runtimes and HCQ (command buffers compiled into host programs; NV and AMD user-space drivers, USB GPUs), DEBUG levels, VIZ and profiling, VALIDATE_WITH_CPU, adding a backend, and the errors old code raises. Load before changing or debugging tinygrad's code generation, performance, devices or drivers.
+---
+
+# tinygrad: codegen, optimization, renderers, runtimes
+
+Pinned and validated: tinygrad master `20b7190` (29 Nov 2026); see **tinygrad** for the front half (Tensor, UOps and
+rewrites, scheduling, TinyJit) and its version notes. "(verified)" = run at the pin on an Apple Silicon Mac (Metal
+Apple8) or, where it says so, on Ubuntu with an NVIDIA RTX PRO 2000 Blackwell laptop GPU (sm_120, example 07); AMD
+and Qualcomm hardware claims are from the source. Library id:
+`tinygrad-source` (`tinygrad/codegen/`, `tinygrad/renderer/`, `tinygrad/runtime/`, `docs/runtime.md`,
+`docs/developer/`); the generated driver bindings (`runtime/autogen/`) are on disk for grep, not in the index.
+
+## Ground truth first
+
+- `python -m tinygrad.device` lists every device × renderer × interface that works here. `DEBUG=1` prints
+  `opened device METAL from pid:N as DEV=METAL::Apple8:copy=0`.
+- Everything is UOps + PatternMatchers, including command-buffer encoding: grep the rule names in `codegen/__init__.py`
+  and the renderers' `extra_matcher`s rather than guessing.
+
+## Mental model
+
+```
+Tensor.realize → export → create_linear     LINEAR( CALL(SINK kernel AST, bufs…) … )                  [tinygrad skill]
+compile_linear (codegen/compile.py)
+  lower_and_compile: CALL(SINK) → CALL(PROGRAM(SINK, LINEAR, SOURCE, BINARY))   via to_program(ast, renderer)
+     full_rewrite_to_sink: ~45 named graph_rewrite stages, apply_opts in the middle (codegen/__init__.py)
+     pm_to_program: linearize → [ISA: instruction selection, register allocation, assembly] → render → compile
+  hcq_compile: each batch of calls on an HCQ device → ONE host program 'hcq_submit' for HCQ_RUNTIME_DEV (runtime/support/hcq2.py)
+link_linear (hcq_link): ALLOCs → Buffers, addresses → constants, programs loaded       run_linear: pm_exec per CALL
+```
+A backend is mostly data on a `Renderer` (`code_for_op`, `extra_matcher`, `tensor_cores`, limits) plus a `Compiler`
+and a `Compiled` device.
+
+| Object | Where | Notes |
+|---|---|---|
+| `AxisType` | uop/ops.py | DEVICE, GLOBAL, LOCAL, WARP, WEAK, LOOP, UPCAST, PLACEHOLDER; kernel names use letters g l w L u and colours |
+| `KernelInfo` (SINK.arg) | uop/ops.py | `name, applied_opts, opts_to_apply, estimates, beam, optimized` |
+| `ProgramInfo` (PROGRAM.arg) | uop/ops.py | `global_size, local_size, params, globals, outs, ins, target`; dims come from SPECIAL `gidxN/lidxN` |
+| `Renderer`, `Compiler` | renderer/__init__.py | `has_local, has_shared, supports_float4, global_max, local_max, shared_max, tensor_cores, extra_matcher, packed_args, code_for_op, compiler` |
+| `Target`, `DEV` | helpers.py | `[iface[:idx]+]DEV[:RENDERER[:arch[:props]]]`, several separated by `;` |
+| `Compiled`, `Allocator`, `Program`, `select_renderer` | device.py | `Device[x]` imports `tinygrad.runtime.ops_<x>` and its `<X>Device` class |
+| `Scheduler`, `apply_opts` | codegen/opt/postrange.py | opts act on the kernel's RANGE UOps |
+
+## The codegen pipeline
+
+`full_rewrite_to_sink` (codegen/__init__.py), stage names as VIZ and `TRACK_MATCH_STATS` show them (verified,
+example 04): `multi_pm` → `early movement ops` → `load collapse` → `split ranges` → `initial symbolic` → `simplify
+ranges` → **`apply_opts`** (each SPLIT shows as `shift <axis> <amount> <type>`) → `postopt symbolic` → `expander`
+(UPCAST ranges become vectors) → `remove reduces` (REDUCE → accumulator loop; LOCAL/WARP reduce axes go through shared
+memory) → `add local buffers` → `group gpudims` → `expand broadcast / add loads` → `devectorize2` → `early symbolic` →
+`memory coalescing` (adjacent scalar accesses → float4/float2 when `supports_float4`; `DMC=1` turns it off) → `add
+images` → `extra symbolic` → `lower all index dtypes` → `final symbolic` → `cast float alu operands` → `early
+decompositions` → `late decompositions` (ops missing from `renderer.code_for_op`: MAX, shifts, integer division,
+EXP2/LOG2/SIN polynomials, SQRT; `TRANSCENDENTAL=2` forces them) → `decomp dtypes` (dtypes the renderer does not support
+or listed in `EMULATED_DTYPES` are emulated: long as int pairs, half/bf16/fp8 via float) → `move gates from index` →
+`final rewrite` (the renderer's `extra_matcher`) → `cast consts` → `add implicit barriers` → `range to special`
+(GLOBAL/LOCAL ranges → SPECIAL) → `add control flow` → `number variables`; then `pack args`, instruction selection for
+ISA renderers, linearize and render.
+
+- Linearizing is a priority toposort (PARAMs first, LOADs early, STOREs late; `codegen/late/linearizer.py`).
+- Lowering runs with `ALLOW_DEVICE_USAGE=0` (BEAM turns it back on); `SPEC=1` type-checks the AST and the program.
+- Caches: in memory, `to_program` is keyed by the AST, renderer type and target and the codegen ContextVars (`NOOPT,
+  EMULATED_DTYPES, TC, IMAGE, TRANSCENDENTAL, ALLOW_TF32, DEFAULT_FLOAT, …`); on disk, compiled binaries and BEAM
+  results are in sqlite at `~/Library/Caches/tinygrad/cache.db` (macOS) or `~/.cache/tinygrad/cache.db` (`CACHEDB`,
+  `XDG_CACHE_HOME`); `CCACHE=0` / `CACHELEVEL=0` disable.
+
+Ranges → grid (`codegen/gpudims.py`): on GPUs the output WEAK ranges become GLOBAL, a LOCAL SPLIT makes workgroup dims,
+TC makes a WARP range. `get_grouped_dims` merges (or splits) adjacent dims to fit `global_max/local_max`; globals are
+reversed so the innermost axis is `gidx0`. CPU renderers have `has_local=False`: everything stays a loop. Verified:
+5 output axes with `NOOPT=1` → `global=(30, 4, 6)`.
+
+## Kernel optimization
+
+Only four OptOps exist: `TC, SPLIT, PADTO, SWAP` (`codegen/opt/__init__.py`). `Opt(op, axis, arg)`; an illegal opt
+raises `KernelOptError` (e.g. `7 can't divide …`, verified).
+
+| Intent (old name) | Now |
+|---|---|
+| upcast an output axis by n (UPCAST) | `Opt(OptOps.SPLIT, axis, (n, AxisType.UPCAST))` (≤ 16) |
+| unroll a reduce axis (UNROLL) | `Opt(OptOps.SPLIT, reduce_axis, (n, AxisType.UPCAST))` (≤ 32) |
+| workgroup dim (LOCAL) | `Opt(OptOps.SPLIT, axis, (n, AxisType.LOCAL))` (needs `has_local`) |
+| grouped reduce (GROUPTOP) | `Opt(OptOps.SPLIT, reduce_axis, (n, AxisType.LOCAL, True))` (shared-memory limit checked) |
+| the whole axis | amount `0` |
+| tensor cores | `Opt(OptOps.TC, axis_choice, (tc_select, tc_opt, use_tc))`, must come first |
+| pad to a multiple | `Opt(OptOps.PADTO, axis, 32)` (refused above 4× extra work) |
+| swap two globals | `Opt(OptOps.SWAP, a, b)` |
+
+Axis numbers index `Scheduler.rngs` (non-trivial ranges, reduce axes last). Inspect: `k = Scheduler(ast, ren);
+k.convert_weak_to_global(); list(zip(k.full_shape, k.axis_types))`.
+
+Who decides (postrange.py): `KernelInfo.opts_to_apply` (a hand list; `()` = none) > `beam ≥ 1` > the heuristic,
+unless `NOOPT=1`. By hand:
+```python
+from dataclasses import replace
+ast = expr.schedule_linear().src[-1].src[0]   # a kernel AST; take it from a throwaway expression (schedule_linear rebinds)
+prg = to_program(ast.replace(arg=replace(ast.arg, opts_to_apply=(Opt(OptOps.SPLIT, 0, (4, AxisType.UPCAST)),))), Device["METAL"].renderer)
+prg.src[0].arg.applied_opts, prg.src[2].arg   # applied opts, source (prg.src[3].arg = the binary)
+```
+
+Heuristic (`hand_coded_optimizations`, `codegen/opt/heuristic.py`): tensor cores first (then upcast M/N, a local N),
+image float4, matrix-vector (`MV_*`), grouping when the output is small, upcasting small masked axes, upcasting the axis
+with the fewest strides while the output is large, unrolling the last reduce (fully up to 32), then up to three locals.
+
+BEAM (`beam_search`, `codegen/opt/search.py`): `BEAM=N` (all kernels), `JITBEAM=N` (TinyJit only), or `ast.arg.beam`.
+About 200 candidate actions (SPLIT upcast, local and grouped, TC; PADTO with `BEAM_PADTO=1`), limited by
+`BEAM_UPCAST_MAX` (256) and `BEAM_LOCAL_MAX` (1024); candidates compile in a worker pool (`BEAM_TIMEOUT_SEC` 10,
+`BEAM_UOPS_MAX` 3000), run 3× on fresh buffers with the grid shrunk, early-stopped against the best; the best N survive
+each round until the gain is below `BEAM_MIN_PROGRESS` (0.01 µs). Results are cached in sqlite (`beam_search`;
+`IGNORE_BEAM_CACHE=1` searches again). `DEBUG=2` shows progress, `BEAM_DEBUG=1/2` more.
+
+**Measure, don't assume (verified on Metal):** Apple GPU timings swing about 2× with the power state (the heuristic's
+512³ matmul ran 74 µs right after compiling, 136 µs under sustained load); BEAM=2 and BEAM=4 picked a kernel running
+160–290 µs against the heuristic's ~135 µs (≈ 2 TFLOPS fp32). Warm up, repeat, and re-benchmark BEAM's pick.
+
+## Tensor cores (`renderer/tc.py`)
+
+`TensorCore(dims=(N,M,K), dtype_in, dtype_out, frag layouts…)`. The TC opt matches `REDUCE(ADD, MUL(a, b))` (also
+through a CAST) with equal input dtypes, pads if `TC_OPT ≥ 2`, builds WARP + UPCAST ranges per layout and emits
+`UOp.wmma`.
+
+| Backend | Tensor cores |
+|---|---|
+| CUDA / NV (`get_cuda(arch)`) | sm_75: 8×16×8 f16; sm_80+: adds 8×16×16 f16/bf16 → f32 and f16 → f16, tf32 8×16×8 (with `ALLOW_TF32=1`); sm_89+: adds fp8 8×16×32. Rendered as inline `mma.sync.aligned` PTX. sm_120 uses the sm_89 list (verified: `(8,16,8)` f16→f16, f16→f32, f32→f32; `(8,16,16)` bf16→f32, f16→f16, f16→f32; `(8,16,32)` fp8e4m3/fp8e5m2→f32) |
+| PTX | the f16/f32 subset |
+| AMD (`get_amd(arch)`) | RDNA3 16×16×16 f16/bf16/i8 WMMA; RDNA4 (gfx1200/1201) adds bf16 → bf16 and fp8; CDNA3/4 (gfx942/gfx950) MFMA 16×16×{16,32,128}, 64 threads |
+| Metal (Apple7+) | 8×8×8 f32/f16/bf16 → `simdgroup_multiply_accumulate` |
+
+`TC=0/1/2` (off, on, shape only), `TC_SELECT` (-1 = first match), `TC_OPT` (0 strict, 1 casts, 2 pads; BEAM uses 2).
+Verified on Metal, 1024³: f16 → f32 went from 1520 µs (TC=0) to 686 µs (TC=1, 3.1 TFLOPS) and was more accurate;
+f32 → f32 gained nothing. Verified on the sm_120 laptop GPU, 2048³ → f32: f16 inputs 5006 µs (TC=0, 3.4 TFLOPS) →
+886 µs (TC=1, 19.4 TFLOPS) with `mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32` in the source; bf16 inputs 9224 µs
+→ 1397 µs (12.3 TFLOPS). Without tensor cores bf16 was also *less accurate* (relative error 1.5e-3 vs 2.3e-6):
+`Tensor.dot` is `(x*w).sum(-1, dtype=...)` (`mixin/op.py`), so each product is rounded to the input dtype before the
+float32 sum, while MMA multiplies exactly. Check a layout without the hardware (verified):
+`with Context(DEV="PYTHON::sm_80")` (or `::gfx1100`, `::gfx950`, `::METAL`) runs the WMMA lane by lane on the PYTHON
+emulator (max error ~1e-6).
+
+## Renderers and compilers
+
+`DEV=<DEVICE>:<NAME>`: the name is the class name minus "Renderer" minus the device prefix. Verified lists: CPU `CLANG,
+LLVM, LVP, X86, TCC`; METAL `METAL`; CUDA `CUDA, PTX, NVCC`; NV `CUDA, PTX, CC, NAK`; AMD `HIP, LLVM, HIPCC`; QCOM `CL,
+IR3`; NULL accepts every renderer (`NULL:AMDLLVM:gfx1100`, `NULL:HIP:gfx950`, `NULL:WGSL`). The default is the first that
+constructs.
+
+| Renderer | Output | Compiled by |
+|---|---|---|
+| Clang (CPU default) | C with clang vector types, packed args | `clang -c -O2 -ffreestanding -nostdlib --target=<arch>-none-unknown-elf` (or `$CC`), loaded by tinygrad's own ELF loader. Without clang the first kernel on a CPU device fails with `FileNotFoundError: … 'clang'` (verified on Ubuntu); conda-forge `clang` works |
+| TCC | C | libtcc, in process; used for the HCQ host programs on Linux when libtcc is found (`HCQ_RUNTIME_DEV`; otherwise `CPU:LLVM`, as on the Ubuntu test machine), not as the CPU default |
+| CPULLVM (`CPU:LLVM`) | LLVM IR | libLLVM through its C API (`LLVM_PATH` points to the library; on macOS only Homebrew folders are searched) |
+| X86 (`CPU:X86`) | x86-64 machine code from tinygrad's own instruction selection, register allocation and encoder | renders on any host (verified) |
+| LVP / NAK / IR3 | Mesa NIR | tinymesa |
+| Metal | MSL | Apple's private MTLCompiler framework (`MTLCodeGenServiceBuildRequest`); no Xcode needed |
+| OpenCL, QCOM CL | OpenCL C | the CL runtime |
+| CUDA (CUDA, NV) | CUDA C++ | NVRTC (PTX for DEV=CUDA, CUBIN for NV); on macOS through a docker image (`ghcr.io/tinygrad/cuda-arm64`) |
+| PTX | PTX written by tinygrad, with `.version VERSION` / `.target TARGET` placeholders | DEV=CUDA: the placeholders are filled in (`.version 8.7` for sm_120+, 7.8 for sm_89+, else 7.5) and the driver JIT-compiles it (verified on sm_120); NV: nvJitLink to CUBIN |
+| HIP (AMD default) | HIP C++ | comgr (`COMGR_PATH`) |
+| AMDLLVM (`AMD:LLVM`) | AMDGPU LLVM IR | libLLVM's AMDGPU target: conda-forge libLLVM 21 builds gfx1100 ELFs on macOS (verified) |
+| WGSL | WGSL | Dawn (`WEBGPU_PATH`) |
+
+Render one kernel for many targets without hardware (verified, example 01): construct renderers with a `Target`
+(`ClangRenderer(Target("CPU", arch="arm64,native"))`, `MetalRenderer(Target("METAL", arch="Apple8"))`,
+`PTXRenderer(Target("CUDA", arch="sm_89"))`, `AMDLLVMRenderer(Target("AMD", arch="gfx1100"))`,
+`OpenCLRenderer(Target("CL"))`, `WGSLRenderer(Target("WEBGPU"))`, `X86Renderer(Target("CPU", arch="x86_64"))`), then
+`to_program(ast, ren).src[2].arg`. CUDARenderer and HIPRenderer build their compiler in `__init__`; for source only,
+subclass and set `self.compiler = Compiler()`.
+
+The C-style family (`renderer/cstyle.py`) shares one renderer; the differences are data (`kernel_typedef`,
+`buffer_prefix`, `smem_prefix`, `barrier`, `code_for_workitem`, `type_map`, `extra_matcher`, WMMA helpers). Names in
+the source: `gidx0/lidx0` hardware ids, `Lidx1` loops, `alu3`, `val0`, `buf2`; kernels are named `r_` (reduce) or `E_`
+(elementwise) plus their dims. AMD machine code: `renderer/amd/` builds instruction tables from AMD's ISA XML
+(`generate.py`), with a register DSL (`dsl.py`) and an assembler; used for hand-written kernels, not the default path.
+
+## Runtimes and HCQ
+
+`ALL_DEVICES` (auto-select order) = METAL, AMD, NV, QCOM, CUDA, HIP, CL, CPU, DSP, WEBGPU; `HCQ_DEVS` = AMD, NV, QCOM,
+CUDA, HIP, NULL, METAL, CL; `HOST_DEVS` = CPU, PYTHON (direct calls) (`device.py`).
+
+HCQ is now compile-time encoding (`runtime/support/hcq2.py`): consecutive HCQ calls are batched per queue (compute,
+copy); byte-range hazards become barriers or signal waits; `Compiled.pm_encode` rules turn each batch into a `HWQueue`
+whose methods write command words; the result is **one host program `hcq_submit`** compiled for `HCQ_RUNTIME_DEV`
+(default `CPU:LLVM`, `CPU:TCC` on Linux with libtcc) that writes the command buffer, rings the queue and bumps the
+device timeline. Verified (example 05): a Metal batch is an `hcq_submit` calling Metal through `objc_msgSend` with an
+indirect command buffer; `DEV=NULL:AMDLLVM:gfx1100` builds a real AMDGPU ELF and "runs" it with no GPU. Verified on
+Linux with `DEV=CUDA DEBUG=3`: each batch prints `*** CPU … hcq_submit` (the host program running on the CPU device)
+before the `*** CUDA … E_16_4` kernel lines.
+
+| Device | How it reaches the hardware | Needs (Linux) |
+|---|---|---|
+| NV (default interface, `NVK`) | its own GPFIFO command queues through the NVIDIA kernel driver's RM ioctls (`/dev/nvidiactl`, `/dev/nvidia-uvm`), structs per driver major (570, 580, 610, 615). Verified without root on driver 620: target `NVK+NV::sm_120:sm_version=2564,gpcs=12,tpc_per_gpc=8,sm_per_tpc=2,warps_per_sm=48`, and NV is the default device on that Linux machine | the nvidia kernel module, no CUDA runtime; NVRTC (or PTX + nvJitLink) |
+| NV over PCI (`DEV=PCI+NV`) | tinygrad's own driver (`support/nv/`, GSP RPC) | nvidia module not bound; PCI access (vfio or privileges) |
+| CUDA | the CUDA driver API called from the host program | libcuda + NVRTC |
+| AMD (default interface) | its own PM4/AQL/SDMA queues through `/dev/kfd` | amdgpu module; comgr, or `AMD:LLVM` with libLLVM |
+| AMD over PCI | the AM user-space driver (`support/am/`; `docs/developer/am.md`) | amdgpu unloaded |
+| AMD over USB | a USB3–PCIe bridge, also TinyGPU eGPUs on macOS (`docs/tinygpu.md`) | |
+| HIP | ROCm's HIP runtime through the CUDA code path | ROCm |
+| METAL | Metal via `objc_msgSend` from the host program | macOS |
+| QCOM | KGSL ioctls | Adreno 6xx |
+| CPU, PYTHON | direct calls | clang or libLLVM / nothing |
+| NULL | a fake device with every renderer | nothing (CI uses it) |
+
+The repository's AGENTS.md: tinygrad has user-space PCI drivers for AMD and NVIDIA GPUs; do not insert kernel modules
+that are not needed. Choose interfaces with `DEV=PCI+AMD`, `DEV=USB+AMD` (`AMD_IFACE=…` now raises).
+
+## Debugging and profiling
+
+| DEBUG | Shows (verified) |
+|---|---|
+| 1 | opened devices with their targets, `scheduled N kernels`, compile progress |
+| 2 | one line per kernel run: `*** METAL 2 r_16_16 arg 2 mem 0.00 GB tm 25.75us/0.42ms (…GFLOPS …GB/s)`; BEAM progress |
+| 3 | each kernel's applied opts; HCQ host program lines |
+| 4 | the full source of every kernel and of the HCQ host programs |
+| 5 | the kernel AST as UIR (`%0 = param 64 slot=0 dtype=f32 device=METAL`) |
+| 6 | the same as 5 (`env_vars.md` says otherwise: stale) |
+| 7 | disassembly (objdump, nvdisasm, llvm-objdump, applegpu) |
+
+- `VIZ=1` records every rewrite and the profile; with a terminal it opens a web viewer, else `python -m
+  tinygrad.viz.cli` (`--list`, `-s METAL` timeline, `-t 20` top kernels, `-q devectorize2` search steps or kernels,
+  `--json`). `VIZ=2` adds AMD SQTT/PMC and NVIDIA PMA counters.
+- Stage dump in a script: `TRACK_MATCH_STATS=2` before `import tinygrad`, then iterate
+  `tinygrad.uop.ops.tracked_ctxs` (example 04).
+- `VALIDATE_WITH_CPU=1` reruns every kernel on CPU and compares (rtol = atol = 1e-3): it catches renderer bugs
+  (example 06).
+- Also `PROFILE=1`, `SPEC=2`, `CHECK_OOB=1`, `NOOPT=1`, `TRANSCENDENTAL=2`, `EMULATED_DTYPES=half,long`.
+
+## Adding a backend (a working toy: example 06)
+
+```python
+class ToyCompiler(Compiler):                     # text → bytes; the cache key enables the sqlite compile cache
+  def __init__(self): super().__init__("compile_toy")
+  def compile(self, src): ...                    # e.g. clang -shared → .so bytes
+class ToyRenderer(ClangRenderer):                # or CStyleLanguage / Renderer with render()
+  packed_args = False                            # plain f(float*, float*, …) signature
+  def __init__(self, target): super().__init__(target); self.compiler = ToyCompiler()
+class ToyProgram(Program):
+  def __init__(self, dev, obj, links): self.fxn = load(obj.lib)[obj.name]
+  def __call__(self, *args, global_size=(1,1,1), local_size=(1,1,1), wait=False, timeout=None, **kw): self.fxn(*args)
+class ToyDevice(Compiled):                       # module tinygrad/runtime/ops_toy.py, class ToyDevice
+  renderers = [ToyRenderer]
+  def __init__(self, device): super().__init__(device, HostAllocator(self), ToyProgram, arch="arm64,native")
+```
+- `Program.__call__` must accept `timeout=` (`engine/realize.py` passes it; the base class signature does not show
+  it). Device memory: implement `Allocator._alloc/_free/_copyin/_copyout/_offset`. GPU renderers set `has_local=True`,
+  `global_max/local_max`, `code_for_workitem`, `barrier`, `smem_prefix`.
+- HCQ batching: add the device to `HCQ_DEVS`, register `Compiled.pm_encode` for `<dev>_compute_submit` → a `HWQueue`
+  subclass (`exec/copy/wait/signal/timestamp/submit`; smallest: `ops_null.py`), and `link_bufs`/`pm_link` for handles.
+- Templates: `ops_npy.py`, `ops_cpu.py`, `ops_null.py`, `ops_python.py`. A new tensor core: a `TensorCore` list in
+  `renderer/tc.py`, render `Ops.WMMA`, check it on `DEV=PYTHON::<arch>`, then on hardware with `VALIDATE_WITH_CPU=1`.
+
+## Old code and the errors it raises now (verified)
+
+| Old | Now | Error |
+|---|---|---|
+| `from tinygrad.codegen.kernel import Kernel` | `codegen.opt.postrange.Scheduler` + `codegen.to_program` | `ModuleNotFoundError: No module named 'tinygrad.codegen.kernel'` |
+| `OptOps.UPCAST/UNROLL/LOCAL/GROUP(TOP)/NOLOCALS` | `OptOps.SPLIT` with `(amount, AxisType.X[, top])` | `AttributeError: type object 'OptOps' has no attribute 'UPCAST'` |
+| `tinygrad.engine.search` | `tinygrad.codegen.opt.search` | `ModuleNotFoundError` |
+| `ProgramSpec`, `CompiledRunner`, `ExecItem` | PROGRAM UOp + `ProgramInfo`; `compile_linear` / `link_linear` / `run_linear` | `AttributeError: module 'tinygrad.renderer' has no attribute 'ProgramSpec'` |
+| `Tensor.schedule()`, `kernelize()` | `Tensor.schedule_linear()`, `export`/`compile`/`run` | `AttributeError: type object 'Tensor' has no attribute 'schedule'` |
+| `runtime.support.hcq` (`HCQCompiled`), `runtime.graph.hcq` | `runtime.support.hcq2` (compiled host programs) | `ModuleNotFoundError` |
+| `METAL=1`, `CPU_LLVM=1`, `AMD_IFACE=PCI`, `EMULATE=AMD` | `DEV=METAL`, `DEV=CPU:LLVM`, `DEV=PCI+AMD`, `DEV=PYTHON::gfx1100` | `AssertionError: METAL=1 is deprecated, use DEV=METAL instead` (and similar) |
+| `Device.DEFAULT = "CPU"` | `with Context(DEV="CPU"):` | `AttributeError: setting Device.DEFAULT is deprecated, …` |
+| `Tensor.arange(n, device=d)` | create under `Context(DEV=d)` or `.to(d)` | `TypeError: … unexpected keyword argument 'device'` |
+
+## Gotchas (verified)
+
+- `schedule_linear()` / `export` rebind the tensor: take ASTs from a throwaway expression.
+- `UOp.new_buffer(...)` outputs are unallocated until a run: `.buffer.ensure_allocated()` before reading.
+- On macOS, CUDARenderer / `DEV=NULL:CUDA` need docker, HIPRenderer needs comgr, the NIR renderers tinymesa, WEBGPU
+  Dawn; PTX and `AMD:LLVM` render fine. `DEV=NULL` alone fails when an arch is needed: `DEV=NULL:<RENDERER>:<arch>`.
+
+## Examples
+
+`01_render_everywhere` (one kernel through every renderer that works without its hardware), `02_opts_heuristic_beam`
+(hand opts vs heuristic vs BEAM on Metal, the BEAM cache), `03_tensor_cores` (Metal TC on/off, emulated TC layouts of
+other GPUs), `04_codegen_stages` (all codegen stages of one kernel, ranges → grid), `05_hcq_null_device` (HCQ host
+programs on NULL/AMD and on Metal), `06_toy_backend` (a 40-line backend and VALIDATE_WITH_CPU catching a broken
+renderer), `07_nvidia_gpu` (CUDA and NV devices and their targets, tensor cores on/off for f16 and bf16 with the
+`mma.sync` instruction, the PTX renderer, HCQ host programs on CUDA). 02–05 need Metal; 06 needs clang (in the Pixi
+environment); 07 needs Linux with an NVIDIA GPU.

@@ -73,6 +73,20 @@ test("identity, tools, skills grouped by setting, example path filled in", async
   const ids = h.skills.map(s => s.id)
   for (const id of ["datasets", "diagrams", "experiment-design", "field-methods", "gnuplot", "gpu-kernels", "ml-data", "ml-deploy", "ml-metrics", "ml-qat", "ml-training", "ml-tuning", "odin", "odin-performance", "odin-targets", "zenoh", "zenoh-ros2", "mcap", "c-platform", "c-networking", "stats-inference", "arrow", "polars", "rerun", "robot-serialization", "dora", "robot-math", "mcu-tooling", "c-crypto", "c-data", "c-gamedev", "c-perf", "mujoco", "genesis", "isaac-sim", "opencv"]) assert.ok(ids.includes(id), `skill ${id} registered`)
   assert.match(h.skills.find(s => s.id === "gnuplot")!.content, /examples are in: .*examples\/gnuplot/)
+  const compilers = ["tensor-compilers", "tvm", "tvm-tensorir", "tvm-relax", "tvm-tirx", "tvm-backends", "tinygrad", "tinygrad-backends", "stablehlo", "xla", "iree"]
+  for (const id of compilers) {
+    const skill = h.skills.find(s => s.id === id)
+    assert.ok(skill, `skill ${id} registered`)
+    assert.match(skill.content, /Pinned source trees: library_search/, `${id} gets the compilers note`)
+    assert.match(skill.content, /pixi run --manifest-path .*compiler-examples.*pixi\.toml/, `${id} names the shared environments`)
+  }
+  assert.match(h.skills.find(s => s.id === "tvm-tensorir")!.content, /Tested examples for this skill: .*examples\/compilers\/tvm-tensorir.* --skill tvm-tensorir/)
+  assert.match(h.skills.find(s => s.id === "tensor-compilers")!.content, /Tested examples for the tensor-compiler skills: .*examples\/compilers\/<skill>/, "the hub has no folder of its own")
+  assert.doesNotMatch(h.skills.find(s => s.id === "gnuplot")!.content, /compiler-examples/)
+  await h.rpc().update({ compilers: false })
+  assert.ok(!h.skills.some(s => compilers.includes(s.id)), "the compilers group can be turned off")
+  assert.ok(h.skills.some(s => s.id === "gnuplot"))
+  await h.rpc().update({ compilers: true })
   assert.match(await h.system(), /library_search/)
   assert.equal(await h.system({ read: {} }), "", "no hint for agents without the library tools")
   await h.rpc().update({ ml: false, library: false })
