@@ -415,8 +415,9 @@ GETT/TBLIS-style transposition fused into GEMM packing (`arxiv-1607-00291`), or 
 iteration-space IR (linalg.contract → tiles → MMA; TACO for sparse operands, `taco-oopsla-2017`). Fuse chains of small
 contractions (an `H_eff` matvec is four); batch sector pairs into grouped GEMMs (as mixture-of-experts kernels do);
 use tensor cores only within the precision budget; FLOPs are not time (example 08). SVD/QR/eigh are library calls
-that often synchronize with the host and on some GPU vendors are missing or slower than on the CPU (ITensor runs them
-on the CPU for ROCm and Metal, **itensor**); randomized SVD turns most of their work into matmuls.
+that often synchronize with the host and on some GPU vendors are missing or slower than on the CPU (ITensor runs SVD
+on the CPU for ROCm and every factorization on the CPU for Metal, **itensor**); randomized SVD turns most of their
+work into matmuls.
 
 **What recent compiler research offers** (inference; **tensor-compiler-research**): GEMM-chain fusion, since for
 χ ≲ 128 an MPS–MPO–MPS chain keeps its intermediates on chip (Graphene's regime, `graphene-asplos23`), and beyond that

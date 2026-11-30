@@ -126,10 +126,17 @@ against permuting C. (3) `permutedims` (Strided.jl), reshape, `@strided mul!` �
 - **No-transpose backends**: `using TBLIS; ITensors.enable_tblis()` (real BLAS types); on CUDA, loading cuTENSOR.jl
   passes the labels straight to `cuTENSOR.mul!`, falling back to cuBLAS TTGT on a `CUTENSORError`. The paper's
   experimental `enable_combine_contract()` (merge equal-QN blocks before contracting) no longer exists.
-- **GPUs** (docs at the tag; not run here): `using CUDA; cu(A)`, `using Metal; mtl(A)`, `using AMDGPU` swap the
-  storage's array type. Dense contraction on cuBLAS/cuTENSOR, ROCm, Metal; QR/SVD/eigen on cuSOLVER, but **on the CPU**
-  for ROCm and Metal (copied back and forth); no Float64 on Metal; block sparse "experimental"; truncation always on the
-  CPU.
+- **GPUs**: `using CUDA; cu(A)`, `using Metal; mtl(A)`, `using AMDGPU; roc(A)` swap the storage's array type (docs
+  at the tag). Dense contraction on cuBLAS/cuTENSOR, ROCm, Metal; QR/SVD/eigen on cuSOLVER; **on the CPU** (copied back
+  and forth): SVD and QL for ROCm (`NDTensorsAMDGPUExt/linearalgebra.jl`), QR, QL, eigen and SVD for Metal
+  (`NDTensorsMetalExt`); no Float64 on Metal; block sparse "experimental"; truncation always on the CPU. Verified on an
+  AMD Instinct MI350X (ITensors 0.9.32, ITensorMPS 0.4.2, AMDGPU.jl 2.13.1): `C = A(i,j,l) * B(j,l,k)` with n=1024,
+  m=64 took 2.5 ms (Float64, 54 TFLOPS) vs 163 ms on the CPU, result storage ROCArray, relative difference 8.6e-15; a
+  512×512 `svd`/`factorize` took as long as on the CPU (`svd(cpu(A))`, then `roc` of the factors), `qr` stayed on the
+  GPU (rocSOLVER through AMDGPU.jl, 2× faster); DMRG (N=40, maxdim 64) on `roc(H)`, `roc(ψ)` gave
+  the CPU energy to 6e-13 but took 1.2 s vs 0.6 s (small bond dimensions are latency-bound). AMDGPU.jl brings its own
+  ROCm (HIP, rocBLAS, rocSOLVER, … as Julia artifacts; `AMDGPU.versioninfo()`: "ROCm provider: downloaded
+  artifacts"): only the amdgpu kernel driver must be on the machine. The first precompile of the GPU stack took ~3 min.
 
 ## Quantum numbers = block sparsity
 
@@ -383,7 +390,8 @@ gauge-aware rules.
   small contractions (ProjMPO's four per Krylov step, BP messages), grouped GEMMs over QN blocks (as in
   mixture-of-experts kernels), memory planning for environments, order search ≈ schedule search. They struggle with
   data-dependent shapes (each truncated SVD picks a bond dimension: recompile or pad to `maxdim`), ragged run-time block
-  structure, library factorizations (CPU-only on ROCm/Metal), host-side Krylov control flow, FP64 accuracy targets
+  structure, library factorizations (SVD on the CPU for ROCm, all of them for Metal), host-side Krylov control flow,
+  FP64 accuracy targets
   (variance 1e-13) and combinatorial non-abelian recoupling.
 
 ## Pitfalls (verified unless marked)

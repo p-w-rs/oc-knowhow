@@ -74,7 +74,7 @@ library. A backend = a registry function `target.build.<kind>` (device IRModule 
 | cuda | arch (`sm_XX`), max_shared_memory_per_block, max_threads_per_block, thread_warp_size 32, registers_per_block, l2_cache_size_bytes | no arch: GPU 0's compute capability with `a` from 9.0 (`sm_90a`, `sm_100a`, `sm_120a`; verified); no GPU: `Warning: Unable to detect CUDA version, default to "-arch=sm_50" instead` (verified) |
 | nvptx / cuda_host | nvptx: mcpu sm_XX (detected, never `a`), mtriple nvptx64-nvidia-cuda; cuda_host: none | |
 | metal | max_threads_per_block 256, max_shared_memory_per_block 32768, thread_warp_size 16, max_function_args 31 | tags apple/m1-gpu, m2-gpu: 1024 threads, warp 32 |
-| rocm | mcpu gfx…, mtriple amdgcn-amd-amdhsa-hcc, warp 64 | gfx900 if undetectable |
+| rocm | mcpu gfx…, mtriple amdgcn-amd-amdhsa-hcc, warp 64 | gfx900 if undetectable; without the ROCm device API (the wheels) 256 threads and 64 KiB shared memory per block, with warnings "Unable to detect ROCm version, assuming >= 3.5" and "Cannot get maximum number of threads for AMD codegen" (verified) |
 | vulkan | supports_float16/int8/int64/8bit_buffer/…, max_push_constants_size (ignored by codegen, see SPIR-V) | unspecified capabilities are absent, except supports_float32/int32 (true); warp 1, 256 threads |
 | opencl | max_function_args 128, texture limits | Adreno keys select the `adreno` pipeline |
 | webgpu | supports_subgroups (→ warp 32) | |
@@ -124,7 +124,7 @@ library. A backend = a registry function `target.build.<kind>` (device IRModule 
 | cuda_host | host C++ with direct CUDA launches; `c`, format `cu` | nvcc on `export_cuda_host` output | new in 0.27 |
 | nvptx | PTX through LLVM; `cuda`, format ptx | driver JIT at load | alternative path |
 | metal | MSL per kernel; `metal`, format metal (source) or metallib | Metal API at first launch | mature (verified) |
-| rocm | AMDGPU object → hsaco (`ld.lld`); `hip` | at build; needs a ROCm install (device bitcode, `ld.lld`), else `RuntimeError: Cannot find ROCm path` (verified) | codegen in every LLVM build incl. the wheels; runtime needs USE_ROCM |
+| rocm | AMDGPU object → hsaco (`ld.lld`); `hip` | at build; needs a ROCm install (device bitcode, `ld.lld`), else `RuntimeError: Cannot find ROCm path` (verified) | codegen in every LLVM build incl. the wheels; runtime needs USE_ROCM (verified on an MI350X with ROCm 7.2.4: the wheel built gfx950 code, then `InternalError: Check failed: (allow_missing) is false: Device API rocm is not enabled.`; `tvm.rocm(0).exist` False; dlight's matmul had no MFMA) |
 | vulkan | SPIR-V per kernel; `vulkan` | driver at load | needs USE_VULKAN (in no PyPI wheel) |
 | opencl | OpenCL C; `opencl`, format cl | driver at load | source verified |
 | webgpu | WGSL per kernel; `webgpu`, format wgsl | the browser (tvmjs) | source verified |

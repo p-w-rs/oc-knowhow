@@ -7,7 +7,7 @@ description: IREE 3.14 at expert level — the MLIR whole-program compiler and i
 
 Pinned and validated: `iree-base-compiler` / `iree-base-runtime` **3.14.0** (16 Nov 2026; IREE `5332c68`, LLVM
 24.0.0git) with JAX 0.12.1. "(verified)" = run on macOS arm64 (CPU and Metal) or, where it says so, on Linux with
-NVIDIA GPUs (x86-64 and aarch64; ROCm only cross-compiled, not yet run on an AMD GPU); other GPU statements are from
+NVIDIA GPUs (x86-64 and aarch64) or an AMD Instinct MI350X (gfx950, `hip` driver); other GPU statements are from
 the source. Library ids: `iree-source` (website docs, compiler pipeline and dialects, codegen, target plugins, runtime
 headers, Python tools; pass implementations and the runtime's C sources are on disk for grep), `stablehlo-source`,
 `jax-source`, `mlir-langref`, `mlir-linalg`, `mlir-bufferization`, `mlir-pass-infra`. Related: **stablehlo** (the
@@ -102,10 +102,15 @@ iree-compile model.mlir -o m_rocm.vmfb --iree-hal-target-device=hip --iree-rocm-
   fatal : SM version specified by .target is higher than default SM version assumed`). Runs matched JAX on the CPU:
   sm_87 (Jetson AGX Orin, aarch64; 2.1e-7), sm_120 (RTX PRO 6000 Blackwell, RTX 5090, RTX PRO 2000 laptop; 2.4e-7).
 - ROCm: no `--iree-hip-target`; `--iree-rocm-target` has no default (`ROCM target not set; did you forget to pass
-  '--iree-rocm-target'?`) and takes only the table's names. Cross-compiled without an AMD GPU (verified; not yet run on
-  one): `gfx942` → `.amdgcn_target "amdgpu9.42-amd-amdhsa-unknown-gfx942"`; a 2048³ matmul for `gfx950` (= `mi350x`)
-  → `amdgpu9.50-amd-amdhsa-unknown-gfx950`, `TileAndFuse`, MFMA `v_mfma_f32_16x16x32_bf16` (bf16 inputs) /
-  `v_mfma_f32_16x16x4_f32` (f32). Without an AMD GPU `rt.Config("hip")` fails with `Could not create device`.
+  '--iree-rocm-target'?`) and takes only the table's names. Verified cross-compiling and on an MI350X: `gfx942` →
+  `.amdgcn_target "amdgpu9.42-amd-amdhsa-unknown-gfx942"`; a 2048³ matmul for `gfx950` or `mi350x` (the same code) →
+  `amdgpu9.50-amd-amdhsa-unknown-gfx950`, `TileAndFuse`, MFMA `v_mfma_f32_16x16x32_bf16` (bf16 inputs) /
+  `v_mfma_f32_16x16x4_f32` (f32), compiled in 0.5 s; on the `hip` driver both matched numpy (relative error 7.8e-7
+  bf16, 2.3e-6 f32; ~0.9-1.0 ms including the copy back) and example 05 matched JAX (1.6e-7). Compiling needs no
+  ROCm install (it worked on a Linux machine without one); the `hip` driver loads ROCm's HIP runtime,
+  `libamdhip64.so`, at run time: from `--hip_dylib_path` / `IREE_HIP_DYLIB_PATH` (`;`-separated; `file:` for an exact
+  file) or the system's library search (`hal/drivers/hip/registration/driver_module.c`; the MI350X run used a ROCm
+  7.2.4 install). Without an AMD GPU `rt.Config("hip")` fails with `Could not create device`.
 - Data tiling (matmul → pack + `mmt4d` + unpack; the `mmt4d` microkernel is on by default on x86-64/AArch64):
   `--iree-opt-data-tiling` (verified: one matmul dispatch becomes 2 `DataTiling` encoding dispatches + 1
   `Mmt4dTilingExpert` dispatch calling `iree_uk_mmt4d_*`); CPU, ROCm, VMVX (`reference/optimization-options.md`). This
@@ -309,6 +314,7 @@ any OS; `false` gives a system library (for debuggers and profiler symbols).
 (LLVM IR, assembly, configurations, one dispatch benchmarked), `04_metal_gpu` (Metal on the Mac GPU; needs Metal),
 `05_cross_compile_gpu` (cross-compiles CUDA sm_120, ROCm gfx942 and Vulkan sm_120, compile and dump only; checks that
 sm_90a fails with `missing GPU target`; then compiles for the GPUs present, NVIDIA arch from libcuda and AMD gfx from
-KFD's `gfx_target_version`, and runs on `cuda` (sm_80 fallback for sm_90/sm_100), the NVIDIA Vulkan device and `hip`),
+KFD's `gfx_target_version` (skipping nodes a container may not read), and runs on `cuda` (sm_80 fallback for
+sm_90/sm_100), the NVIDIA Vulkan device and `hip` (ran on gfx950)),
 `06_parameters` (constant hoisting, exporting weights to `.irpa`). They compare with JAX on the CPU
 (`JAX_PLATFORMS=cpu`): JAX's default float32 matmul precision on NVIDIA GPUs is too low for a reference (see **xla**).

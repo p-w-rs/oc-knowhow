@@ -8,7 +8,8 @@ description: tinygrad's back half at master (Nov 2026) — from a scheduled kern
 Pinned and validated: tinygrad master `20b7190` (29 Nov 2026); see **tinygrad** for the front half (Tensor, UOps and
 rewrites, scheduling, TinyJit) and its version notes. "(verified)" = run at the pin on an Apple Silicon Mac (Metal
 Apple8) or, where it says so, on Linux with NVIDIA GPUs (RTX PRO Blackwell sm_120, H100 sm_90, B200 sm_100, Jetson AGX
-Orin sm_87; example 07); AMD and Qualcomm hardware claims are from the source. Library id:
+Orin sm_87; example 07) or an AMD Instinct MI350X (gfx950, ROCm 7.2.4 image; probe runs, 30 Nov 2026); other AMD and
+all Qualcomm hardware claims are from the source. Library id:
 `tinygrad-source` (`tinygrad/codegen/`, `tinygrad/renderer/`, `tinygrad/runtime/`, `docs/runtime.md`,
 `docs/developer/`); the generated driver bindings (`runtime/autogen/`) are on disk for grep, not in the index.
 
@@ -128,7 +129,7 @@ through a CAST) with equal input dtypes, pads if `TC_OPT ≥ 2`, builds WARP + U
 |---|---|
 | CUDA / NV (`get_cuda(arch)`) | sm_75: 8×16×8 f16; sm_80+: adds 8×16×16 f16/bf16 → f32 and f16 → f16, tf32 8×16×8 (with `ALLOW_TF32=1`); sm_89+: adds fp8 8×16×32. Rendered as inline `mma.sync.aligned` PTX. Every arch ≥ 89 uses the sm_89 list, so Hopper and Blackwell also get `mma.sync` (no wgmma/tcgen05; verified on sm_90, sm_100, sm_120: `(8,16,8)` f16→f16, f16→f32, f32→f32; `(8,16,16)` bf16→f32, f16→f16, f16→f32; `(8,16,32)` fp8e4m3/fp8e5m2→f32) |
 | PTX | only the entries with f16/f32 inputs (no bf16, no fp8) |
-| AMD (`get_amd(arch)`) | RDNA3 16×16×16 f16/bf16/i8 WMMA; RDNA4 (gfx1200/1201) adds bf16 → bf16 and fp8; CDNA3 (gfx942) MFMA 16×16×16 f16/bf16 and 16×16×32 fp8 (fnuz); CDNA4 (gfx950) adds 16×16×32 f16/bf16/fp8 (OCP) and 16×16×128 fp8; CDNA all → f32, 64 threads |
+| AMD (`get_amd(arch)`) | RDNA3 16×16×16 f16/bf16/i8 WMMA; RDNA4 (gfx1200/1201) adds bf16 → bf16 and fp8; CDNA3 (gfx942) MFMA 16×16×16 f16/bf16 and 16×16×32 fp8 (fnuz); CDNA4 (gfx950) adds 16×16×32 f16/bf16/fp8 (OCP) and 16×16×128 fp8 (verified on an MI350X: `(16,16,16)` bf16/f16, `(16,16,32)` bf16/f16/fp8e4m3/fp8e5m2, `(16,16,128)` fp8e4m3/fp8e5m2, all → f32); CDNA all → f32, 64 threads |
 | Metal (Apple7+) | 8×8×8 f32/f16/bf16 → `simdgroup_multiply_accumulate` |
 
 `TC=0/1/2` (off, on, shape only), `TC_SELECT` (-1 = first match), `TC_OPT` (0 strict, 1 casts, 2 pads; BEAM uses 2).
@@ -144,8 +145,12 @@ DEV=CUDA, 2048³ → f32, TC=0 → TC=1 (`mma.sync.aligned.m16n8k16.row.col.f32.
 | B200 (sm_100) | 1538 → 466 µs (36.9 TFLOPS) | 2612 → 607 µs (28.3 TFLOPS) |
 | Jetson AGX Orin (sm_87) | 14910 → 6571 µs (2.6 TFLOPS) | 29951 → 6292 µs (2.7 TFLOPS) |
 
-These are far below what Hopper/Blackwell reach with wgmma or tcgen05 (XLA's Triton GEMMs use them). Without tensor
-cores bf16 was also *less accurate* (relative error 1.5e-3 vs 2.3e-6):
+These are far below what Hopper/Blackwell reach with wgmma or tcgen05 (XLA's Triton GEMMs use them). On an AMD
+Instinct MI350X (gfx950, DEV=AMD, 4096³ → f32, best of 10) the CDNA4 MFMA path is competitive: f16 9698 → 408 µs
+(337 TFLOPS), bf16 9790 → 406 µs (338 TFLOPS), one `mfma_f32_16x16x32_{f16,bf16}` per WMMA uop, the same with the HIP
+and the LLVM renderer (`__builtin_amdgcn_mfma_…` vs `llvm.amdgcn.mfma.…`; verified). For scale, JAX on the same GPU
+(hipBLASLt) did the bf16 matmul in 0.21 ms (**xla**). Without tensor cores bf16 was also *less accurate* (relative
+error 1.5e-3 vs 2.3e-6 on NVIDIA, 1.6e-3 vs 1.1e-6 on the MI350X):
 `Tensor.dot` is `(x*w).sum(-1, dtype=...)` (`mixin/op.py`), so each product is rounded to the input dtype before the
 float32 sum, while MMA multiplies exactly. Check a layout without the hardware (verified):
 `with Context(DEV="PYTHON::sm_80")` (or `::gfx1100`, `::gfx950`, `::METAL`) runs the WMMA lane by lane on the PYTHON
@@ -173,8 +178,8 @@ loses the bf16/fp8 tensor cores).
 | QCOM CL | OpenCL C | Qualcomm's CL compiler library (`llvm_qcom`, a630 only; qemu/docker when not on aarch64) |
 | CUDA (CUDA, NV) | CUDA C++ | NVRTC (PTX for DEV=CUDA, which the driver JIT-compiles; CUBIN for NV); on macOS through a docker image (`ghcr.io/tinygrad/cuda-arm64`). See "NVIDIA setup" below |
 | PTX | PTX written by tinygrad, with `.version VERSION` / `.target TARGET` placeholders | DEV=CUDA: the placeholders are filled in (`.version 8.7` for sm_120+, 7.8 for sm_89+, else 7.5) and the driver JIT-compiles it (verified on sm_87, sm_90, sm_120); NV: nvJitLink to CUBIN (verified). **sm_100–sm_119 fail**: PTX 7.8 cannot target them (`ptxas: PTX .version 7.8 does not support .target sm_100` → `CUDA_ERROR_INVALID_PTX`; verified on a B200, which works with `.version 8.6`) |
-| HIP (AMD default) | HIP C++ | comgr (`COMGR_PATH`) |
-| AMDLLVM (`AMD:LLVM`) | AMDGPU LLVM IR | libLLVM's AMDGPU target: conda-forge libLLVM 21 builds gfx1100 ELFs on macOS (verified) |
+| HIP (AMD default) | HIP C++ | comgr: `COMGR_PATH` (a file), else `$ROCM_PATH/lib/libamd_comgr.so` (`ROCM_PATH` defaults to `/opt/rocm`), else the loader path (`runtime/support/c.py`, `autogen/comgr.py`); on an MI350X it loaded the system ROCm 7.2.4's `/opt/rocm/lib/libamd_comgr.so` (verified) |
+| AMDLLVM (`AMD:LLVM`) | AMDGPU LLVM IR | libLLVM's AMDGPU target, no ROCm needed: conda-forge libLLVM 21 builds gfx1100 ELFs on macOS and ran gfx950 kernels on an MI350X as fast as HIP (verified); the choice on a machine without ROCm |
 | WGSL | WGSL | Dawn (`WEBGPU_PATH`) |
 
 Render one kernel for many targets without hardware (verified, example 01): construct renderers with a `Target`
@@ -223,11 +228,12 @@ whose methods write command words; the result is **one host program `hcq_submit`
 (default `CPU:LLVM`, `CPU:TCC` on Linux with libtcc) that writes the command buffer, rings the queue and bumps the
 device timeline. Verified (example 05): a Metal batch is an `hcq_submit` calling Metal through `objc_msgSend` with an
 indirect command buffer; `DEV=NULL:AMDLLVM:gfx1100` builds a real AMDGPU ELF and "runs" it with no GPU. Verified on
-Linux with `DEV=CUDA DEBUG=3`: each batch prints `*** CPU … hcq_submit` (the host program running on the CPU device)
-before the `*** CUDA … E_16_4` kernel lines. This replaces CUDA graphs, which tinygrad never uses (`cuGraph*` appears
-only in the generated bindings `runtime/autogen/cuda.py`): TinyJit turns captured inputs into PARAM slots, and the host
-program writes each call's input addresses into the encoded command words (runtime patches, `hcq2.py`; addresses known
-at link time are patched once), so nothing is copied into placeholders as with captured CUDA graphs.
+Linux with `DEV=CUDA DEBUG=3` and on an MI350X with `DEV=AMD DEBUG=3`: each batch prints `*** CPU … hcq_submit` (the
+host program running on the CPU device) before the `*** CUDA …` / `*** AMD …` copy and kernel lines. This replaces
+CUDA graphs, which tinygrad never uses (`cuGraph*` appears only in the generated bindings `runtime/autogen/cuda.py`):
+TinyJit turns captured inputs into PARAM slots, and the host program writes each call's input addresses into the
+encoded command words (runtime patches, `hcq2.py`; addresses known at link time are patched once), so nothing is
+copied into placeholders as with captured CUDA graphs.
 The narrowest numeric dtypes are 8-bit (`dtype.py`: ints, four fp8 variants, half, bf16, float, double, plus bool): no
 int4/fp4 or other sub-byte types, so low-bit weights must be packed into u8 and unpacked with bit ops by hand.
 
@@ -236,7 +242,7 @@ int4/fp4 or other sub-byte types, so low-bit weights must be packed into u8 and 
 | NV (default interface, `NVK`) | its own GPFIFO command queues through the NVIDIA kernel driver's RM ioctls (`/dev/nvidiactl`, `/dev/nvidia-uvm`, `/dev/nvidia<minor>`), structs per driver major (570, 580, 610, 615; newer majors use the 615 structs). Verified without root on drivers 580, 615 and 620: target `NVK+NV::sm_120:sm_version=2564,gpcs=12,tpc_per_gpc=8,sm_per_tpc=2,warps_per_sm=48`, and NV is the default device there. Not on Jetson or in containers that remap GPUs (see "NVIDIA setup") | the nvidia kernel module, no CUDA runtime; NVRTC (or PTX + nvJitLink) |
 | NV over PCI (`DEV=PCI+NV`) | tinygrad's own driver (`support/nv/`, GSP RPC) | nvidia module not bound; PCI access (vfio or privileges) |
 | CUDA | the CUDA driver API called from the host program | libcuda + NVRTC (verified on sm_87 Jetson, sm_90, sm_100, sm_120) |
-| AMD (default interface) | its own PM4/AQL/SDMA queues through `/dev/kfd` | amdgpu module; comgr, or `AMD:LLVM` with libLLVM |
+| AMD (default interface) | its own PM4/AQL/SDMA queues through `/dev/kfd` (`KFDIface`). Verified in a container on an MI350X: `DEV=AMD`, `AMD:HIP` and `AMD:LLVM` all ran, target `KFD+AMD::gfx950:gc=9.5.0,nbio=7.9.1,xccs=8,se=4,cu=32,…`, and AMD is the default device there | amdgpu module (/dev/kfd and a render node); comgr, or `AMD:LLVM` with libLLVM |
 | AMD over PCI | the AM user-space driver (`support/am/`; `docs/developer/am.md`) | amdgpu unloaded |
 | AMD over USB | `DEV=USB+AMD`: a USB3 ASM24xx–PCIe bridge (`runtime/support/usb.py`) | |
 | TinyGPU (`docs/tinygpu.md`) | AMD RDNA3+ and NVIDIA Ampere+ eGPUs on macOS over USB4/Thunderbolt (`DEV=AMD` / `DEV=NV`) | |

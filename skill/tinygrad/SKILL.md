@@ -10,7 +10,8 @@ Pinned and validated: tinygrad master `20b7190` (29 Nov 2026). The package still
 LazyBuffer/ShapeTracker era (see the last section before trusting a snippet). "(verified)" = run at the pin on an
 Apple Silicon Mac (default device METAL; CPU and PYTHON also work); the examples also passed on Linux x86-64 with
 NVIDIA RTX Blackwell GPUs (RTX PRO and GeForce; default device NV there), on H100 and B200 cloud GPUs and on a Jetson
-AGX Orin (aarch64; the last three through DEV=CUDA). Library ids: `tinygrad-source` (the code: it is the
+AGX Orin (aarch64; the last three through DEV=CUDA), and on an AMD Instinct MI350X (default device AMD there).
+Library ids: `tinygrad-source` (the code: it is the
 reference; docs incl. `env_vars.md`, `abstractions3.py`, `abstractions4.py`, `developer/`), `tinygrad-intro-slides`
 (the stated philosophy; dated internals). Related: **tinygrad-backends** (codegen, opts/BEAM, tensor cores,
 renderers, HCQ), **tensor-compilers** (vs TVM and XLA), **gpu-kernels**.
@@ -241,8 +242,9 @@ alone, and come back unchanged from `.to(d)` and `.shard(...)`; give them storag
   raises `duplicate inputs to JIT`; a TinyJit inside another raises `having TinyJit inside another TinyJit is not
   supported`; a capture without any realize raises `didn't JIT anything!`.
 - It removes per-call Python and scheduling overhead: a chain of 40 tiny kernels went from 3.1 to 0.5 ms per call on
-  METAL and 3.4 to 1.1 ms on CPU; a few large matmuls gained nothing (verified). There are no CUDAGraph/MetalGraph
-  classes any more: realizes on HCQ devices are batched into command buffers (tinygrad-backends).
+  METAL, 3.0 to 0.16 ms on an AMD MI350X and 3.4 to 1.1 ms on CPU; a few large matmuls gained nothing (verified).
+  There are no CUDAGraph/MetalGraph classes any more: realizes on HCQ devices are batched into command buffers
+  (tinygrad-backends).
 
 ## Multi-device (`codegen/multi.py`, `codegen/allreduce.py`)
 

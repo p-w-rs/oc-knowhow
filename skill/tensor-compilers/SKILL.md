@@ -147,13 +147,14 @@ schedules; XLA replays thunk sequences and captures CUDA graphs; IREE memoizes c
 ## Backends reached (in these pins)
 
 NVIDIA validated for all four on sm_87 (Jetson AGX Orin), sm_90 (H100), sm_100 (B200) and sm_120 (RTX Blackwell),
-with the caveats in the table; AMD only compiled so far (no AMD GPU run yet); Metal on Apple silicon.
+with the caveats in the table; AMD on an Instinct MI350X (gfx950): tinygrad, IREE and XLA (through JAX's ROCm plugin)
+ran there, TVM's wheel only compiles for it; Metal on Apple silicon.
 
 | Target | TVM 0.27 | tinygrad | XLA | IREE 3.14 |
 |---|---|---|---|---|
 | x86 / Arm CPU | LLVM (also a C target) | Clang, LLVM, x86 machine code, TCC, LVP (Mesa NIR on llvmpipe) | XLA:CPU (YNNPACK, oneDNN, MLIR emitters) | `llvm-cpu` |
 | NVIDIA | CUDA (NVRTC or nvcc), NVPTX, TIRx for Hopper/Blackwell; the Linux wheels need a CUDA 13 runtime on the loader path (**tvm-backends**) | NV (own driver: opened on RTX Blackwell with drivers 580, 615, 620 without root; not on a Jetson or in GPU containers), CUDA (ran on all four GPUs) | XLA:GPU (the main GPU backend) | `cuda` (Linux compiler wheel); arch only from `--iree-cuda-target` (default `sm_60`); sm_87 and sm_120 ran and matched JAX; no Hopper/datacenter-Blackwell target: `sm_90`/`sm_90a`/`sm_100`/`sm_100a`/`sm_103` fail with "missing GPU target in #hal.executable.target", `sm_80` PTX runs there via the driver JIT (correct, no new instructions) |
-| AMD | ROCm codegen (compiling needs a ROCm install for the device bitcode and `ld.lld`; running needs a USE_ROCM build, which no wheel has) | AMD (own driver, KFD or PCI/USB), HIP | ROCm through XLA:GPU | `--iree-rocm-target`; devices `hip` and `amdgpu` |
+| AMD | ROCm codegen (compiling needs a ROCm install for the device bitcode and `ld.lld`; running needs a USE_ROCM build, which no wheel has: on an MI350X a gfx950 build compiled and then failed with `Device API rocm is not enabled`) | AMD (own driver, KFD or PCI/USB; ran on an MI350X with the HIP and the LLVM renderer, MFMA tensor cores ~337 TFLOPS on a 4096³ bf16/f16 matmul), HIP | ROCm through XLA:GPU (JAX's `jax-rocm7-plugin`; ran on an MI350X: hipBLASLt GEMMs, Triton fusions) | `--iree-rocm-target` (gfx950 ran on `hip`); devices `hip` and `amdgpu` (the wheel has only `hip`) |
 | Apple GPU | Metal (MSL compiled at first launch) | METAL (the default on Macs) | none in OpenXLA | `metal-spirv` (MSL) |
 | Vulkan | SPIR-V (needs a Vulkan-enabled source build) | no SPIR-V backend; WEBGPU reaches Vulkan through Dawn (`WEBGPU_BACKEND=WGPUBackendType_Vulkan`) | none | `vulkan-spirv` (ran on the NVIDIA GPUs) |
 | browser | WebGPU + wasm (tvmjs) | WEBGPU renderer (WGSL) | none | not in the release wheels |
@@ -262,4 +263,5 @@ Every detailed skill ships tested examples (one Pixi workspace with environments
 the note appended to each skill says where they are and how to run them. They ran on an Apple silicon Mac (CPU, Metal)
 and on Linux with NVIDIA GPUs: Jetson AGX Orin (sm_87, aarch64), H100 (sm_90; also 4× NVLink), B200 (sm_100), RTX
 Blackwell (sm_120: RTX PRO 2000 laptop, RTX PRO 6000, RTX 5090) — TVM with NVRTC, tinygrad's CUDA and NV devices,
-XLA:GPU through JAX, IREE's CUDA and Vulkan drivers; parts needing absent hardware are skipped (AMD: compile only).
+XLA:GPU through JAX, IREE's CUDA and Vulkan drivers — and on an AMD Instinct MI350X (tinygrad's default device AMD,
+IREE's `hip` driver; the rest on its CPU); parts needing absent hardware are skipped.

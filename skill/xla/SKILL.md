@@ -221,6 +221,15 @@ along buffer-conflict dependencies. Kernel ABI: `XLA_CPU_KernelCallFrame` (`kHos
   `a @ b` had a relative error of 3.1e-4 vs 8.8e-7 on XLA:CPU; `precision="highest"` or
   `jax.default_matmul_precision("float32")` gave 3.1e-7, `"high"` behaved like the default (XLA chose a split-K Triton
   GEMM, `gemm_fusion_dot` + `loop_reduce_fusion`). Compare against CPU or `"highest"` before blaming a compiler bug.
+- **AMD GPUs** (verified on an Instinct MI350X, gfx950): JAX 0.12.1 + `jax-rocm7-plugin`/`jax-rocm7-pjrt` 0.12.1 from
+  PyPI with ROCm 7.14.1 as pip wheels from AMD's index (`https://repo.amd.com/rocm/whl-multi-arch/`; the plugin's
+  extras `with-rocm` and `device-gfx950` / `device-gfx942` pull `rocm-sdk-core`, `-libraries`, `-device-gfxNNN`;
+  in Pixi: that index as an extra index with `index-strategy = "unsafe-best-match"`; the system ROCm is not used) →
+  `jax.devices()` `[RocmDevice(id=0)]`, `device_kind` "AMD Instinct MI350X". A 4096³ f32 matmul gave the same result
+  and speed with the default precision and `"highest"` (relative error 3.2e-6, ~114 TFLOPS: no reduced-precision
+  default here), bf16 → f32 0.21 ms (~660 TFLOPS). GEMMs are the custom call `__cublas$lt$matmul` (the cuBLASLt name;
+  on ROCm the `HipblasLtBackend` serves it, `xla/backends/gpu/autotuner/factory_rocm.cc`); `softmax(tanh(x @ w))`
+  became Triton fusions (`__triton_nested_gemm_fusion`, `__triton`).
 - Deviceless GPU compiles (with an XLA build): `hlo-opt --platform=CUDA --xla_gpu_target_config_filename=<spec>`,
   specs in `xla/backends/gpu/target_config/specs/` (`h100_*`, `h200`, `b200`, `gb200`, `rtx6000pro`, `mi300`, …).
 

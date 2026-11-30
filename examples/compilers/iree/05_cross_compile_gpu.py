@@ -130,7 +130,12 @@ def local_amd_archs():
     """gfx names of the AMD GPUs that the amdgpu kernel driver (KFD) exposes."""
     archs = set()
     for props in glob.glob("/sys/class/kfd/kfd/topology/nodes/*/properties"):
-        for line in open(props):
+        try:  # a container may only read its own GPUs' nodes: the others raise PermissionError
+            with open(props) as f:
+                lines = f.read().splitlines()
+        except OSError:
+            continue
+        for line in lines:
             key, _, value = line.partition(" ")
             if key == "gfx_target_version" and int(value) > 0:  # 0 on CPU nodes; 90402 = gfx942, 90010 = gfx90a
                 v = int(value)
