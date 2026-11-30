@@ -5461,6 +5461,1657 @@
       "status": "superseded",
       "useFor": "history of the original goals",
       "note": "Written from 2014-15 talks before any compiler was available; describes features that never shipped or were removed."
+    },
+    {
+      "id": "arxiv-2007-14822",
+      "title": "The ITensor Software Library for Tensor Network Calculations",
+      "authors": "M. Fishman, S. R. White, E. M. Stoudenmire",
+      "year": 2020,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2007.14822",
+      "license": "arXiv (free to read); the published SciPost version is CC BY 4.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "ITensor's design and why: Index objects with identity so contraction matches indices instead of positions, dense, diagonal and block-sparse (quantum-number) storage, factorizations with truncation, MPS/MPO algorithms (DMRG, OpSum to MPO), the Julia and C++ versions and their performance",
+      "note": "SciPost Phys. Codebases 4 (2022). Describes ITensors.jl around 0.3 and C++ ITensor v3: concepts hold, but APIs moved (randomITensor became random_itensor, the MPS code is now ITensorMPS.jl) and a rewrite is under way; see the itensor skill."
+    },
+    {
+      "id": "arxiv-1509-06569",
+      "title": "Tensorizing Neural Networks",
+      "authors": "A. Novikov, D. Podoprikhin, A. Osokin, D. Vetrov",
+      "year": 2015,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1509.06569",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "tensor-train (TT-matrix) layers: storing a dense layer's weight matrix as a tensor train, the compression ratios, training the cores by backpropagation",
+      "note": "The canonical TT-layer paper; later work on TT in LLMs is in arxiv-2402-11417 and arxiv-2408-01008."
+    },
+    {
+      "id": "arxiv-1605-05775",
+      "title": "Supervised Learning with Quantum-Inspired Tensor Networks",
+      "authors": "E. M. Stoudenmire, D. J. Schwab",
+      "year": 2016,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1605.05775",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "the MPS classifier: a local feature map per pixel, a label index on one core, training by DMRG-like sweeps with SVD truncation; the first widely cited use of tensor networks for supervised learning",
+      "note": "Advances in Neural Information Processing Systems 29, 4799 (2016)."
+    },
+    {
+      "id": "arxiv-2508-18408",
+      "title": "Low-Rank Tensor Decompositions for the Theory of Neural Networks",
+      "authors": "R. Borsoi, K. Usevich, M. Clausel",
+      "year": 2025,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2508.18408",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "a survey of low-rank tensor decompositions (CP, Tucker, TT, hierarchical) in neural-network theory: expressivity, learnability, generic ranks and identifiability, compression"
+    },
+    {
+      "id": "arxiv-2510-12269",
+      "title": "Tensor Logic: The Language of AI",
+      "authors": "P. Domingos",
+      "year": 2025,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2510.12269",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "the Tensor Logic proposal: one construct (a tensor equation: einsum plus an elementwise nonlinearity) for neural networks and logic programming; Datalog rules as tensor joins and projections; reasoning in embedding space",
+      "note": "A position paper without experiments; no official implementation as of Nov 2026 (tensor-logic.org lists the paper, slides and an interview). The tensor-networks skill separates what is exact from what is speculative."
+    },
+    {
+      "id": "arxiv-1306-2164",
+      "title": "A Practical Introduction to Tensor Networks: Matrix Product States and Projected Entangled Pair States",
+      "authors": "R. Orús",
+      "year": 2013,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1306.2164",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "a practical introduction to MPS and PEPS for newcomers: diagrams, contraction, canonical forms, entanglement and area laws, DMRG and TEBD in outline",
+      "note": "Annals of Physics 349 (2014) 117-158."
+    },
+    {
+      "id": "arxiv-1603-03039",
+      "title": "Hand-waving and Interpretive Dance: An Introductory Course on Tensor Networks",
+      "authors": "J. C. Bridgeman, C. T. Chubb",
+      "year": 2016,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1603.03039",
+      "license": "CC BY 4.0",
+      "fields": [
+        "tensor-networks"
+      ],
+      "status": "current",
+      "useFor": "an introductory course on tensor-network diagrams with worked exercises: notation, contraction cost, SVD and canonical forms, MPS, PEPS and MERA",
+      "note": "J. Phys. A: Math. Theor. 50 223001 (2017)."
+    },
+    {
+      "id": "arxiv-1008-3477",
+      "title": "The density-matrix renormalization group in the age of matrix product states",
+      "authors": "U. Schollwöck",
+      "year": 2010,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1008.3477",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "the definitive account of DMRG in MPS language: canonical forms, MPO Hamiltonians, one- and two-site DMRG, time evolution (TEBD), infinite systems",
+      "note": "Annals of Physics 326, 96 (2011). Predates TDVP (arxiv-1408-5056) and today's libraries; the algorithms are unchanged."
+    },
+    {
+      "id": "arxiv-2011-12127",
+      "title": "Matrix Product States and Projected Entangled Pair States: Concepts, Symmetries, and Theorems",
+      "authors": "I. Cirac, D. Pérez-García, N. Schuch, F. Verstraete",
+      "year": 2020,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2011.12127",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "theorems about MPS and PEPS: canonical forms, symmetries and their action on virtual indices, fundamental theorems, parent Hamiltonians",
+      "note": "Rev. Mod. Phys. 93, 045003 (2021)."
+    },
+    {
+      "id": "arxiv-1609-00893",
+      "title": "Low-Rank Tensor Networks for Dimensionality Reduction and Large-Scale Optimization Problems: Perspectives and Challenges PART 1",
+      "authors": "A. Cichocki, N. Lee, I. V. Oseledets, A.-H. Phan, Q. Zhao, D. Mandic",
+      "year": 2016,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1609.00893",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "dated",
+      "useFor": "an encyclopedic survey (part 1) of tensor networks for numerical analysis and ML: TT/MPS, hierarchical Tucker, low-rank tensor operations and optimization",
+      "note": "Foundations and Trends in Machine Learning, vol. 9, no. 4-5, pp. 249-429, 2016. 2016; the algorithms hold, remarks on software and hardware are dated."
+    },
+    {
+      "id": "arxiv-1708-09165",
+      "title": "Tensor Networks for Dimensionality Reduction and Large-Scale Optimizations. Part 2 Applications and Future Perspectives",
+      "authors": "A. Cichocki, A.-H. Phan, Q. Zhao, N. Lee, I. V. Oseledets, M. Sugiyama, D. Mandic",
+      "year": 2017,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1708.09165",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "dated",
+      "useFor": "part 2: applications of low-rank tensor networks to optimization, eigenvalue problems, regression and deep learning",
+      "note": "Foundations and Trends in Machine Learning: Vol. 9: No. 6, pp 431-673, 2017. 2017; the algorithms hold, remarks on software and hardware are dated."
+    },
+    {
+      "id": "arxiv-1607-01668",
+      "title": "Tensor Decomposition for Signal Processing and Machine Learning",
+      "authors": "N. D. Sidiropoulos, L. De Lathauwer, X. Fu, K. Huang, E. E. Papalexakis, C. Faloutsos",
+      "year": 2016,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1607.01668",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "tensor decompositions for signal processing and ML: CP and Tucker, identifiability, algorithms (ALS, gradient, stochastic), constraints, and applications"
+    },
+    {
+      "id": "arxiv-2002-01935",
+      "title": "Hyper-optimized tensor network contraction",
+      "authors": "J. Gray, S. Kourtis",
+      "year": 2020,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2002.01935",
+      "license": "CC BY-NC-SA 4.0",
+      "fields": [
+        "tensor-networks",
+        "compilers"
+      ],
+      "status": "current",
+      "useFor": "hyper-optimized contraction order (cotengra): contraction trees, hypergraph partitioning, simulated annealing and Bayesian tuning of path finders, slicing for memory",
+      "note": "Quantum 5, 410 (2021)."
+    },
+    {
+      "id": "arxiv-2206-07044",
+      "title": "Hyper-optimized approximate contraction of tensor networks with arbitrary geometry",
+      "authors": "J. Gray, G. K. Chan",
+      "year": 2022,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2206.07044",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "compilers"
+      ],
+      "status": "current",
+      "useFor": "approximate contraction of arbitrary networks: compressing intermediate tensors inside a contraction tree, ordering for compressed contraction",
+      "note": "Phys. Rev. X 14, 011009 (2024)."
+    },
+    {
+      "id": "arxiv-1304-6112",
+      "title": "Faster identification of optimal contraction sequences for tensor networks",
+      "authors": "R. N. C. Pfeifer, J. Haegeman, F. Verstraete",
+      "year": 2013,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1304.6112",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "compilers"
+      ],
+      "status": "current",
+      "useFor": "finding optimal contraction sequences exactly (netcon): breadth-first search with cost cap, why optimal order matters",
+      "note": "Phys. Rev. E 90, 033315 (2014). Exact search; for large networks use the heuristic optimizers (arxiv-2002-01935)."
+    },
+    {
+      "id": "arxiv-quant-ph-0511069",
+      "title": "Simulating quantum computation by contracting tensor networks",
+      "authors": "I. L. Markov, Y. Shi",
+      "year": 2005,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/quant-ph/0511069",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "compilers"
+      ],
+      "status": "current",
+      "useFor": "why contraction cost is governed by treewidth: contracting a network of T tensors costs T^O(1) exp(O(d)) for treewidth d (stated for quantum circuits)",
+      "note": "SIAM Journal on Computing, 38(3):963-981, 2008."
+    },
+    {
+      "id": "arxiv-1906-00013",
+      "title": "Parameterization of tensor network contraction",
+      "authors": "B. O'Gorman",
+      "year": 2019,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1906.00013",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "compilers"
+      ],
+      "status": "current",
+      "useFor": "a formal cost model for tensor-network contraction: contraction trees, their relation to tree decompositions, time and space costs"
+    },
+    {
+      "id": "arxiv-quant-ph-0611050",
+      "title": "The computational complexity of PEPS",
+      "authors": "N. Schuch, M. M. Wolf, F. Verstraete, J. I. Cirac",
+      "year": 2006,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/quant-ph/0611050",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "the hardness of exactly contracting PEPS (#P-complete), which is why 2D networks need approximate contraction",
+      "note": "Phys. Rev. Lett. 98, 140506 (2007)."
+    },
+    {
+      "id": "arxiv-1607-00291",
+      "title": "High-Performance Tensor Contraction without Transposition",
+      "authors": "D. A. Matthews",
+      "year": 2016,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1607.00291",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "compilers"
+      ],
+      "status": "current",
+      "useFor": "tensor contraction at GEMM speed without explicit transposes (TBLIS): folding permutations into the BLIS packing routines",
+      "note": "SIAM Journal on Scientific Computing 2018 40:1, C1-C24."
+    },
+    {
+      "id": "arxiv-1903-09650",
+      "title": "Differentiable Programming Tensor Networks",
+      "authors": "H. Liao, J. Liu, L. Wang, T. Xiang",
+      "year": 2019,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1903.09650",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "automatic differentiation through tensor-network algorithms: stable SVD and eigensolver backward rules, fixed-point (implicit) differentiation of iterative contractions",
+      "note": "Phys. Rev. X 9, 031041 (2019)."
+    },
+    {
+      "id": "arxiv-2311-11894",
+      "title": "Stable and efficient differentiation of tensor network algorithms",
+      "authors": "A. Francuz, N. Schuch, B. Vanhecke",
+      "year": 2023,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2311.11894",
+      "license": "CC BY 4.0",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "differentiating truncated SVDs correctly: the term the usual rules miss, and stable and efficient gradients for tensor-network algorithms",
+      "note": "Phys. Rev. Research 7, 013237 (2025)."
+    },
+    {
+      "id": "arxiv-1408-5056",
+      "title": "Unifying time evolution and optimization with matrix product states",
+      "authors": "J. Haegeman, C. Lubich, I. Oseledets, B. Vandereycken, F. Verstraete",
+      "year": 2014,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1408.5056",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "the time-dependent variational principle (TDVP) for MPS: one framework for time evolution and ground-state search",
+      "note": "Phys. Rev. B 94, 165116 (2016)."
+    },
+    {
+      "id": "arxiv-1407-2042",
+      "title": "Time integration of tensor trains",
+      "authors": "C. Lubich, I. Oseledets, B. Vandereycken",
+      "year": 2014,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1407.2042",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks"
+      ],
+      "status": "current",
+      "useFor": "the projector-splitting integrator for dynamical low-rank (tensor-train) approximation, which TDVP uses"
+    },
+    {
+      "id": "arxiv-1805-00055",
+      "title": "Efficient numerical simulations with Tensor Networks: Tensor Network Python (TeNPy)",
+      "authors": "J. Hauschild, F. Pollmann",
+      "year": 2018,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1805.00055",
+      "license": "CC BY 4.0",
+      "fields": [
+        "tensor-networks",
+        "physics",
+        "python"
+      ],
+      "status": "current",
+      "useFor": "practical MPS algorithms with code (TeNPy): canonical forms, DMRG, TEBD, MPO construction, symmetries, and how a library implements them",
+      "note": "SciPost Phys. Lect. Notes 5 (2018)."
+    },
+    {
+      "id": "arxiv-2508-10076",
+      "title": "TensorKit.jl: A Julia package for large-scale tensor computations, with a hint of category theory",
+      "authors": "L. Devos, J. Haegeman",
+      "year": 2025,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2508.10076",
+      "license": "CC BY-SA 4.0",
+      "fields": [
+        "tensor-networks",
+        "julia"
+      ],
+      "status": "current",
+      "useFor": "TensorKit.jl's design: tensors as linear maps between graded vector spaces, fusion trees for abelian and non-abelian symmetries without Clebsch–Gordan coefficients"
+    },
+    {
+      "id": "arxiv-1202-5664",
+      "title": "Non-abelian symmetries in tensor networks: a quantum symmetry space approach",
+      "authors": "A. Weichselbaum",
+      "year": 2012,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1202.5664",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "non-abelian symmetries in tensor networks in practice (QSpace): reduced tensors, Clebsch–Gordan coefficient spaces, cost and memory savings",
+      "note": "Annals of Physics 327, 2972-3047 (2012)."
+    },
+    {
+      "id": "arxiv-2407-02454",
+      "title": "Learning tensor networks with tensor cross interpolation: new algorithms and libraries",
+      "authors": "Y. Núñez Fernández, M. K. Ritter, M. Jeannin et al.",
+      "year": 2024,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2407.02454",
+      "license": "CC BY-NC-SA 4.0",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "tensor cross interpolation: learning a tensor train from function samples without forming the tensor, algorithms and libraries",
+      "note": "SciPost Phys. 18, 104 (2025)."
+    },
+    {
+      "id": "arxiv-2008-04433",
+      "title": "Tensor Networks contraction and the Belief Propagation algorithm",
+      "authors": "R. Alkabetz, I. Arad",
+      "year": 2020,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2008.04433",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks"
+      ],
+      "status": "current",
+      "useFor": "belief propagation as approximate tensor-network contraction: the BP fixed point, exactness on trees, relation to mean-field and gauging",
+      "note": "Phys. Rev. Research 3, 023073 (2021)."
+    },
+    {
+      "id": "arxiv-2306-17837",
+      "title": "Gauging tensor networks with belief propagation",
+      "authors": "J. Tindall, M. T. Fishman",
+      "year": 2023,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2306.17837",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "itensor"
+      ],
+      "status": "current",
+      "useFor": "gauging tensor networks with belief propagation (as ITensorNetworks does), and its use in simple-update gate evolution",
+      "note": "SciPost Phys. 15, 222 (2023)."
+    },
+    {
+      "id": "arxiv-1509-05009",
+      "title": "On the Expressive Power of Deep Learning: A Tensor Analysis",
+      "authors": "N. Cohen, O. Sharir, A. Shashua",
+      "year": 2015,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1509.05009",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "expressivity of deep networks through tensor decompositions: shallow networks as CP, deep convolutional arithmetic circuits as hierarchical Tucker, the depth efficiency result",
+      "note": "29th Annual Conference on Learning Theory, pp. 698-728, 2016."
+    },
+    {
+      "id": "arxiv-1704-01552",
+      "title": "Deep Learning and Quantum Entanglement: Fundamental Connections with Implications to Network Design",
+      "authors": "Y. Levine, D. Yakira, N. Cohen, A. Shashua",
+      "year": 2017,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1704.01552",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "deep networks and quantum entanglement: what correlations a convolutional architecture can model, read from tensor-network structure"
+    },
+    {
+      "id": "arxiv-1711-00811",
+      "title": "Expressive power of recurrent neural networks",
+      "authors": "V. Khrulkov, A. Novikov, I. Oseledets",
+      "year": 2017,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1711.00811",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "expressive power of recurrent networks via the tensor-train decomposition (RNNs as TT)"
+    },
+    {
+      "id": "arxiv-1907-03741",
+      "title": "Expressive power of tensor-network factorizations for probabilistic modeling, with applications from hidden Markov models to quantum machine learning",
+      "authors": "I. Glasser, R. Sweke, N. Pancotti, J. Eisert, J. I. Cirac",
+      "year": 2019,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1907.03741",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "tensor-network models of probability distributions: MPS, Born machines, locally purified states, and their relative expressive power",
+      "note": "Advances in Neural Information Processing Systems 32, Proceedings of the NeurIPS 2019 Conference."
+    },
+    {
+      "id": "arxiv-1709-01662",
+      "title": "Unsupervised Generative Modeling Using Matrix Product States",
+      "authors": "Z. Han, J. Wang, H. Fan, L. Wang, P. Zhang",
+      "year": 2017,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1709.01662",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "dated",
+      "useFor": "MPS Born machines: generative modeling with squared amplitudes, exact sampling, training by DMRG-like sweeps",
+      "note": "Phys. Rev. X 8, 031012 (2018). 2017–18 work; canonical for MPS generative models."
+    },
+    {
+      "id": "arxiv-1605-03795",
+      "title": "Exponential Machines",
+      "authors": "A. Novikov, M. Trofimov, I. Oseledets",
+      "year": 2016,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/1605.03795",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "dated",
+      "useFor": "exponential machines: all-order polynomial models with TT-format weights, Riemannian training",
+      "note": "2016–17 work; the TT predictor idea is canonical."
+    },
+    {
+      "id": "arxiv-2402-11417",
+      "title": "LoRETTA: Low-Rank Economic Tensor-Train Adaptation for Ultra-Low-Parameter Fine-Tuning of Large Language Models",
+      "authors": "Y. Yang, J. Zhou, N. Wong, Z. Zhang",
+      "year": 2024,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2402.11417",
+      "license": "CC BY 4.0",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "tensor-train adapters for parameter-efficient fine-tuning of LLMs (LoRETTA)",
+      "note": "Claims (e.g. up to 100x fewer parameters than common PEFT on LLaMA-2-7B) are the authors' own; no independent replication found (Nov 2026)."
+    },
+    {
+      "id": "arxiv-2401-14109",
+      "title": "CompactifAI: Extreme Compression of Large Language Models using Quantum-Inspired Tensor Networks",
+      "authors": "A. Tomut, S. S. Jahromi, A. Sarkar et al.",
+      "year": 2024,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2401.14109",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "LLM weight compression with tensor networks (CompactifAI)",
+      "note": "Proceedings of the 33rd European Symposium on Artificial Neural Networks, Computational Intelligence and Machine Learning (ESANN 2025), Bruges, Belgium, pp. 531-537, April 2025. ISBN: 9782875870926. Vendor results (with quantization: -93 % memory, -70 % parameters, 2–3 % accuracy drop on LLaMA 7B); no independent replication found (Nov 2026)."
+    },
+    {
+      "id": "arxiv-2408-01008",
+      "title": "Tensor Train Low-rank Approximation (TT-LoRA): Democratizing AI with Accelerated LLMs",
+      "authors": "A. Anjum, M. E. Eren, I. Boureima, B. Alexandrov, M. Bhattarai",
+      "year": 2024,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2408.01008",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "tensor-train low-rank adaptation (TT-LoRA) for fine-tuning LLMs",
+      "note": "No independent replication found (Nov 2026)."
+    },
+    {
+      "id": "arxiv-2512-02371",
+      "title": "Pushing Tensor Accelerators Beyond MatMul in a User-Schedulable Language",
+      "authors": "Y. Zhang, D. Gerstmann, A. Adams, M. B. S. Ahmad",
+      "year": 2025,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2512.02371",
+      "license": "CC BY 4.0",
+      "fields": [
+        "compilers",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "instruction selection for tensor accelerators (tensor cores, AMX) by equality saturation in Halide (HARDBOILED); lifting convolutions and resampling to the matrix products hidden in them",
+      "note": "CGO 2026. Only the paper's artifact is public (yihozhang/cgo2026-hardboiled-artifact); upstreaming into Halide not verified (Nov 2026)."
+    },
+    {
+      "id": "arxiv-2512-12949",
+      "title": "FlashFuser: Expanding the Scale of Kernel Fusion for Compute-Intensive Operators via Inter-Core Connection",
+      "authors": "Z. Huang, Y. Zhou, Z. Liu et al.",
+      "year": 2025,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2512.12949",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "compilers",
+        "gpu"
+      ],
+      "status": "current",
+      "useFor": "fusing chains of compute-intensive operators whose intermediates do not fit one SM, through Hopper's distributed shared memory across a thread-block cluster; a memory-level cost model",
+      "note": "HPCA 2026. No public code found (Nov 2026)."
+    },
+    {
+      "id": "arxiv-2311-12862",
+      "title": "TorchSparse++: Efficient Training and Inference Framework for Sparse Convolution on GPUs",
+      "authors": "H. Tang, S. Yang, Z. Liu et al.",
+      "year": 2023,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2311.12862",
+      "license": "CC BY 4.0",
+      "fields": [
+        "compilers",
+        "gpu"
+      ],
+      "status": "current",
+      "useFor": "sparse convolution as dense GEMMs over gather/scatter index maps, the dataflow design space and its autotuner (TorchSparse++)",
+      "note": "MICRO 2023. The code is mit-han-lab/torchsparse (MIT), quiet since February 2025."
+    },
+    {
+      "id": "arxiv-2404-04815",
+      "title": "Allo: A Programming Model for Composable Accelerator Design",
+      "authors": "H. Chen, N. Zhang, S. Xiang, Z. Zeng, M. Dai, Z. Zhang",
+      "year": 2024,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2404.04815",
+      "license": "CC BY 4.0",
+      "fields": [
+        "compilers"
+      ],
+      "status": "current",
+      "useFor": "composable schedules and memory-partition types for spatial (FPGA) accelerators, built on MLIR (Allo)",
+      "note": "PLDI 2024. Maintained (cornell-zhang/allo)."
+    },
+    {
+      "id": "arxiv-2504-12984",
+      "title": "Tilus: A Tile-Level GPGPU Programming Language for Low-Precision Computation",
+      "authors": "Y. Ding, B. Hou, X. Zhang, A. Lin, T. Chen, C. H. Yu, Y. Wang, G. Pekhimenko",
+      "year": 2025,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2504.12984",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "compilers",
+        "gpu"
+      ],
+      "status": "current",
+      "useFor": "a tile-level GPU language with algebraic register layouts and free reinterpretation of low-bit types (1 to 8 bits) for quantized matmuls (Tilus)",
+      "note": "ASPLOS 2026. The paper's kernels do not use TMA, wgmma or tcgen05; the NVIDIA/tilus repository has added them since."
+    },
+    {
+      "id": "arxiv-2510-08726",
+      "title": "Neptune: Advanced ML Operator Fusion for Locality and Parallelism on GPUs",
+      "authors": "Y. Zhao, E. Johnson, P. Chatarasi, V. Adve, S. Misailovic",
+      "year": 2025,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2510.08726",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "compilers",
+        "gpu"
+      ],
+      "status": "current",
+      "useFor": "fusing across reductions by breaking their dependencies and deriving repair terms automatically (online softmax, split-K and FlashDecoding-style updates) (Neptune)",
+      "note": "PLDI 2026. Its auto-scheduling successor Nautilus (arXiv 2604.14825) targets Hopper and Blackwell."
+    },
+    {
+      "id": "arxiv-2503-20313",
+      "title": "TileLink: Generating Efficient Compute-Communication Overlapping Kernels using Tile-Centric Primitives",
+      "authors": "S. Zheng, J. Fang, X. Zheng et al.",
+      "year": 2025,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2503.20313",
+      "license": "CC BY-NC-ND 4.0",
+      "fields": [
+        "compilers",
+        "gpu"
+      ],
+      "status": "current",
+      "useFor": "overlapping computation and communication with tile-level signal and wait primitives with acquire/release semantics, generated as Triton kernels (TileLink)",
+      "note": "MLSys 2025. The code now lives in ByteDance-Seed/Triton-distributed."
+    },
+    {
+      "id": "kolda-bader-2009",
+      "title": "Tensor Decompositions and Applications",
+      "authors": "T. G. Kolda, B. W. Bader",
+      "year": 2009,
+      "kind": "pdf",
+      "url": "https://www.kolda.net/publication/TensorReview.pdf",
+      "license": "© SIAM; the author's posting",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "the standard reference for CP and Tucker: notation, unfoldings and n-mode products, Khatri–Rao and Kronecker identities, CP-ALS, HOSVD and HOOI, rank, uniqueness and degeneracy",
+      "note": "SIAM Review 51(3), 2009. Predates tensor trains; its software section (MATLAB toolboxes) is dated."
+    },
+    {
+      "id": "opt-einsum-joss-2018",
+      "title": "opt_einsum - A Python package for optimizing contraction order for einsum-like expressions",
+      "authors": "D. G. A. Smith, J. Gray",
+      "year": 2018,
+      "kind": "pdf",
+      "url": "https://www.theoj.org/joss-papers/joss.00753/10.21105.joss.00753.pdf",
+      "license": "CC BY 4.0",
+      "fields": [
+        "tensor-networks",
+        "compilers",
+        "python"
+      ],
+      "status": "current",
+      "useFor": "contraction-path optimization behind numpy/opt_einsum: optimal, greedy and branch strategies and their cost model",
+      "note": "Journal of Open Source Software 3(26), 753 (2018)."
+    },
+    {
+      "id": "taco-oopsla-2017",
+      "title": "The Tensor Algebra Compiler",
+      "authors": "F. Kjolstad, S. Kamil, S. Chou, D. Lugato, S. Amarasinghe",
+      "year": 2017,
+      "kind": "pdf",
+      "url": "https://fredrikbk.com/publications/taco.pdf",
+      "license": "CC BY 4.0",
+      "fields": [
+        "tensor-networks",
+        "compilers"
+      ],
+      "status": "current",
+      "useFor": "compiling sparse and dense tensor-algebra expressions: per-dimension storage formats, merge lattices, iteration graphs, code generation (TACO)",
+      "note": "OOPSLA 2017. The tensor-compiler/taco repository has had no push since April 2025."
+    },
+    {
+      "id": "magis-asplos24",
+      "title": "MAGIS: Memory Optimization via Coordinated Graph Transformation and Scheduling for DNN",
+      "authors": "R. Chen, Z. Ding, S. Zheng, C. Zhang, J. Leng, X. Liu, Y. Liang",
+      "year": 2024,
+      "kind": "pdf",
+      "url": "https://light-of-hers.github.io/assets/MAGIS.pdf",
+      "license": "free from the author's site",
+      "fields": [
+        "compilers",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "memory optimization by graph transformations (fission as the dual of fusion) coordinated with operator scheduling",
+      "note": "ASPLOS 2024. A research prototype; none of the pinned compilers splits subgraphs this way (XLA only rematerializes)."
+    },
+    {
+      "id": "trinity-asplos26",
+      "title": "Trinity: Three-Dimensional Tensor Program Optimization via Tile-level Equality Saturation",
+      "authors": "J. Park, Y. Kim, H. An, G. Jeong, J. Kang, D. Han",
+      "year": 2026,
+      "kind": "pdf",
+      "url": "https://ina.kaist.ac.kr/assets/bibliography/Trinity.pdf",
+      "license": "CC BY 4.0 (ACM); the authors' posting",
+      "fields": [
+        "compilers",
+        "gpu"
+      ],
+      "status": "current",
+      "useFor": "equality saturation over a stateful tile-level IR to find fused, multi-kernel tensor programs",
+      "note": "ASPLOS 2026. Research artifact (kaist-ina/Trinity-AE). The attention kernel it reports finding computes exp(QK^T) without subtracting the running maximum, so it is not overflow-safe: check the numerical safety of anything such a search finds."
+    },
+    {
+      "id": "ladder-osdi24",
+      "title": "Ladder: Enabling Efficient Low-Precision Deep Learning Computing through Hardware-aware Tensor Transformation",
+      "authors": "L. Wang, L. Ma, S. Cao et al.",
+      "year": 2024,
+      "kind": "pdf",
+      "url": "https://www.usenix.org/system/files/osdi24-wang-lei.pdf",
+      "license": "free from USENIX (open access)",
+      "fields": [
+        "compilers",
+        "gpu"
+      ],
+      "status": "superseded",
+      "useFor": "low-precision computing by treating data types as tiles, with separate storage and compute types and hardware-aware layout transformations",
+      "note": "OSDI 2024. Superseded in practice: its library BitBLAS was archived in August 2025, and TileLang (tile-ai/tilelang) is the active project in this line of work."
+    },
+    {
+      "id": "grace-osdi26",
+      "title": "GraCE: Unlocking CUDA Graphs with Compiler Support for ML Workloads",
+      "authors": "A. Ghosh, A. Nayak, A. Panwar, A. Basu",
+      "year": 2026,
+      "kind": "pdf",
+      "url": "https://www.usenix.org/system/files/osdi26-ghosh.pdf",
+      "license": "free from USENIX (open access)",
+      "fields": [
+        "compilers",
+        "gpu"
+      ],
+      "status": "current",
+      "useFor": "why CUDA graphs fail on ML workloads and compiler fixes: graph-aware rewrites, parameter indirection instead of copies, per-region selective graphs",
+      "note": "OSDI 2026. Research artifact (csl-iisc/GraCE-OSDI26-Artifact); not merged into PyTorch as far as we found (Nov 2026)."
+    },
+    {
+      "id": "graphene-asplos23",
+      "title": "Graphene: An IR for Optimized Tensor Computations on GPUs",
+      "authors": "B. Hagedorn, B. Fan, H. Chen, C. Cecka, M. Garland, V. Grover",
+      "year": 2023,
+      "kind": "link",
+      "url": "https://doi.org/10.1145/3582016.3582018",
+      "license": "CC BY 4.0 (ACM open access)",
+      "fields": [
+        "compilers",
+        "gpu"
+      ],
+      "status": "current",
+      "useFor": "an IR whose data and thread tensors carry hierarchical layouts (building on CuTe's shape algebra), with computations decomposed down to single GPU instructions",
+      "note": "ASPLOS 2023. Never released as software; the ideas live on in CuTe and in TVM's TIRx layouts. The ACM Digital Library blocks scripted downloads: open it in a browser."
+    },
+    {
+      "id": "tensornetwork-org",
+      "title": "The Tensor Network (tensornetwork.org)",
+      "authors": "E. M. Stoudenmire et al.",
+      "year": 2026,
+      "kind": "link",
+      "url": "https://tensornetwork.org",
+      "license": "free to read",
+      "fields": [
+        "tensor-networks"
+      ],
+      "status": "current",
+      "useFor": "a living review: diagram notation, SVD and MPS/MPO algorithms, tensor cross interpolation, software lists",
+      "note": "Some pages (tree networks, MERA) say 'coming soon' (Nov 2026)."
+    },
+    {
+      "id": "itensor-docs",
+      "title": "ITensor Julia documentation (ITensors.jl and ITensorMPS.jl)",
+      "authors": "ITensor developers",
+      "year": 2026,
+      "kind": "link",
+      "url": "https://docs.itensor.org",
+      "license": "free to read",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia"
+      ],
+      "status": "current",
+      "useFor": "the user documentation of the classic Julia stack, including the FAQs on Julia vs C++ and on HPC",
+      "note": "The same text is in itensors-source and itensormps-source (docs/src)."
+    },
+    {
+      "id": "itensor-cpp-docs",
+      "title": "ITensor C++ v3 documentation (book, tutorials, code formulas)",
+      "authors": "ITensor developers",
+      "year": 2022,
+      "kind": "link",
+      "url": "https://itensor.org/docs.cgi",
+      "license": "free to read",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "c"
+      ],
+      "status": "dated",
+      "useFor": "the C++ ITensor v3: the ITensor Book, class documentation, tutorials and code formulas",
+      "note": "C++ ITensor has had no release since v3.2.0 (July 2023); new work happens in Julia."
+    },
+    {
+      "id": "cutensornet-docs",
+      "title": "NVIDIA cuTensorNet (cuQuantum) documentation",
+      "authors": "NVIDIA",
+      "year": 2026,
+      "kind": "link",
+      "url": "https://docs.nvidia.com/cuda/cuquantum/latest/cutensornet/index.html",
+      "license": "free to read",
+      "fields": [
+        "tensor-networks",
+        "gpu"
+      ],
+      "status": "current",
+      "useFor": "GPU tensor-network contraction: path finding with slicing and hyper-optimization, autotuned execution, MPS and gate operations, gradients",
+      "note": "Closed-source library; Linux only."
+    },
+    {
+      "id": "itensors-source",
+      "title": "ITensors.jl v0.9.32 (incl. NDTensors)",
+      "authors": "M. Fishman, E. M. Stoudenmire and contributors",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/ITensors.jl/tar.gz/refs/tags/v0.9.32",
+      "version": "v0.9.32",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "NDTensors/src",
+        "NDTensors/ext",
+        "test",
+        "NDTensors/test"
+      ],
+      "exclude": [
+        "test",
+        "NDTensors/test"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "the classic ITensor in Julia: Index (ids, tags, prime levels, quantum-number spaces), ITensor and its operations, contraction and contraction sequences, factorizations with truncation (svd, qr, eigen, factorize), quantum numbers, and NDTensors' storage types (Dense, Diag, BlockSparse, Combiner) with their contraction code; docs and examples",
+      "note": "The version the itensor skill was validated with (General registry). test/ and NDTensors/test is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "itensormps-source",
+      "title": "ITensorMPS.jl v0.4.2",
+      "authors": "M. Fishman, E. M. Stoudenmire and contributors",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/ITensorMPS.jl/tar.gz/refs/tags/v0.4.2",
+      "version": "v0.4.2",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "MPS and MPO on ITensors: DMRG (ProjMPO, sweeps, observers, noise), TDVP and the solvers, OpSum to MPO (svdMPO), MPS/MPO algebra (apply, inner, truncate), site types; docs and examples",
+      "note": "The version the itensor skill was validated with. test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "itensornetworks-source",
+      "title": "ITensorNetworks.jl v0.22.0",
+      "authors": "M. Fishman, J. Tindall and contributors",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/ITensorNetworks.jl/tar.gz/refs/tags/v0.22.0",
+      "version": "v0.22.0",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "tensor networks on general graphs: ITensorNetwork on NamedGraphs, belief-propagation caches and gauging, apply with simple update, tree tensor networks (TTN, OpSum to TTN) and their solvers, contraction sequences",
+      "note": "Pre-1.0 and changing fast; no PEPS or CTMRG code at this tag. test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "itensor-cpp-source",
+      "title": "ITensor C++ v3.2.0",
+      "authors": "E. M. Stoudenmire, M. Fishman and contributors",
+      "year": 2023,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/ITensor/tar.gz/refs/tags/v3.2.0",
+      "version": "v3.2.0",
+      "paths": [
+        "README.md",
+        "INSTALL.md",
+        "LICENSE",
+        "itensor",
+        "tutorial",
+        "sample",
+        "options.mk.sample",
+        "unittest"
+      ],
+      "exclude": [
+        "unittest"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "c",
+        "source"
+      ],
+      "status": "dated",
+      "useFor": "the C++ ITensor v3: Index and ITensor classes, contraction and decompositions (tensor/contract.cc, decomp.cc, svd), quantum-number block sparsity, MPS/MPO and DMRG, tutorials and samples",
+      "note": "No release since v3.2.0 (17 July 2023); development happens in Julia. unittest/ is kept on disk for grep but not indexed."
+    },
+    {
+      "id": "itensorbase-source",
+      "title": "ITensorBase.jl v0.16.4 (the ITensor rewrite)",
+      "authors": "ITensor developers",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/ITensorBase.jl/tar.gz/refs/tags/v0.16.4",
+      "version": "v0.16.4",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "the rewrite's core: an ITensor built on NamedDimsArrays, TensorAlgebra contractions and factorizations, graded (symmetric) arrays; docs on the developer interface and symmetries",
+      "note": "Experimental: published in the ITensor registry (not Julia's General registry) and released weekly; the rewrite packages' latest tags are not all installable together. test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "tensoralgebra-source",
+      "title": "TensorAlgebra.jl v0.23.3",
+      "authors": "ITensor developers",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/TensorAlgebra.jl/tar.gz/refs/tags/v0.23.3",
+      "version": "v0.23.3",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "contraction by matricization (permute, fuse dimensions, multiply), the contract interface and its algorithms, factorizations with truncation",
+      "note": "Part of the ITensor rewrite. test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "gradedarrays-source",
+      "title": "GradedArrays.jl v0.17.9",
+      "authors": "ITensor developers",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/GradedArrays.jl/tar.gz/refs/tags/v0.17.9",
+      "version": "v0.17.9",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "graded axes for symmetric tensors in the ITensor rewrite: sectors, dual spaces, fusion, the TensorKit-compatible block layout, fermions",
+      "note": "Part of the ITensor rewrite. test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "blocksparsearrays-source",
+      "title": "BlockSparseArrays.jl v0.10.40",
+      "authors": "ITensor developers",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/BlockSparseArrays.jl/tar.gz/refs/tags/v0.10.40",
+      "version": "v0.10.40",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "block-sparse arrays (on BlockArrays.jl) used by the ITensor rewrite for symmetric tensors",
+      "note": "Part of the ITensor rewrite. test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "nameddimsarrays-source",
+      "title": "NamedDimsArrays.jl v0.15.10",
+      "authors": "ITensor developers",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/NamedDimsArrays.jl/tar.gz/refs/tags/v0.15.10",
+      "version": "v0.15.10",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "arrays whose dimensions are identified by names: the generic layer under the rewrite's ITensor",
+      "note": "Part of the ITensor rewrite. test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "itensornetworksnext-source",
+      "title": "ITensorNetworksNext.jl v0.11.2",
+      "authors": "ITensor developers",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/ITensorNetworksNext.jl/tar.gz/refs/tags/v0.11.2",
+      "version": "v0.11.2",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "the rewrite of ITensorNetworks on ITensorBase",
+      "note": "Part of the ITensor rewrite. test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "itensor-deconstructed-source",
+      "title": "itensor-deconstructed (Pluto notebook, commit 9a8834a)",
+      "authors": "M. Fishman",
+      "year": 2025,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/itensor-deconstructed/tar.gz/9a8834a5b1851e410fb2a643101d3e3070d11952",
+      "version": "9a8834a",
+      "paths": [
+        "README.md",
+        "itensor-deconstructed.jl"
+      ],
+      "license": "no license stated",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "the ITensor developers' own explanation of why they are rewriting ITensors.jl and how the new layers (named dimensions, tensor algebra, graded and block-sparse arrays) fit together",
+      "note": "A Pluto notebook (Feb 2025); read the Markdown cells."
+    },
+    {
+      "id": "itensorschool-2026-source",
+      "title": "ITensor School 2026 hands-on tutorials (commit e39c4bb)",
+      "authors": "ITensor developers",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/ITensorSchool-2026/tar.gz/e39c4bb76d6bff21aec4a80e23addfb08224a513",
+      "version": "e39c4bb",
+      "paths": [
+        "README.md",
+        "Tutorials",
+        "Solutions"
+      ],
+      "license": "no license stated",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "current teaching code for the classic stack: Julia and ITensor basics, DMRG and measurements, TEBD and sampling, functions as tensor trains, tensor networks and belief propagation",
+      "note": "September 2026; Tutorials and Solutions."
+    },
+    {
+      "id": "itensormpoconstruction-source",
+      "title": "ITensorMPOConstruction.jl v0.2.2",
+      "authors": "B. Corbett and contributors",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/ITensor/ITensorMPOConstruction.jl/tar.gz/refs/tags/v0.2.2",
+      "version": "v0.2.2",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "MIT",
+      "fields": [
+        "tensor-networks",
+        "itensor",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "an alternative OpSum to MPO construction (QR and vertex-cover based compression) for large operator sums",
+      "note": "test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "tensorkit-source",
+      "title": "TensorKit.jl v0.17.4",
+      "authors": "J. Haegeman, L. Devos",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/QuantumKitHub/TensorKit.jl/tar.gz/refs/tags/v0.17.4",
+      "version": "v0.17.4",
+      "paths": [
+        "README.md",
+        "LICENSE.md",
+        "src",
+        "ext",
+        "docs/src",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "MIT",
+      "fields": [
+        "tensor-networks",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "tensors as linear maps between graded vector spaces, fusion trees for abelian and non-abelian symmetries, permutations and contractions of symmetric tensors: the design the ITensor rewrite converges on",
+      "note": "test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "tensorkitsectors-source",
+      "title": "TensorKitSectors.jl v0.3.12",
+      "authors": "L. Devos, J. Haegeman",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/QuantumKitHub/TensorKitSectors.jl/tar.gz/refs/tags/v0.3.12",
+      "version": "v0.3.12",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "docs/src",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "MIT",
+      "fields": [
+        "tensor-networks",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "sector types and their fusion rules (U(1), SU(2), Z2, fermions, anyons) used by TensorKit and GradedArrays",
+      "note": "test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "matrixalgebrakit-source",
+      "title": "MatrixAlgebraKit.jl v0.6.15",
+      "authors": "J. Haegeman, L. Devos, K. Hyatt and contributors",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/QuantumKitHub/MatrixAlgebraKit.jl/tar.gz/refs/tags/v0.6.15",
+      "version": "v0.6.15",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "MIT",
+      "fields": [
+        "tensor-networks",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "matrix factorizations with truncation strategies and gauge-aware backward rules (svd, eig, qr), used by TensorKit and the ITensor rewrite",
+      "note": "test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "tensoroperations-source",
+      "title": "TensorOperations.jl v5.8.4",
+      "authors": "L. Devos, M. Van Damme, J. Haegeman",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/QuantumKitHub/TensorOperations.jl/tar.gz/refs/tags/v5.8.4",
+      "version": "v5.8.4",
+      "paths": [
+        "README.md",
+        "LICENSE.md",
+        "src",
+        "ext",
+        "docs/src",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "MIT (Expat)",
+      "fields": [
+        "tensor-networks",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "the @tensor index-notation macro, pairwise contraction with pluggable backends (BLAS, cuTENSOR), contraction-order optimization (@tensoropt); ITensors uses it for sequence=\"automatic\"",
+      "note": "test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "omeinsumcontractionorders-source",
+      "title": "OMEinsumContractionOrders.jl v1.3.0",
+      "authors": "J.-G. Liu and contributors",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/TensorBFS/OMEinsumContractionOrders.jl/tar.gz/refs/tags/v1.3.0",
+      "version": "v1.3.0",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "src",
+        "ext",
+        "docs/src",
+        "examples",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "MIT",
+      "fields": [
+        "tensor-networks",
+        "julia",
+        "compilers",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "contraction-order optimizers for einsum networks: greedy, tree simulated annealing, hypergraph partitioning, tree width; slicing",
+      "note": "test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "krylovkit-source",
+      "title": "KrylovKit.jl v0.10.4",
+      "authors": "J. Haegeman",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/Jutho/KrylovKit.jl/tar.gz/refs/tags/v0.10.4",
+      "version": "v0.10.4",
+      "paths": [
+        "README.md",
+        "LICENSE.md",
+        "src",
+        "ext",
+        "docs/src",
+        "test"
+      ],
+      "exclude": [
+        "test"
+      ],
+      "license": "MIT (Expat)",
+      "fields": [
+        "tensor-networks",
+        "julia",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "Krylov methods (eigsolve, linsolve, exponentiate, svdsolve) that ITensorMPS's DMRG and TDVP call",
+      "note": "test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+    },
+    {
+      "id": "cotengra-source",
+      "title": "cotengra v0.8.4",
+      "authors": "J. Gray",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/jcmgray/cotengra/tar.gz/refs/tags/v0.8.4",
+      "version": "v0.8.4",
+      "paths": [
+        "README.md",
+        "LICENSE.md",
+        "cotengra",
+        "docs",
+        "examples",
+        "tests"
+      ],
+      "exclude": [
+        "tests"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "python",
+        "compilers",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "hyper-optimized contraction trees: the ContractionTree object, path finders (greedy, partitioning, simulated annealing), slicing and subtree reconfiguration, cost models",
+      "note": "tests/ is kept on disk for grep but not indexed."
+    },
+    {
+      "id": "opt-einsum-source",
+      "title": "opt_einsum v3.4.0",
+      "authors": "D. G. A. Smith and contributors",
+      "year": 2024,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/dgasmith/opt_einsum/tar.gz/refs/tags/v3.4.0",
+      "version": "v3.4.0",
+      "paths": [
+        "README.md",
+        "LICENSE",
+        "opt_einsum",
+        "docs",
+        "paper"
+      ],
+      "license": "MIT",
+      "fields": [
+        "tensor-networks",
+        "python",
+        "compilers",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "einsum with contraction-path optimization (optimal, dp, greedy, branch), path info and the cost model, backends",
+      "note": ""
+    },
+    {
+      "id": "quimb-source",
+      "title": "quimb v1.16.0",
+      "authors": "J. Gray",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/jcmgray/quimb/tar.gz/refs/tags/v1.16.0",
+      "version": "v1.16.0",
+      "paths": [
+        "README.md",
+        "LICENSE.txt",
+        "quimb",
+        "docs",
+        "tests"
+      ],
+      "exclude": [
+        "tests"
+      ],
+      "license": "Apache-2.0",
+      "fields": [
+        "tensor-networks",
+        "python",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "a Python tensor-network library: TensorNetwork objects with tags, MPS/MPO/PEPS, DMRG and TEBD, contraction through cotengra, autodiff-backed optimization",
+      "note": "tests/ is kept on disk for grep but not indexed."
+    },
+    {
+      "id": "arxiv-quant-ph-0310089",
+      "title": "Efficient simulation of one-dimensional quantum many-body systems",
+      "authors": "G. Vidal",
+      "year": 2003,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/quant-ph/0310089",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "TEBD: simulating the time evolution of 1D chains with local Hamiltonians at a cost set by the entanglement; Trotter-split two-body gates applied to a state stored through its Schmidt coefficients (Vidal's decomposition), truncating after each gate",
+      "note": "Phys. Rev. Lett. 93, 040502 (2004)."
+    },
+    {
+      "id": "arxiv-cond-mat-0407066",
+      "title": "Renormalization algorithms for Quantum-Many Body Systems in two and higher dimensions",
+      "authors": "F. Verstraete, J. I. Cirac",
+      "year": 2004,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/cond-mat/0407066",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "PEPS (projected entangled-pair states), which extend matrix product states to two and more dimensions; computing correlation functions, and algorithms for ground states, finite temperature and time evolution"
+    },
+    {
+      "id": "arxiv-cond-mat-0512165",
+      "title": "Entanglement renormalization",
+      "authors": "G. Vidal",
+      "year": 2005,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/cond-mat/0512165",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "entanglement renormalization, the origin of MERA: disentanglers reduce a block's entanglement before its Hilbert space is truncated, so critical 1D ground states keep a bounded dimension at every scale, at a cost logarithmic in system size",
+      "note": "Phys. Rev. Lett. 99, 220405 (2007)."
+    },
+    {
+      "id": "arxiv-gr-qc-9305007",
+      "title": "Average Entropy of a Subsystem",
+      "authors": "D. N. Page",
+      "year": 1993,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/gr-qc/9305007",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "tensor-networks",
+        "physics"
+      ],
+      "status": "current",
+      "useFor": "Page's formula for the average entanglement entropy of a subsystem of a random pure state, the reference value for 'random data does not compress' (S ≃ ln m − m/(2n))",
+      "note": "Phys.Rev.Lett.71:1291-1294,1993. The exact formula is stated as a conjecture in this paper (later proved by others)."
+    },
+    {
+      "id": "arxiv-2106-09685",
+      "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+      "authors": "E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, W. Chen",
+      "year": 2021,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2106.09685",
+      "license": "arXiv (free to read)",
+      "fields": [
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "LoRA: freezing pretrained weights and training a low-rank update BA per layer; the baseline that tensor-train adapters (LoTR, LoRETTA, TT-LoRA) generalize"
+    },
+    {
+      "id": "arxiv-2402-01376",
+      "title": "LoTR: Low Tensor Rank Weight Adaptation",
+      "authors": "D. Bershatsky, D. Cherniuk, T. Daulbaev, A. Mikhalev, I. Oseledets",
+      "year": 2024,
+      "kind": "pdf",
+      "url": "https://arxiv.org/pdf/2402.01376",
+      "license": "CC BY 4.0",
+      "fields": [
+        "tensor-networks",
+        "ml"
+      ],
+      "status": "current",
+      "useFor": "LoTR: each layer's weight update is a product of three matrices whose left and right factors are shared across layers, so the stacked updates form a low-rank tensor with a small core",
+      "note": "No independent replication found (Nov 2026)."
     }
   ]
 }

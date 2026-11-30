@@ -73,7 +73,7 @@ test("identity, tools, skills grouped by setting, example path filled in", async
   const ids = h.skills.map(s => s.id)
   for (const id of ["datasets", "diagrams", "experiment-design", "field-methods", "gnuplot", "gpu-kernels", "ml-data", "ml-deploy", "ml-metrics", "ml-qat", "ml-training", "ml-tuning", "odin", "odin-performance", "odin-targets", "zenoh", "zenoh-ros2", "mcap", "c-platform", "c-networking", "stats-inference", "arrow", "polars", "rerun", "robot-serialization", "dora", "robot-math", "mcu-tooling", "c-crypto", "c-data", "c-gamedev", "c-perf", "mujoco", "genesis", "isaac-sim", "opencv"]) assert.ok(ids.includes(id), `skill ${id} registered`)
   assert.match(h.skills.find(s => s.id === "gnuplot")!.content, /examples are in: .*examples\/gnuplot/)
-  const compilers = ["tensor-compilers", "tvm", "tvm-tensorir", "tvm-relax", "tvm-tirx", "tvm-backends", "tinygrad", "tinygrad-backends", "stablehlo", "xla", "iree"]
+  const compilers = ["tensor-compilers", "tvm", "tvm-tensorir", "tvm-relax", "tvm-tirx", "tvm-backends", "tinygrad", "tinygrad-backends", "stablehlo", "xla", "iree", "tensor-compiler-research", "tensor-networks", "itensor"]
   for (const id of compilers) {
     const skill = h.skills.find(s => s.id === id)
     assert.ok(skill, `skill ${id} registered`)
@@ -81,6 +81,10 @@ test("identity, tools, skills grouped by setting, example path filled in", async
     assert.match(skill.content, /pixi run --manifest-path .*compiler-examples.*pixi\.toml/, `${id} names the shared environments`)
   }
   assert.match(h.skills.find(s => s.id === "tvm-tensorir")!.content, /Tested examples for this skill: .*examples\/compilers\/tvm-tensorir.* --skill tvm-tensorir/)
+  // The Julia skill says how to run Julia in the examples' juliaup, with the depots of the runner's copy.
+  const itensor = h.skills.find(s => s.id === "itensor")!.content
+  assert.match(itensor, /JULIA_DEPOT_PATH=.*compiler-examples\/\.julia\/depot: .*-e julia julia \+\d+\.\d+\.\d+ --project=.*compiler-examples\/itensor/)
+  assert.doesNotMatch(h.skills.find(s => s.id === "tvm")!.content, /JULIA_DEPOT_PATH/, "only skills with Julia examples get the Julia line")
   assert.match(h.skills.find(s => s.id === "tensor-compilers")!.content, /Tested examples for the tensor-compiler skills: .*examples\/compilers\/<skill>/, "the hub has no folder of its own")
   assert.doesNotMatch(h.skills.find(s => s.id === "gnuplot")!.content, /compiler-examples/)
   await h.rpc().update({ compilers: false })

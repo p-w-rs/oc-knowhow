@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Backend } from "./backend.js"
-import { changelogUnits, chunk, cleanPages, codeUnits, excerpt, folderSources, gnuplotDocUnits, htmlToText, isGalleryScript, jaiDeclarationName, jaiUnits, Library, markdownUnits, pdfUnits, pythonDeclaration, pythonUnits, rstUnits, sourceTreeFiles, sourceTreeUnits, tablegenUnits, trimBoilerplate } from "./library.js"
+import { changelogUnits, chunk, cleanPages, codeUnits, excerpt, folderSources, gnuplotDocUnits, htmlToText, isGalleryScript, jaiDeclarationName, jaiUnits, juliaDeclaration, juliaUnits, Library, markdownUnits, pdfUnits, pythonDeclaration, pythonUnits, rstUnits, sourceTreeFiles, sourceTreeUnits, tablegenUnits, trimBoilerplate } from "./library.js"
 import { pdf } from "./testdocs.js"
 
 const dirs: string[] = []
@@ -431,36 +431,96 @@ test("an upgrade that changes how files are read re-reads only the trees that co
   await writeFile(join(root, "a.odin"), "package a\n\nPool :: struct { x: int }\n")
   await writeFile(join(root, "ops.py"), "def add(a, b):\n    return a + b\n")
   await writeFile(join(root, "Ops.td"), "def AddOp : Base_Op<\"add\"> {}\n")
+  await writeFile(join(root, "mps.jl"), "\"\"\"An MPS.\"\"\"\nstruct MPS\n    data::Vector{Any}\nend\n\nlength(m::MPS) = length(m.data)\n")
   const data = await scratch()
   const tree = (id: string, file: string, ext: string) => ({ id, title: id, kind: "source-tree" as const, path: root, version: "abc", paths: [file], extensions: [ext] })
-  const sources = [tree("jai-v3", "module.jai", ".jai"), tree("jai-v4", "module.jai", ".jai"), tree("odin-v3", "a.odin", ".odin"), tree("py-v4", "ops.py", ".py"), tree("td-v3", "Ops.td", ".td"), tree("odin-v1", "a.odin", ".odin")]
+  const sources = [tree("jai-v3", "module.jai", ".jai"), tree("jai-v4", "module.jai", ".jai"), tree("odin-v3", "a.odin", ".odin"), tree("py-v4", "ops.py", ".py"), tree("td-v3", "Ops.td", ".td"), tree("odin-v1", "a.odin", ".odin"), tree("jl-v5", "mps.jl", ".jl"), tree("py-v5", "ops.py", ".py")]
   const library = new Library(data, async () => undefined)
-  assert.equal((await library.sync([{ id: "references", name: "Free", sources }])).added, 6)
-  // What older releases stored: the same fingerprints with an older format token (v3 before 1.7.8, v4 before 1.8.0;
-  // "v1" never existed, so it is read again to be safe).
+  assert.equal((await library.sync([{ id: "references", name: "Free", sources }])).added, 8)
+  // What older releases stored: the same fingerprints with an older format token (v3 before 1.7.8, v4 before 1.8.0,
+  // v5 before 1.9.0; "v1" never existed, so it is read again to be safe).
   const { readFile: read, writeFile: write } = await import("node:fs/promises")
   const stored = async (id: string) => JSON.parse((await read(join(data, "library", "sources", `references--${id}.jsonl`), "utf8")).split("\n")[0]!) as { fingerprint: string; indexedAt: string }
-  for (const [id, token] of [["jai-v3", "v3"], ["jai-v4", "v4"], ["odin-v3", "v3"], ["py-v4", "v4"], ["td-v3", "v3"], ["odin-v1", "v1"]]) {
+  for (const [id, token] of [["jai-v3", "v3"], ["jai-v4", "v4"], ["odin-v3", "v3"], ["py-v4", "v4"], ["td-v3", "v3"], ["odin-v1", "v1"], ["jl-v5", "v5"], ["py-v5", "v5"]]) {
     const file = join(data, "library", "sources", `references--${id}.jsonl`)
     const [first, ...rest] = (await read(file, "utf8")).split("\n")
     const item = JSON.parse(first!) as { fingerprint: string; indexedAt: string }
-    assert.match(item.fingerprint, /:v5$/)
-    item.fingerprint = item.fingerprint.replace(/:v5$/, `:${token}`)
+    assert.match(item.fingerprint, /:v6$/)
+    item.fingerprint = item.fingerprint.replace(/:v6$/, `:${token}`)
     item.indexedAt = "2026-01-01T00:00:00.000Z"
     await write(file, [JSON.stringify(item), ...rest].join("\n"))
     await rm(join(data, "library", "info", `references--${id}.json`), { force: true })
   }
   const report = await new Library(data, async () => undefined).sync([{ id: "references", name: "Free", sources }])
-  assert.deepEqual({ updated: report.updated, unchanged: report.unchanged }, { updated: 4, unchanged: 2 })
+  assert.deepEqual({ updated: report.updated, unchanged: report.unchanged }, { updated: 5, unchanged: 3 })
   const reread = [] as string[]
   for (const source of sources) {
     const item = await stored(source.id)
-    assert.match(item.fingerprint, /:v5$/, `${source.id} has the current format afterwards`)
+    assert.match(item.fingerprint, /:v6$/, `${source.id} has the current format afterwards`)
     if (item.indexedAt !== "2026-01-01T00:00:00.000Z") reread.push(source.id)
   }
-  assert.deepEqual(reread, ["jai-v3", "py-v4", "td-v3", "odin-v1"], "Jai (since v3), Python and TableGen (since v4) and an unknown format are read again; Odin and current Jai keep their sections")
+  assert.deepEqual(reread, ["jai-v3", "py-v4", "td-v3", "odin-v1", "jl-v5"], "Jai (since v3), Python and TableGen (since v4), Julia (since v5) and an unknown format are read again; Odin, current Jai and Python since v5 keep their sections")
   const again = await new Library(data, async () => undefined).sync([{ id: "references", name: "Free", sources }])
-  assert.deepEqual({ updated: again.updated, unchanged: again.unchanged }, { updated: 0, unchanged: 6 })
+  assert.deepEqual({ updated: again.updated, unchanged: again.unchanged }, { updated: 0, unchanged: 8 })
+})
+
+test("Julia splits into top-level definitions with their docstrings; strings, comments and blocks don't confuse it", () => {
+  const julia = `module Nets
+using LinearAlgebra
+
+#= A block comment #= nested =# that hides
+function hidden(x) end
+=#
+
+"""
+    contract(A, B)
+
+Contracts shared indices; the string has an "end" and a (.
+"""
+function contract(A::ITensor, B::ITensor)
+    s = "begin end function"
+    for i in 1:3
+        A[end] = B[begin]  # end and begin inside brackets are indices
+    end
+    function helper(x)
+        return x'  # adjoint, not a character
+    end
+    return helper(A)
+end
+
+Base.:*(A::ITensor, B::ITensor) = contract(A, B)
+dim(i::Index) = i.space
+const IDType = UInt64
+mutable struct Box{T} <: AbstractBox
+    x::T
+end
+abstract type AbstractMPS end
+@inline function fast(x) x end
+macro ts_str(s)
+    return :(TagSet($s))
+end
+c = 'a'
+@doc "documented later" later
+later(x) = x
+end
+`
+  const units = juliaUnits("src/Nets.jl", julia, 140)
+  const headings = units.map(u => u.heading[1]!).join(" | ")
+  for (const name of ["module Nets", "contract", "Base.:*", "dim", "IDType", "Box", "AbstractMPS", "fast", "@ts_str", "later"]) assert.ok(headings.includes(name), `${name} in: ${headings}`)
+  for (const name of ["hidden", "s", "c", "helper"]) assert.ok(!units.some(u => u.heading[1]!.split(/[,:(]/)[0]!.trim() === name), `${name} must not be a declaration: ${headings}`)
+  // A long definition is split into parts; together they hold its docstring and its nested function.
+  const contract = units.filter(u => u.heading[1]!.startsWith("contract")).map(u => u.text).join("\n")
+  assert.match(contract, /Contracts shared indices/, "the docstring belongs to the function after it")
+  assert.ok(units.some(u => u.heading[1]!.startsWith("contract: helper")), `a nested function is a searchable member: ${headings}`)
+  assert.equal(units.find(u => u.heading[1]!.startsWith("contract"))!.heading[1], "contract (line 8)", "the unit starts at the docstring")
+  assert.equal(juliaDeclaration("f(x)::Int where {T} = 1"), "f")
+  assert.equal(juliaDeclaration("(obj::Callable)(x) = obj.f(x)"), "(obj::Callable)")
+  assert.equal(juliaDeclaration(`@testset "" begin`, "index semantics"), `@testset "index semantics"`)
+  assert.equal(juliaDeclaration("x = 3"), undefined)
+  assert.equal(juliaDeclaration("if x == 3"), undefined)
+  assert.equal(juliaDeclaration("using LinearAlgebra"), undefined)
+  // .jl goes through codeUnits too (source trees, single files).
+  assert.ok(codeUnits("x.jl", "foo(x) = x\nbar = 3\n").some(u => /foo/.test(u.heading[1]!)))
 })
 
 test("exclude patterns: ** spans any number of folders, * stays within one name", async () => {

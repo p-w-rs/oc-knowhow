@@ -148,7 +148,21 @@ jax-cuda13-pjrt = "==0.12.1"
 jax-cuda13-plugin = { version = "==0.12.1", extras = ["with-cuda"] }
 jax-cuda13-pjrt = "==0.12.1"
 
+# Tensor networks and the research-paper examples: plain numpy and scipy, plus contraction-order planners.
+[feature.tn.dependencies]
+scipy = "*"
+opt_einsum = "*"
+cotengra = "*"
+networkx = "*"
+
+# Julia (ITensor examples) through juliaup, which installs the Julia version each example project's Manifest.toml
+# records; the runner keeps Julia's and juliaup's depots inside its work folder.
+[feature.julia.dependencies]
+juliaup = "*"
+
 [environments]
 tvm = { features = ["tvm"], no-default-feature = false }
 tinygrad = { features = ["tinygrad"] }
 openxla = { features = ["openxla"] }
+tn = { features = ["tn"] }
+julia = { features = ["julia"], no-default-feature = true }

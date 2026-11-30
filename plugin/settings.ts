@@ -4,7 +4,7 @@ import { homedir } from "node:os"
 import { isAbsolute, join } from "node:path"
 
 export const PLUGIN_ID = "oc-knowhow"
-export const VERSION = "1.8.1"
+export const VERSION = "1.9.0"
 
 export const dataDirectory = (configured?: string) => configured ?? join(process.env.XDG_DATA_HOME || join(homedir(), ".local", "share"), PLUGIN_ID)
 
@@ -17,7 +17,7 @@ export const GROUPS = {
   robotics: ["zenoh", "zenoh-ros2", "mcap", "rerun", "robot-serialization", "dora", "robot-math", "mcu-tooling", "mujoco", "genesis", "isaac-sim", "opencv"],
   clibs: ["c-platform", "c-networking", "c-crypto", "c-data", "c-gamedev", "c-perf"],
   jai: ["jai", "jai-metaprogramming", "jai-systems", "jai-modules"],
-  compilers: ["tensor-compilers", "tvm", "tvm-tensorir", "tvm-relax", "tvm-tirx", "tvm-backends", "tinygrad", "tinygrad-backends", "stablehlo", "xla", "iree"],
+  compilers: ["tensor-compilers", "tvm", "tvm-tensorir", "tvm-relax", "tvm-tirx", "tvm-backends", "tinygrad", "tinygrad-backends", "stablehlo", "xla", "iree", "tensor-compiler-research", "tensor-networks", "itensor"],
 } as const
 export type Group = keyof typeof GROUPS
 
@@ -33,7 +33,7 @@ export interface Settings {
   readonly jai: boolean
   /** The Jai compiler folder, when it is not at ~/jai/current. */
   readonly jaiRoot?: string
-  /** Tensor compilers: Apache TVM, tinygrad, StableHLO, XLA and IREE, and how they compare. */
+  /** Tensor compilers (Apache TVM, tinygrad, StableHLO, XLA, IREE, recent research) and tensor networks (ITensor). */
   readonly compilers: boolean
   /** Library tools (search your folders and the downloaded free references). */
   readonly library: boolean

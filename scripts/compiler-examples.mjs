@@ -1,5 +1,5 @@
-// Runs the tensor-compiler examples (examples/compilers/<skill>/<name>.py) in their Pixi environments and checks what
-// each example's header says. An installed snapshot must stay unchanged, so the examples run from a copy: by default
+// Runs the tensor-compiler examples (examples/compilers/<skill>/<name>.py or .jl) in their Pixi environments and checks
+// what each example's header says. An installed snapshot must stay unchanged, so the examples run from a copy: by default
 // <data>/compiler-examples (data = $XDG_DATA_HOME/oc-knowhow, or ~/.local/share/oc-knowhow), where Pixi keeps the
 // environments between runs (the first run installs them: several GB).
 //   pixi run compiler-examples                                   every example on this computer
@@ -14,10 +14,15 @@
 //   # expect-contains: <text>   the output must contain this (repeatable); exit status 0 is always required
 //   # timeout: <seconds>        default 600
 //   # run-env: KEY=VALUE …      extra environment variables for the run
+//   # project: <folder>         Julia only: the Julia project, relative to the example's folder (default: that folder)
+// Julia examples (.jl) run with the `julia` launcher of the environment's juliaup, at the version recorded in the
+// project's Manifest.toml (julia_version), with Julia's and juliaup's depots inside the work folder (never ~/.julia).
+// Before the first example of a project runs, that Julia is installed, the project's setup.jl (if any) runs, and its
+// packages are instantiated and precompiled.
 import { spawnSync } from "node:child_process"
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const argv = process.argv.slice(2)
@@ -39,7 +44,7 @@ function examples() {
     const dir = join(root, skill)
     if (skill.startsWith(".") || !statSync(dir).isDirectory() || (skillFilter && skill !== skillFilter)) continue
     for (const name of readdirSync(dir).sort()) {
-      if (!name.endsWith(".py") || name.startsWith("_") || name.startsWith(".")) continue
+      if (!/\.(?:py|jl)$/.test(name) || name === "setup.jl" || name.startsWith("_") || name.startsWith(".")) continue
       if (nameFilter && !`${skill}/${name}`.includes(nameFilter)) continue
       found.push({ skill, name, path: join(dir, name) })
     }
@@ -62,10 +67,28 @@ function directives(text) {
       case "expect-contains": d.contains.push(value.trim()); break
       case "timeout": d.timeout = Number(value.trim()) || d.timeout; break
       case "run-env": for (const pair of value.trim().split(/\s+/).filter(Boolean)) { const at = pair.indexOf("="); if (at > 0) d.runEnv[pair.slice(0, at)] = pair.slice(at + 1) } break
+      case "project": d.project = value.trim(); break
     }
   }
   return d
 }
+
+/** The Julia version a project was resolved with (julia_version in its Manifest.toml); juliaup installs exactly that. */
+function juliaVersion(project) {
+  const file = join(project, "Manifest.toml")
+  return existsSync(file) ? /^julia_version\s*=\s*"([^"]+)"/m.exec(readFileSync(file, "utf8"))?.[1] : undefined
+}
+
+/** Julia's and juliaup's depots inside the work folder, without the caller's own JULIA_* settings (startup files, depots). */
+function juliaEnv(extra = {}) {
+  const env = cleanEnv()
+  for (const key of Object.keys(env)) if (key.startsWith("JULIA")) delete env[key]
+  // The trailing ":" keeps Julia's bundled depot (the standard library) after the work folder's.
+  return { ...env, JULIAUP_DEPOT_PATH: join(work, ".julia", "juliaup"), JULIA_DEPOT_PATH: `${join(work, ".julia", "depot")}:`, JULIA_PKG_USE_CLI_GIT: "false", ...extra }
+}
+
+/** `julia +<version> --project=<project> …` through the Pixi environment's juliaup launcher. */
+const juliaArgs = (env, julia, args) => ["run", "-q", "--locked", "--manifest-path", manifest, "-e", env, "julia", `+${julia.version}`, "--startup-file=no", `--project=${julia.project}`, ...args]
 
 function findPixi() {
   const candidates = [process.env.PIXI_EXE, ...(process.env.PATH ?? "").split(":").filter(Boolean).map(dir => join(dir, "pixi")),
@@ -149,7 +172,11 @@ const planned = found.map(example => {
   if (!d.platforms.includes(platform)) return { ...example, d, status: "skip", detail: `only ${d.platforms.join(", ")}` }
   const missing = d.needs.filter(need => need !== "clang" && !has(need))
   if (missing.length) return { ...example, d, status: "skip", detail: `needs ${missing.join(", ")}` }
-  return { ...example, d }
+  if (!example.name.endsWith(".jl")) return { ...example, d }
+  const project = resolve(work, example.skill, d.project ?? ".")
+  const version = juliaVersion(project)
+  if (!version) return { ...example, d, status: "FAIL", detail: `no julia_version in ${relative(work, join(project, "Manifest.toml"))}` }
+  return { ...example, d, julia: { project, version } }
 })
 
 // Each environment once, before any example runs, so that an example's timeout never includes an installation.
@@ -163,16 +190,40 @@ for (const env of new Set(planned.filter(p => !p.status).map(p => p.d.env))) {
   console.log(ok ? `done (${((Date.now() - t0) / 1000).toFixed(0)} s)` : "FAILED")
 }
 
+// Each Julia project once, likewise: its Julia version, setup.jl (e.g. adding a package registry), then its packages.
+const juliaReady = new Map()
+for (const p of planned.filter(p => !p.status && p.julia && !installed.get(p.d.env))) {
+  if (juliaReady.has(p.julia.project)) continue
+  const t0 = Date.now()
+  process.stdout.write(`preparing Julia ${p.julia.version} for ${relative(work, p.julia.project)} … `)
+  const step = (args, timeout) => {
+    const r = spawnSync(pixi, args, { cwd: work, env: juliaEnv(), encoding: "utf8", timeout, maxBuffer: 64 * 1024 * 1024 })
+    return r.status === 0 ? undefined : `${r.error?.message ?? `exit ${r.status ?? r.signal}`}\n${tail(`${r.stdout ?? ""}${r.stderr ?? ""}`)}`
+  }
+  let problem
+  if (step(juliaArgs(p.d.env, p.julia, ["--version"]), 120_000)) {
+    const failed = step(["run", "-q", "--locked", "--manifest-path", manifest, "-e", p.d.env, "juliaup", "add", p.julia.version], 1_800_000)
+    if (failed) problem = `juliaup add ${p.julia.version} failed: ${failed}`
+  }
+  const setup = join(p.julia.project, "setup.jl")
+  if (!problem && existsSync(setup)) { const failed = step(juliaArgs(p.d.env, p.julia, [setup]), 1_800_000); if (failed) problem = `setup.jl failed: ${failed}` }
+  if (!problem) { const failed = step(juliaArgs(p.d.env, p.julia, ["-e", "using Pkg; Pkg.instantiate(); Pkg.precompile()"]), 3_600_000); if (failed) problem = `Pkg.instantiate/precompile failed: ${failed}` }
+  juliaReady.set(p.julia.project, problem)
+  console.log(problem ? "FAILED" : `done (${((Date.now() - t0) / 1000).toFixed(0)} s)`)
+}
+
 const results = []
 for (const p of planned) {
   let { status, detail } = p
   if (!status && installed.get(p.d.env)) { status = "FAIL"; detail = installed.get(p.d.env) }
+  if (!status && p.julia && juliaReady.get(p.julia.project)) { status = "FAIL"; detail = juliaReady.get(p.julia.project) }
   if (!status && p.d.needs.includes("clang") && !has("clang", p.d.env)) { status = "skip"; detail = `needs clang (not in the ${p.d.env} environment)` }
   if (!status) {
     const t0 = Date.now()
     // -q: no Pixi notices (e.g. manifest deprecation warnings of newer Pixi versions) mixed into the example's output
-    const r = spawnSync(pixi, ["run", "-q", "--locked", "--manifest-path", manifest, "-e", p.d.env, "python", join(p.skill, p.name)],
-      { cwd: work, env: cleanEnv(p.d.runEnv), encoding: "utf8", timeout: p.d.timeout * 1000, maxBuffer: 128 * 1024 * 1024 })
+    const command = p.julia ? juliaArgs(p.d.env, p.julia, [join(p.skill, p.name)]) : ["run", "-q", "--locked", "--manifest-path", manifest, "-e", p.d.env, "python", join(p.skill, p.name)]
+    const r = spawnSync(pixi, command,
+      { cwd: work, env: p.julia ? juliaEnv(p.d.runEnv) : cleanEnv(p.d.runEnv), encoding: "utf8", timeout: p.d.timeout * 1000, maxBuffer: 128 * 1024 * 1024 })
     const seconds = (Date.now() - t0) / 1000
     const both = `${r.stdout ?? ""}${r.stderr ?? ""}`
     const missing = p.d.contains.filter(text => !both.includes(text))
@@ -180,7 +231,7 @@ for (const p of planned) {
     else if (r.status !== 0) { status = "FAIL"; detail = `exit ${r.status ?? r.signal}\n${tail(both)}` }
     else if (missing.length) { status = "FAIL"; detail = `output lacks: ${missing.map(m => JSON.stringify(m)).join(", ")}\n${tail(both)}` }
     else { status = "ok"; detail = `${seconds.toFixed(1)} s, env ${p.d.env}` }
-    writeFileSync(join(work, p.skill, `${p.name.replace(/\.py$/, "")}.out`), both)
+    writeFileSync(join(work, p.skill, `${p.name.replace(/\.(?:py|jl)$/, "")}.out`), both)
   }
   results.push({ ...p, status, detail })
   console.log(`${status === "ok" ? "ok  " : status === "skip" ? "skip" : "FAIL"} ${p.skill}/${p.name}${status === "FAIL" ? `\n     ${detail.replace(/\n/g, "\n     ")}` : ` (${detail})`}`)

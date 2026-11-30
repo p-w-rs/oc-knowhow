@@ -224,7 +224,12 @@ whose methods write command words; the result is **one host program `hcq_submit`
 device timeline. Verified (example 05): a Metal batch is an `hcq_submit` calling Metal through `objc_msgSend` with an
 indirect command buffer; `DEV=NULL:AMDLLVM:gfx1100` builds a real AMDGPU ELF and "runs" it with no GPU. Verified on
 Linux with `DEV=CUDA DEBUG=3`: each batch prints `*** CPU … hcq_submit` (the host program running on the CPU device)
-before the `*** CUDA … E_16_4` kernel lines.
+before the `*** CUDA … E_16_4` kernel lines. This replaces CUDA graphs, which tinygrad never uses (`cuGraph*` appears
+only in the generated bindings `runtime/autogen/cuda.py`): TinyJit turns captured inputs into PARAM slots, and the host
+program writes each call's input addresses into the encoded command words (runtime patches, `hcq2.py`; addresses known
+at link time are patched once), so nothing is copied into placeholders as with captured CUDA graphs.
+The narrowest numeric dtypes are 8-bit (`dtype.py`: ints, four fp8 variants, half, bf16, float, double, plus bool): no
+int4/fp4 or other sub-byte types, so low-bit weights must be packed into u8 and unpacked with bit ops by hand.
 
 | Device | How it reaches the hardware | Needs (Linux) |
 |---|---|---|

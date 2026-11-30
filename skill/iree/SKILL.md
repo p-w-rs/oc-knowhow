@@ -195,7 +195,12 @@ queries device ids and executable formats; failures read ``HAL device `__device_
 ``… does not support any variant of executable `<name>`; available formats: […]``), another creates the executables;
 command buffers are memoized once and replayed with `hal.device.queue.execute.indirect` (`--iree-hal-memoization=false`
 disables); each call checks inputs, allocates outputs and transients on the queue, executes, frees transients and
-(synchronous ABI) waits on a fence.
+(synchronous ABI) waits on a fence. Memoized command buffers are indirect: their buffers are binding-table slots
+filled per submission (`--iree-hal-indirect-command-buffers`, default on). The 3.14.0 CUDA graph command buffer rejects
+binding tables ("indirect command buffers not yet implemented"), so the driver keeps those deferred and re-encodes each
+submission as plain stream launches; only one-shot command buffers, recorded anew at each call, become CUDA graphs.
+Every codegen pipeline turns `attention` into `online_attention` (running max and sum, rescaling by exp(old max − new
+max), a split-K merge): FlashAttention's repair term, derived by hand (**tensor-compiler-research**).
 
 ## How fusion is decided (`DispatchCreation/FormDispatchRegions.cpp`)
 
@@ -292,6 +297,10 @@ any OS; `false` gives a system library (for debuggers and profiler symbols).
 7. JAX 0.12's constant hoisting changes the function signature.
 8. Parameter export needs `iree-flow-outline-constants` for frontend constants.
 9. `--mlir-print-ir-*` prints to stderr; `--compile-to` prints to stdout or `-o`.
+10. f64 is demoted to f32 by default (`--iree-input-demote-f64-to-f32`, on in `Pipelines/Options.h`; only constant
+    evaluation turns it off): the module's public signatures change to f32 (a `ConvertTypesPass` warning says so), f64
+    inputs fail with "element type mismatch; expected f32", and the math runs in f32. Pass
+    `--iree-input-demote-f64-to-f32=false` for f64 work (verified, **tensor-networks** example 09).
 
 ## Examples (each ends with OK)
 

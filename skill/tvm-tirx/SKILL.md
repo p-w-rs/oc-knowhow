@@ -219,6 +219,11 @@ print(exe.mod.imports[0].inspect_source())
   S = 3, M = bitlen(128/dtype_bits) − 1 (fp16 128B = (3, 3, 3)).
 - Tensor memory: `tmem_datapath_layout("A".."G", rows, cols, sub_slab=0)`, `tmem_mma_operand_layout`,
   `tcgen05_atom_layout`. A layout describes storage; it never transforms loops. Dispatch predicates check legality.
+- The same family as CuTe/Graphene shape:stride layouts and Tilus's (thread, slot) layouts, generalized: thread-axis
+  iterators play Tilus's spatial modes, `m` its local modes, `tile(outer, …)` (inner layout tiled by an outer one) its
+  Kronecker product, and one layout spans cluster ranks down to registers and TMEM. With `copy_async` "dsmem"
+  (shared::cta → shared::cluster), TMA `.multicast::cluster` and cluster-scope mbarriers it has the pieces for fusing
+  GEMM chains through distributed shared memory; no pass does that automatically (**tensor-compiler-research**).
 
 ## `T.ptx`, profiling, Metal, Trainium
 

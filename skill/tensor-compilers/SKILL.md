@@ -1,6 +1,6 @@
 ---
 name: tensor-compilers
-description: Hub for deep-learning tensor compilers as they are in Nov 2026 — Apache TVM (Relax, TensorIR, TIRx, MetaSchedule, dlight), tinygrad, OpenXLA (StableHLO, XLA, Shardy, PJRT) and IREE — how every tensor compiler is built (capture, graph IR, fusion, kernel IR, scheduling and search, tensor cores, layouts, memory planning, code generation, runtime, dynamic shapes, distribution), how these four implement each stage and why they chose differently (Halide's algorithm/schedule split, search vs heuristics vs libraries, one-IR rewriting, MLIR end to end), which backends each reaches (CPU, NVIDIA, AMD, Apple Metal, Vulkan, WebGPU, mobile, bare metal, TPU) and what was validated on which NVIDIA GPUs (Jetson Orin, H100, B200, RTX Blackwell) incl. multi-GPU, the "TensorIR" name collision (TVM's TensorIR vs NVIDIA's tensor-ir in XLA), when to use which, how to watch the IR at every stage, the papers and their status, and which detailed skill to load next. Load first for any question about ML compilers, kernel fusion, schedules, autotuning or tensor IRs, or when comparing TVM, tinygrad, XLA, IREE and StableHLO.
+description: Hub for deep-learning tensor compilers as they are in Nov 2026 — Apache TVM (Relax, TensorIR, TIRx, MetaSchedule, dlight), tinygrad, OpenXLA (StableHLO, XLA, Shardy, PJRT) and IREE — how every tensor compiler is built (capture, graph IR, fusion, kernel IR, scheduling and search, tensor cores, layouts, memory planning, code generation, runtime, dynamic shapes, distribution), how these four implement each stage and why they chose differently (Halide's algorithm/schedule split, search vs heuristics vs libraries, one-IR rewriting, MLIR end to end), which backends each reaches (CPU, NVIDIA, AMD, Apple Metal, Vulkan, WebGPU, mobile, bare metal, TPU) and what was validated on which NVIDIA GPUs (Jetson Orin, H100, B200, RTX Blackwell) incl. multi-GPU, the "TensorIR" name collision (TVM's TensorIR vs NVIDIA's tensor-ir in XLA), when to use which, how to watch the IR at every stage, the papers and their status, the 2023–2026 research frontier (layout algebras, repair-based fusion, equality saturation, low-bit types, sparse kernels, overlap, CUDA graphs) and what tensor-network workloads need from a compiler, and which detailed skill to load next. Load first for any question about ML compilers, kernel fusion, schedules, autotuning or tensor IRs, or when comparing TVM, tinygrad, XLA, IREE and StableHLO.
 ---
 
 # Tensor compilers: TVM, tinygrad, StableHLO/XLA, IREE
@@ -29,6 +29,9 @@ with `sources=[...]`): `tvm-source`, `tvm-ffi-source`, `tinygrad-source`, `stabl
 | IREE's pipeline phases, dialects, dispatch fusion, codegen strategies, target flags, HAL/VM runtime | **iree** |
 | writing CUDA/Triton/HIP kernels by hand, profiling them | **gpu-kernels** |
 | TensorRT, Jetson, quantized deployment on NVIDIA | **ml-deploy** |
+| recent compiler papers (layout algebras, repair fusion, e-graphs, low-bit, sparse, overlap, CUDA graphs), designing a successor | **tensor-compiler-research** |
+| tensor networks: contraction order, MPS/DMRG, decompositions, symmetries, ML uses | **tensor-networks** |
+| the ITensor library (Julia, C++): indices, MPS/MPO, DMRG, block sparsity | **itensor** |
 
 ## The name "TensorIR"
 
@@ -206,6 +209,38 @@ NV/AMD over HCQ; **tinygrad-backends**); TVM's wheel has no NCCL (disco needs a 
   `with target:`, and `Target("cuda")`'s suffixed `sm_90a`/`sm_100a`/`sm_120a` costs dlight its tensor cores; tinygrad
   takes the arch from the opened device (or `DEV=…:arch`); IREE never looks at the device — it compiles for
   `--iree-cuda-target` (default `sm_60`), so set it to the GPU you will run on, never newer.
+
+## Research frontier (2023–2026 papers)
+
+Ideas the pinned systems have only in part; details, a coverage matrix and NumPy models in **tensor-compiler-research**.
+- *Layouts as algebra* (`graphene-asplos23`, `arxiv-2504-12984`): layouts map (thread, slot) to logical coordinates and
+  compose by products; TIRx `TileLayout` is the pinned implementation (thread, cluster, memory and tensor-memory axes;
+  tile, direct_sum, slice, swizzles); Tilus makes a dtype change a free view when bits per thread match.
+- *Types as tiles* (`ladder-osdi24`, `arxiv-2504-12984`): store narrow, compute wide, align narrow tiles with memory
+  transactions; XLA stops at 1/2/4-bit integers plus fp4/fp6/fp8, tinygrad at fp8.
+- *Fusion past dependences* (`arxiv-2510-08726`): fuse reductions anyway, repair with h(t, r, r') = g(r', g⁻¹(r, t))
+  (online softmax, FlashDecoding, online norms); IREE hard-codes one (`online_attention`), TVM's fusion forbids it.
+- *Fusion past capacity* (`arxiv-2512-12949`): Hopper distributed shared memory as a memory level; TIRx has the dsmem
+  copy, TMA multicast and cluster mbarriers, but nothing fuses GEMM chains through it.
+- *Equality saturation* (`arxiv-2512-02371`, `trinity-asplos26`): lifting (convolutions as Toeplitz matmuls), joint
+  tile-level rewriting; needs effect analyses and a numerical-safety check (Trinity's attention lacks a running max).
+- *Fission for memory* (`magis-asplos24`): split subgraphs along graph-level dimensions; XLA only rematerializes.
+- *Sparse* (`arxiv-2311-12862`): dense microkernels + sparse iterators; no pinned system has sparse tensors.
+- *Tile-level communication* (`arxiv-2503-20313`): notify/wait with acquire/release; XLA has windowed einsum (off by
+  default), experimental Triton collective kernels and a symmetric-memory mode.
+- *Launch overhead* (`grace-osdi26`): graphability rewrites, parameter indirection, per-region cost–benefit; compare
+  XLA's command-buffer updates, IREE's binding tables (not on its CUDA graphs at 3.14.0), tinygrad's HCQ programs.
+- *Spatial accelerators* (`arxiv-2404-04815`): composable typed schedules; no pinned system targets HLS.
+
+## Tensor networks
+
+Tensor-network workloads (MPS/MPO, PEPS, DMRG, circuit simulation; **tensor-networks**, **itensor**) are long chains of
+contractions that need contraction-order planning, block sparsity from symmetries and SVD truncation with a value-
+dependent rank, which none of the four handles: tinygrad's `einsum` permutes every operand to (output + summed letters),
+multiplies by broadcasting and sums once, with no pairwise order planning (`mixin/op.py`); TVM's `topi.einsum` (behind
+`relax.einsum`) is one `te.compute` over all labels; XLA's associative dot reordering exists but is off by default
+(JAX's `jnp.einsum` plans the order with opt_einsum before lowering). Plan orders outside the compiler (opt_einsum,
+cotengra) and compile the pairwise contractions; **tensor-compiler-research** maps the papers onto these workloads.
 
 ## Papers (library ids; status as recorded in the library)
 

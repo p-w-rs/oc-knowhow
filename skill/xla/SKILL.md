@@ -200,7 +200,9 @@ along buffer-conflict dependencies. Kernel ABI: `XLA_CPU_KernelCallFrame` (`kHos
   Default types FUSION, CUBLAS, CUBLASLT, CUDNN, CUSTOM_CALL, CONDITIONAL, COLLECTIVES_KERNEL, DYNAMIC_SLICE_FUSION (no
   WHILE): `--xla_gpu_enable_command_buffer=+WHILE,-CUSTOM_CALL` edits the list, an empty value disables it; FFI
   handlers must be marked compatible. Verified: the small module of the next bullet got none with the defaults and a
-  `CommandBufferThunk` with `--xla_gpu_graph_min_graph_size=1`.
+  `CommandBufferThunk` with `--xla_gpu_graph_min_graph_size=1`. Before each run the thunk compares the addresses of
+  the allocations its commands use with the recorded ones and, if any changed, updates the command buffer by
+  re-recording (`command_buffer::update`) instead of copying data into placeholders (**tensor-compiler-research**).
 - **What a real compile looked like** (verified on sm_90, sm_100 and sm_120; bf16 `softmax(tanh(a @ b))`
   1024×512×2048, example 06): the GEMM became a `__triton_nested_gemm_fusion` and the softmax a `__triton` fusion
   (also with `--xla_gpu_autotune_level=0`); with `--xla_gpu_enable_triton_gemm=false` the GEMM became a
@@ -252,6 +254,10 @@ along buffer-conflict dependencies. Kernel ABI: `XLA_CPU_KernelCallFrame` (`kHos
 - A module that still carries GSPMD shardings logs "Module has GSPMD attrs or ops, but Shardy is enabled. Disabling
   Shardy and falling back to using GSPMD propagation." (`xla/pjrt/mlir_to_hlo.cc`).
 - `--xla_force_host_platform_device_count=8` gives fake CPU devices for studying partitioning on a laptop.
+- Windowed einsum (collective matmul: AG+GEMM / GEMM+RS become loops of partial GEMMs and peer-to-peer transfers, which
+  `windowed-einsum-handler` puts on streams) is **effectively off** on GPU: `xla_gpu_threshold_for_windowed_einsum_mib`
+  = 100000 (~98 GiB, compared with the operand that would be all-gathered, or with the output for GEMM+RS;
+  `dot_handler.cc`); lower it, or set `xla_gpu_operand_bytes_threshold_for_windowed_einsum` ≥ 0 (lhs+rhs bytes).
 - Real GPUs (verified, 4× H100 with NVLink; `jax.shard_map` + `psum`, and `jit` with shardings): each optimized
   per-device module had one `all-reduce` (shard_map: `replica_groups=mesh['x'=4] {'x'}`; SPMD partitioner:
   `mesh['axis_0'=4] {'axis_0'}`) run as NCCL `kAllReduce` thunks, no command buffers by default. A psum of 268 MB

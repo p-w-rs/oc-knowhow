@@ -62,11 +62,13 @@ const UNIT_CHARS = 6000
  * The formats source trees were read in, each with the file types whose reading it changed. A stored tree in an
  * older format is read again only if it contains such a file; otherwise it keeps its sections. v4 (1.7.8): Jai
  * here-strings. v5 (1.8.0): Python and Cython declarations, sphinx-gallery tutorials, reStructuredText titles,
- * TableGen records, and CUDA, Objective-C++ and TableGen files indexed for the first time.
+ * TableGen records, and CUDA, Objective-C++ and TableGen files indexed for the first time. v6 (1.9.0): Julia files
+ * indexed for the first time.
  */
 const READ_CHANGES: readonly (readonly [token: string, extensions: readonly string[]])[] = [
   ["v4", [".jai"]],
   ["v5", [".py", ".pyi", ".pyx", ".pxd", ".pxi", ".td", ".rst", ".cu", ".cuh", ".mm"]],
+  ["v6", [".jl"]],
 ]
 const TREE_FORMAT = READ_CHANGES.at(-1)![0]
 /** File types changed since `token`, or undefined when the token is not a known older format (read again). */
@@ -78,7 +80,7 @@ function changedSince(token: string): Set<string> | undefined {
 /** Single files whose reading changed in 1.8.0 (their format token went from v2 to v3). */
 const FILE_RESPLIT = new Set([".py", ".rst"])
 const TEXT_FILES = new Set([".md", ".markdown", ".txt", ".rst", ".tex", ".gp", ".gnu", ".plt", ".dem", ".py", ".d2", ".dot", ".mmd"])
-export const LIBRARY_FILES = new Set([...TEXT_FILES, ".pdf", ".html", ".htm", ".ipynb", ".docx", ".pptx", ".xlsx", ".jai", ".odin"])
+export const LIBRARY_FILES = new Set([...TEXT_FILES, ".pdf", ".html", ".htm", ".ipynb", ".docx", ".pptx", ".xlsx", ".jai", ".odin", ".jl"])
 
 export const slug = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 60) || "source"
 const hash = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex")
@@ -221,7 +223,7 @@ export function demoUnit(name: string, script: string): Omit<Unit, "id"> {
 
 // ------------------------------------------------------------------ source code (Odin, C, C++ headers)
 
-export const CODE_FILES = new Set([".odin", ".jai", ".c", ".h", ".cc", ".cpp", ".hpp", ".inl", ".cu", ".cuh", ".mm", ".rs", ".zig", ".py", ".pyi", ".pyx", ".pxd", ".pxi", ".td", ".js", ".ts", ".json5", ".fbs", ".proto", ".cmake", ".repl", ".resc", ".robot", ".yaml"])
+export const CODE_FILES = new Set([".odin", ".jai", ".c", ".h", ".cc", ".cpp", ".hpp", ".inl", ".cu", ".cuh", ".mm", ".rs", ".zig", ".py", ".pyi", ".pyx", ".pxd", ".pxi", ".td", ".jl", ".js", ".ts", ".json5", ".fbs", ".proto", ".cmake", ".repl", ".resc", ".robot", ".yaml"])
 /** Python and Cython sources: split by their own rules (indentation, decorators, docstrings). */
 export const PYTHON_FILES = new Set([".py", ".pyi", ".pyx", ".pxd", ".pxi"])
 const CODE_UNIT_CHARS = 2500
@@ -319,6 +321,7 @@ export function codeUnits(relpath: string, source: string, size = CODE_UNIT_CHAR
   if (ext === ".jai") return jaiUnits(relpath, source, size)
   if (PYTHON_FILES.has(ext)) return pythonUnits(relpath, source, size)
   if (ext === ".td") return tablegenUnits(relpath, source, size)
+  if (ext === ".jl") return juliaUnits(relpath, source, size)
   const odin = ext === ".odin"
   const raw = source.replace(/\r\n?/g, "\n").split("\n")
   const lines = odin ? raw : trimBoilerplate(raw, "c")
@@ -603,6 +606,183 @@ export function pythonUnits(relpath: string, source: string, size = CODE_UNIT_CH
   }
   // Nested functions are searchable by name.
   const member = /^[ \t]+(?:async\s+)?(?:c?p?def)\s+(?:[^(=\n]*?\s)?\**([A-Za-z_]\w*)\s*\(/gm
+  return groupDeclarations(relpath, source, lines, starts, j => !!commentOnly[j], size, part => [...part.matchAll(member)].map(m => m[1]!).filter(name => nested.has(name)))
+}
+
+// ------------------------------------------------------------------ Julia
+
+/** Keywords that open a block closed by `end`; counted only outside brackets, where `end` and `begin` are indices. */
+const JULIA_OPENERS = new Set(["function", "macro", "struct", "module", "baremodule", "begin", "let", "if", "for", "while", "try", "do", "quote"])
+const JULIA_NAME = String.raw`[\p{L}_][\p{L}\p{N}_!]*`
+
+/**
+ * The name a top-level Julia statement defines, if any. `code`: the statement with strings emptied (`""`) and
+ * comments removed, joined across lines while brackets were open; `title`: its first string (for `@testset "…"`).
+ * Functions and macros, structs and abstract/primitive types, modules, constants, one-line methods (`f(x) = …`,
+ * `Base.show(io, x) = …`, `Base.:*(a, b) = …`) and macro calls that open a block (`@testset "…" begin`).
+ */
+export function juliaDeclaration(code: string, title = ""): string | undefined {
+  let rest = code.trim()
+  const macros: string[] = []
+  for (let m; (m = new RegExp(String.raw`^((?:${JULIA_NAME}\.)*@${JULIA_NAME})(?:\s+|(?=""))`, "u").exec(rest)); rest = rest.slice(m[0].length)) macros.push(m[1]!)
+  if (macros.length) rest = rest.replace(new RegExp(String.raw`^(?:${JULIA_NAME})?""\s*`, "u"), "")
+  let m = /^function\s+(\([^()]*\)|[^\s({]+)/u.exec(rest)
+  if (m) return m[1]
+  if ((m = /^macro\s+([^\s(]+)/u.exec(rest))) return `@${m[1]}`
+  if ((m = new RegExp(String.raw`^(?:mutable\s+)?struct\s+(${JULIA_NAME})`, "u").exec(rest))) return m[1]
+  if ((m = new RegExp(String.raw`^(?:abstract|primitive)\s+type\s+(${JULIA_NAME})`, "u").exec(rest))) return m[1]
+  if ((m = new RegExp(String.raw`^(?:bare)?module\s+(${JULIA_NAME})`, "u").exec(rest))) return `module ${m[1]}`
+  if ((m = new RegExp(String.raw`^(?:global\s+)?const\s+(?:global\s+)?(${JULIA_NAME})`, "u").exec(rest))) return m[1]
+  // f(x) = …, f(x)::T where {T} = …, Base.:+(a, b) = …, (obj::Callable)(x) = …: the call's ")" followed by "=".
+  m = new RegExp(String.raw`^((?:${JULIA_NAME}\.)*(?::?${JULIA_NAME}|:?[-+*/\\^%&|<>=!~÷⋅×⊗⊕∘≈≤≥≠]+|\([^()]*\)))\s*(?:\{[^{}]*\})?\(`, "u").exec(rest)
+  if (m && !JULIA_OPENERS.has(m[1]!) && !["return", "elseif", "else", "end", "using", "import", "export", "include"].includes(m[1]!)) {
+    let depth = 0, k = m[0].length - 1
+    for (; k < rest.length; k++) {
+      if ("([{".includes(rest[k]!)) depth++
+      else if (")]}".includes(rest[k]!) && --depth === 0) break
+    }
+    if (k < rest.length && /^\s*(?:::\s*[^=]+?)?\s*(?:where\b[^=]*?)?\s*=(?![=>])/u.test(rest.slice(k + 1))) return m[1]
+  }
+  if (macros.length && (/^(?:begin|let|for|while|quote)\b/.test(rest) || /\bdo\b/.test(rest))) return `${macros.join(" ")}${title ? ` "${title}"` : ""}`
+  return undefined
+}
+
+/** What the Julia scanner carries from line to line: block and bracket depth, open strings and interpolations, comments. */
+interface JuliaScan {
+  depth: number
+  brackets: number
+  comment: number
+  readonly stack: ({ readonly delim: string; readonly interp: boolean } | { parens: number })[]
+  previous: string
+}
+
+/**
+ * One line of Julia: updates the scan state and returns the line's code with strings emptied and comments removed.
+ * `'` after a name, a closing bracket or another `'` is the adjoint/prime operator (`A'`, `i''`), else a character.
+ */
+function juliaLine(raw: string, scan: JuliaScan, modules: number[]): { code: string; title?: string } {
+  /** `title`: the text of the line's first string (only while that string is open: `collecting`). */
+  let code = "", title: string | undefined, collecting = false, j = 0
+  while (j < raw.length) {
+    if (scan.comment > 0) {
+      if (raw.startsWith("=#", j)) { scan.comment--; j += 2 }
+      else if (raw.startsWith("#=", j)) { scan.comment++; j += 2 }
+      else j++
+      continue
+    }
+    const inner = scan.stack.at(-1)
+    if (inner && "delim" in inner) {
+      if (raw[j] === "\\") { j += 2; continue }
+      if (raw.startsWith(inner.delim, j)) { scan.stack.pop(); if (!scan.stack.length) collecting = false; j += inner.delim.length; continue }
+      if (inner.interp && raw.startsWith("$(", j)) { scan.stack.push({ parens: 1 }); j += 2; continue }
+      if (collecting && title !== undefined && scan.stack.length === 1 && title.length < 60) title += raw[j]!
+      j++
+      continue
+    }
+    const top = !inner
+    const ch = raw[j]!
+    if (ch === "#") { if (raw.startsWith("#=", j)) { scan.comment++; j += 2; continue } break }
+    if (ch === "\"" || ch === "`") {
+      const triple = raw.startsWith(ch.repeat(3), j)
+      const prefixed = j > 0 && /[\p{L}\p{N}_]/u.test(raw[j - 1]!)
+      scan.stack.push({ delim: triple ? ch.repeat(3) : ch, interp: !prefixed })
+      if (top) { code += "\"\""; if (title === undefined) { title = ""; collecting = true } }
+      j += triple ? 3 : 1
+      continue
+    }
+    if (ch === "'") {
+      const literal = /[\p{L}\p{N}_)\]}'.!]/u.test(j > 0 ? raw[j - 1]! : "") ? undefined : /^'(?:\\.[^']{0,8}|[^\\'])'/u.exec(raw.slice(j))
+      if (literal) { if (top) code += "''"; j += literal[0].length }
+      else { if (top) code += "'"; j++ }
+      continue
+    }
+    if (inner && "parens" in inner) {
+      if (ch === "(") inner.parens++
+      else if (ch === ")" && --inner.parens === 0) scan.stack.pop()
+      j++
+      continue
+    }
+    if ("([{".includes(ch)) { scan.brackets++; code += ch; j++; continue }
+    if (")]}".includes(ch)) { scan.brackets = Math.max(0, scan.brackets - 1); code += ch; j++; continue }
+    const word = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(raw.slice(j))?.[0]
+    if (word) {
+      const before = j > 0 ? raw[j - 1]! : ""
+      const symbol = before === "." || before === "@" || (before === ":" && raw[j - 2] !== ":")
+      if (!symbol && scan.brackets === 0) {
+        if (JULIA_OPENERS.has(word) || (word === "type" && (scan.previous === "abstract" || scan.previous === "primitive"))) scan.depth++
+        else if (word === "end") {
+          scan.depth = Math.max(0, scan.depth - 1)
+          while (modules.length && scan.depth < modules.at(-1)!) modules.pop()
+        }
+      }
+      scan.previous = word
+      code += word
+      j += word.length
+      continue
+    }
+    code += ch
+    j++
+  }
+  return title === undefined ? { code } : { code, title }
+}
+
+/**
+ * Julia → top-level definitions with the docstrings and comments above them, in groups of about `size` characters.
+ * Module bodies count as top level; definitions inside functions, `begin`/`let` blocks or `@testset`s do not.
+ */
+export function juliaUnits(relpath: string, source: string, size = CODE_UNIT_CHARS): Omit<Unit, "id">[] {
+  const lines = trimBoilerplate(source.replace(/\r\n?/g, "\n").split("\n"), "python")
+  source = lines.join("\n")
+  const starts: Declaration[] = []
+  const commentOnly: boolean[] = []
+  const scan: JuliaScan = { depth: 0, brackets: 0, comment: 0, stack: [], previous: "" }
+  /** Block depths at which a module body starts: statements there are top level too. */
+  const modules: number[] = []
+  /** A statement that began at top level: its first line, code so far and first string. */
+  let pending: { line: number; code: string; title?: string } | undefined
+  /** The first line of a docstring waiting for the definition it documents. */
+  let doc: number | undefined
+  /** Functions defined inside other code (from code, not from docstrings), searchable as members. */
+  const nested = new Set<string>()
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]!
+    // A definition keyword at the margin while only brackets look open: the scanner lost track; start over there.
+    if (!scan.stack.length && !scan.comment && scan.brackets > 0 && /^(?:function|macro|(?:mutable\s+)?struct|module|abstract\s+type|const)\s/.test(raw)) {
+      scan.brackets = 0
+      scan.depth = modules.at(-1) ?? 0
+      pending = undefined
+    }
+    const base = modules.at(-1) ?? 0
+    const atTop = !pending && !scan.stack.length && !scan.comment && !scan.brackets && scan.depth === base
+    const startsInComment = scan.comment > 0
+    const { code, title } = juliaLine(raw, scan, modules)
+    if (!atTop && !pending) { const inner = /^\s*function\s+([^\s({]+)/u.exec(code); if (inner) nested.add(inner[1]!) }
+    if (atTop) {
+      if (!code.trim()) { if (raw.trim() && (startsInComment || /^\s*#/.test(raw))) commentOnly[i] = true; continue }
+      pending = { line: i, code: "", ...(title !== undefined && { title }) }
+    }
+    if (!pending) continue
+    pending.code += ` ${code}`
+    if (pending.title === undefined && title !== undefined) pending.title = title
+    if ((scan.stack.length || scan.brackets || scan.comment) && i - pending.line < 40) continue
+    const statement = pending.code.trim()
+    const first = pending.line
+    const firstString = pending.title
+    pending = undefined
+    // A docstring alone (`"""…"""`, `@doc raw"""…"""`) documents the next definition, which then starts at it.
+    const afterDoc = statement.replace(new RegExp(String.raw`^(?:@doc\s+)?(?:${JULIA_NAME})?""\s*`, "u"), "")
+    if (afterDoc !== statement && !afterDoc) { doc ??= first; continue }
+    // A bare name documented by the docstring before it, or by one in the same statement (`@doc "…" name`).
+    const documented = (doc !== undefined || afterDoc !== statement) && new RegExp(String.raw`^(?:${JULIA_NAME}\.)*${JULIA_NAME}$`, "u").test(afterDoc)
+    const name = juliaDeclaration(afterDoc !== statement ? afterDoc : statement, firstString?.trim()) ?? (documented ? afterDoc : undefined)
+    if (name) {
+      starts.push({ line: afterDoc !== statement ? first : doc ?? first, name })
+      if (name.startsWith("module ") && scan.depth > (modules.at(-1) ?? 0)) modules.push(scan.depth)
+    }
+    doc = undefined
+  }
+  // Functions defined inside other code (inner helpers, methods made in `let` blocks) are searchable by name.
+  const member = /^[ \t]+function\s+([^\s({]+)/gmu
   return groupDeclarations(relpath, source, lines, starts, j => !!commentOnly[j], size, part => [...part.matchAll(member)].map(m => m[1]!).filter(name => nested.has(name)))
 }
 

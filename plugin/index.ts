@@ -1,5 +1,5 @@
 import type { Plugin } from "@opencode/plugin"
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { isAbsolute, join } from "node:path"
@@ -43,17 +43,29 @@ const EXAMPLES = fileURLToPath(new URL("../examples/", import.meta.url))
 const JAI_RUNNER = fileURLToPath(new URL("../scripts/jai-examples.mjs", import.meta.url))
 const COMPILER_RUNNER = fileURLToPath(new URL("../scripts/compiler-examples.mjs", import.meta.url))
 
+/** The Julia version a Julia project was resolved with (julia_version in its Manifest.toml), if it is one. */
+function juliaProjectVersion(project: string): string | undefined {
+  try { return /^julia_version\s*=\s*"([^"]+)"/m.exec(readFileSync(join(project, "Manifest.toml"), "utf8"))?.[1] } catch { return undefined }
+}
+
 /** Where a tensor-compiler skill's tested examples, their runner, the Pixi environments and the pinned sources are. */
 export function compilerSkillNote(skill: string, places: { examples: string; runner: string; data: string }): string {
   const folder = join(places.examples, "compilers", skill)
   const copy = join(places.data, "compiler-examples")
   const run = `pixi exec --spec nodejs=24 node ${places.runner}`
+  // Skills with Julia examples (a Julia project in their folder): the same juliaup, Julia and depots as the runner.
+  const julia = juliaProjectVersion(folder)
+  const juliaLine = julia && [
+    `Julia for your own scripts (after one runner run; juliaup and the packages live in the copy, never in ~/.julia): JULIAUP_DEPOT_PATH=${join(copy, ".julia", "juliaup")} JULIA_DEPOT_PATH=${join(copy, ".julia", "depot")}: pixi run --manifest-path ${join(copy, "pixi.toml")} -e julia julia +${julia} --project=${join(copy, skill)} script.jl`,
+    juliaProjectVersion(join(folder, "next")) ? ` (the examples marked "# project: next" use --project=${join(copy, skill, "next")}).` : ".",
+  ].join("")
   return [
     "", "---",
     existsSync(folder)
-      ? `Tested examples for this skill: ${folder} (the first lines of each file say what it shows and which Pixi environment runs it). Run them: ${run} --skill ${skill} [--filter <name>]. They run from a copy in ${copy}; the first run installs the Pixi environments there (tvm, tinygrad, openxla; several GB).`
+      ? `Tested examples for this skill: ${folder} (the first lines of each file say what it shows and which Pixi environment runs it). Run them: ${run} --skill ${skill} [--filter <name>]. They run from a copy in ${copy}; the first run installs the Pixi environments there (tvm, tinygrad, openxla, tn, julia; several GB).`
       : `Tested examples for the tensor-compiler skills: ${join(places.examples, "compilers")}/<skill>. Run them: ${run} --skill <skill>; they run from a copy in ${copy}.`,
-    `Your own scripts in the same environments (after one runner run): pixi run --manifest-path ${join(copy, "pixi.toml")} -e tvm|tinygrad|openxla python script.py. Never pip-install TVM, tinygrad or JAX next to them.`,
+    `Your own scripts in the same environments (after one runner run): pixi run --manifest-path ${join(copy, "pixi.toml")} -e tvm|tinygrad|openxla|tn python script.py. Never pip-install TVM, tinygrad or JAX next to them.`,
+    ...(juliaLine ? [juliaLine] : []),
     `Pinned source trees: library_search with sources=[…] (the ids named in this skill) once the free references are downloaded (Settings → Know-how). The whole downloaded trees, including tests and the parts the index leaves out, are in ${join(places.data, "references")}/<id>/ for grep.`,
   ].join("\n") + "\n"
 }
@@ -195,8 +207,8 @@ export function createPlugin(): Plugin.Plugin {
           if (!settings.current().library) return
           editor.add({
             name: "library_catalog",
-            description: "List the reference library: free references (statistics, experiment design, datasets, ML evaluation, reporting standards, visualization, gnuplot, diagrams, Odin, C libraries, robotics, tensor compilers: TVM, tinygrad, StableHLO, XLA, IREE, MLIR), the Jai compiler's own lessons, module source and changelog when Jai is installed, and the user's own folders, each with what it is good for and its status (current, dated, superseded). Use it to pick sources, then library_search. Pass source=<id> for its table of contents.",
-            input: { type: "object", properties: { source: { type: "string", maxLength: 200 }, field: { type: "string", maxLength: 60, description: "e.g. statistics, ml, datasets, causal, clinical, gnuplot, diagrams, odin, jai, compilers, tvm, tinygrad, stablehlo, xla, iree, mlir" } }, additionalProperties: false } as never,
+            description: "List the reference library: free references (statistics, experiment design, datasets, ML evaluation, reporting standards, visualization, gnuplot, diagrams, Odin, C libraries, robotics, tensor compilers: TVM, tinygrad, StableHLO, XLA, IREE, MLIR and recent research papers, tensor networks: ITensor, TensorKit, contraction planners, decompositions), the Jai compiler's own lessons, module source and changelog when Jai is installed, and the user's own folders, each with what it is good for and its status (current, dated, superseded). Use it to pick sources, then library_search. Pass source=<id> for its table of contents.",
+            input: { type: "object", properties: { source: { type: "string", maxLength: 200 }, field: { type: "string", maxLength: 60, description: "e.g. statistics, ml, datasets, causal, clinical, gnuplot, diagrams, odin, jai, compilers, tvm, tinygrad, stablehlo, xla, iree, mlir, tensor-networks, itensor, julia" } }, additionalProperties: false } as never,
             options: { codemode: false },
             execute: async (raw: unknown, context) => {
               const input = raw as { source?: string; field?: string }
