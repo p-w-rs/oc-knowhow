@@ -1,7 +1,7 @@
 # oc-knowhow
 
 Expert know-how for OpenCode agents, plus a reference library they can search and cite. Skills load only when a
-task needs them; nothing changes how OpenCode itself works. macOS and Linux; the current OpenCode (2.4.2) and Pixi.
+task needs them; nothing changes how OpenCode itself works. macOS and Linux; the current OpenCode (2.4.3) and Pixi.
 
 | Area | Skills | What agents get |
 |---|---|---|
@@ -64,7 +64,7 @@ Everything stays on your computer; nothing is included in the plugin, its releas
 
 ## Install
 
-Requires the current [OpenCode](https://opencode.ai) (2.4.2; CLI or Desktop) and [Pixi](https://pixi.sh); macOS or Linux.
+Requires the current [OpenCode](https://opencode.ai) (2.4.3; CLI or Desktop) and [Pixi](https://pixi.sh); macOS or Linux.
 
 ```sh
 pixi exec git clone https://github.com/p-w-rs/oc-knowhow.git && cd oc-knowhow   # git from conda-forge

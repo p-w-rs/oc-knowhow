@@ -12,7 +12,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { GROUPS } from "../plugin/settings.ts"
 
-const OPENCODE_VERSION = process.env.OC_KNOWHOW_SMOKE_OPENCODE || "2.4.2"
+const OPENCODE_VERSION = process.env.OC_KNOWHOW_SMOKE_OPENCODE || "2.4.3"
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const cliPackage = `@opencode/cli-${process.platform}-${process.arch}`
 const prefix = path.join(root, ".local", `host-${OPENCODE_VERSION}`)
