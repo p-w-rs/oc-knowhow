@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: size is not a multiple of the page size on element 'memory_region' -->
+<system>
+    <memory_region name="buf" size="0x1800" />
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <map mr="buf" vaddr="0x4000000" perms="rw" />
+    </protection_domain>
+</system>

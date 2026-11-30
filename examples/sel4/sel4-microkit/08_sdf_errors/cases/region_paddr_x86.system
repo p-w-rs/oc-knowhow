@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- On x86-64 the tool does not know where memory will be, so a region whose physical address is wanted needs one. -->
+<!-- boards: x86_64_generic -->
+<!-- expect: setvar with 'region_paddr' for MR without a specified paddr is unsupported on x86-64 -->
+<system>
+    <memory_region name="dma" size="0x1000" />
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <map mr="dma" vaddr="0x4000000" perms="rw" />
+        <setvar symbol="buf_vaddr" region_paddr="dma" />
+    </protection_domain>
+</system>

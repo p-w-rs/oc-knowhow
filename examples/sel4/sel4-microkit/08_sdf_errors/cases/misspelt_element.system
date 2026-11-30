@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: invalid XML element 'protection_domian' -->
+<system>
+    <protection_domian name="a" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domian>
+</system>

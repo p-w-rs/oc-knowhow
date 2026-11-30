@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: stack size must be aligned to the smallest page size, 4096 bytes -->
+<system>
+    <protection_domain name="a" priority="100" stack_size="0x1800">
+        <program_image path="pd.elf" />
+    </protection_domain>
+</system>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: at least one protection domain must be defined -->
+<system>
+    <memory_region name="buf" size="0x1000" />
+</system>

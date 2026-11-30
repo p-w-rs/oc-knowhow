@@ -1,0 +1,19 @@
+[package]
+name = "server"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "server"
+path = "src/main.rs"
+test = false
+bench = false
+
+# rust-sel4 is not on crates.io: a git dependency, pinned by the tag that matches seL4 17.0.0 and Microkit 2.4.0
+# (Cargo.lock records the commit).
+[dependencies]
+sel4-microkit = { git = "https://github.com/seL4/rust-sel4", tag = "v6.0.0" }
+
+# A crate of its own, not part of an enclosing workspace
+[workspace]

@@ -1,0 +1,85 @@
+[workspace]
+name = "oc-knowhow-sel4-examples"
+description = "Tested examples for the seL4 skills: the seL4 kernel API, Microkit systems and the seL4 userland, on QEMU"
+channels = ["conda-forge"]
+# macOS 14 or newer: the only macOS wheels of sdfgen (sDDF's system-description generator) are for macOS 14+
+platforms = [{ platform = "osx-arm64", macos = "14.0" }, "linux-64", "linux-aarch64"]
+
+# Building seL4 systems: clang, clang++ and ld.lld cross-compile for every seL4 architecture from any host. conda-forge
+# has no GNU cross toolchains for bare-metal AArch64 or RISC-V, and none at all for macOS hosts.
+[dependencies]
+python = "3.13.*"
+clang = "23.*"
+# clang++: seL4_tools enables C++ for every project (sel4test's tests app links with it); without it CMake picks up
+# whatever clang++ the computer has
+clangxx = "23.*"
+lld = "23.*"
+llvm-tools = "23.*"
+# The target's libgcc.a and crtbegin.o for user-level programs (musllibc's link line asks for -lgcc -lgcc_eh): GCC's
+# runtime libraries for each Linux target, as noarch packages that install on any host. clang finds them with
+# --gcc-install-dir=$CONDA_PREFIX/lib/gcc/<arch>-conda-linux-gnu/<version>.
+libgcc-devel_linux-aarch64 = "16.2.*"
+libgcc-devel_linux-64 = "16.2.*"
+libgcc-devel_linux-riscv64 = "16.2.*"
+make = "*"
+cmake = "*"
+ninja = "*"
+dtc = "*"
+cpio = "*"
+git = "*"
+# What the seL4 kernel, seL4_tools and libsel4 build scripts import (seL4/tools/*.py, seL4_tools/cmake-tool/helpers)
+jinja2 = "*"
+pyyaml = "*"
+ply = "*"
+jsonschema = "*"
+pyelftools = "*"
+lxml = "*"
+python-libarchive-c = "*"
+typing_extensions = "*"
+# nanopb's generator (sel4test's RPC messages): the protobuf Python package and protoc
+protobuf = "*"
+libprotobuf = "*"
+
+[pypi-dependencies]
+pyfdt = "==0.3"
+
+[tasks]
+# Everything the examples need besides this environment, into .tools/ (QEMU builds in the `qemu` environment).
+sdk = { cmd = "bash tools/fetch-microkit-sdk.sh .tools", description = "Microkit SDK for this computer" }
+sources = { cmd = "bash tools/fetch-sel4-sources.sh .tools/sel4-tree", description = "pinned seL4 sources (git)" }
+setup = { depends-on = ["sdk", "sources", { task = "qemu", environment = "qemu" }], description = "QEMU, SDK, sources" }
+
+# QEMU's system emulators are not on conda-forge: tools/build-qemu.sh builds them from the release tarball in this
+# environment (its binaries keep a search path into it, so keep the environment).
+[feature.qemu.dependencies]
+python = "3.13.*"
+c-compiler = "*"
+make = "*"
+ninja = "*"
+pkg-config = "*"
+glib = "*"
+pixman = "*"
+zlib = "*"
+dtc = "*"
+# user-mode networking (-netdev user: DHCP, DNS and port forwarding without root) for the networking examples
+libslirp = "*"
+
+[feature.qemu.tasks]
+qemu = { cmd = "bash tools/build-qemu.sh .tools/qemu", description = "build QEMU 11.1.3 (about 2 minutes)" }
+
+# Rust protection domains (rust-sel4): stable Rust with its standard library sources (cargo -Z build-std rebuilds core
+# and alloc for the seL4 targets) and libclang (rust-sel4's build script runs bindgen over libsel4's headers).
+[feature.rust.dependencies]
+rust = "1.100.*"
+rust-src = "1.100.*"
+libclang = "23.*"
+
+# sDDF: its examples generate their system descriptions and component configurations with sdfgen (a Python package
+# with a native core), at the version sDDF 0.7.0's tools/meta/board.py requires
+[feature.sddf.pypi-dependencies]
+sdfgen = "==0.35.0"
+
+[environments]
+qemu = { features = ["qemu"], no-default-feature = true }
+rust = { features = ["rust"] }
+sddf = { features = ["sddf"] }

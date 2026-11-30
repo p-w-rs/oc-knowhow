@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: failed to parse attribute -->
+<!-- expect: priority="high" -->
+<system>
+    <protection_domain name="a" priority="high">
+        <program_image path="pd.elf" />
+    </protection_domain>
+</system>

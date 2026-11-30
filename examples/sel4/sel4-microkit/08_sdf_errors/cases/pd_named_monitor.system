@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: the PD name 'monitor' is reserved for the Microkit Monitor -->
+<system>
+    <protection_domain name="monitor" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+</system>

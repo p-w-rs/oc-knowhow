@@ -36,11 +36,15 @@ before(async () => {
   await toolEnv.ensure(line => console.log(line))
   archives.set("/v1.tar.gz", await archive({ "README.md": "# Version one\n", "src/a.c": "int one(void) { return 1; }\n", "extra/skip.c": "int skip;\n" }))
   archives.set("/v2.tar.gz", await archive({ "README.md": "# Version two\n", "src/a.c": "int two(void) { return 2; }\n", "src/b.c": "int b;\n" }))
+  archives.set("/globs.tar.gz", await archive({ "README.md": "# Globs\n", "docs/a.md": "a\n", "docs/sub/b.md": "b\n", "tools/x.py": "x = 1\n", "tools/sub/y.py": "y = 1\n", "spec/A.thy": "theory A\n", "top.xml": "<api/>\n", "deep/x/ROOT": "session X\n", "crates/one/src/lib.rs": "pub fn one() {}\n", "crates/one/logo.png": "png\n", "other/c.c": "int c;\n" }))
   server = createServer((req, res) => {
     requests.push(req.url ?? "")
     const body = archives.get(req.url ?? "")
     if (body) { res.writeHead(200, { "content-type": "application/gzip" }); res.end(body); return }
     if (req.url === "/doc.html") { res.writeHead(200, { "content-type": "text/html" }); res.end("<h1>Doc</h1>"); return }
+    // Like some publishers: a real PDF whose first byte is a line break, and a web page that only mentions %PDF-.
+    if (req.url === "/lead.pdf") { res.writeHead(200, { "content-type": "application/pdf" }); res.end("\n%PDF-1.4\n1 0 obj\n<< >>\nendobj\n%%EOF\n"); return }
+    if (req.url === "/login.pdf") { res.writeHead(200, { "content-type": "text/html" }); res.end("<!DOCTYPE html>\n<html><body>Sign in to read %PDF-1.7 files</body></html>\n"); return }
     // Like some sites: refuses Node's fetch (it sends sec-fetch-mode), serves curl.
     if (req.url === "/picky.html") {
       if (req.headers["sec-fetch-mode"]) { res.writeHead(403); res.end(); return }
@@ -74,6 +78,31 @@ test("a new pinned version replaces the downloaded tree in one step, without lef
   assert.deepEqual((await readdir(join(dir, "lib-source", "src"))).sort(), ["a.c", "b.c"])
   assert.equal((await referenceStates(dir, [tree("v2")]))[0]!.state, "downloaded")
   assert.deepEqual((await readdir(dir)).sort(), ["auto-download.json", "errors.json", "lib-source"], "no archives, staging or old trees left")
+})
+
+test("listed paths may be * patterns: the download keeps what they match, as the library reads them", async () => {
+  const dir = await scratch()
+  const globs: Reference = { ...tree("globs"), paths: ["README.md", "docs/*.md", "tools/*.py", "*.xml", "**/ROOT", "crates/*"] }
+  assert.deepEqual(await downloadReferences(dir, [globs], { tools }), {})
+  const files: string[] = []
+  const list = async (folder: string, rel: string): Promise<void> => {
+    for (const entry of await readdir(folder, { withFileTypes: true })) {
+      const child = rel ? `${rel}/${entry.name}` : entry.name
+      if (entry.isDirectory()) await list(join(folder, entry.name), child); else files.push(child)
+    }
+  }
+  await list(join(dir, "lib-source"), "")
+  assert.deepEqual(files.sort(), [".oc-knowhow-version", "README.md", "crates/one/src/lib.rs", "deep/x/ROOT", "docs/a.md", "tools/x.py", "top.xml"], "a pattern stays at its depth unless it has **; a matching folder is kept whole (without binaries)")
+})
+
+test("a PDF counts when %PDF- is in its first 1024 bytes (some start with a line break); a web page never does", async () => {
+  const dir = await scratch()
+  const lead: Reference = { id: "lead", title: "Lead", kind: "pdf", url: `${base}/lead.pdf`, status: "current" }
+  const login: Reference = { id: "login", title: "Login", kind: "pdf", url: `${base}/login.pdf`, status: "current" }
+  const errors = await downloadReferences(dir, [lead, login], { tools })
+  assert.deepEqual(Object.keys(errors), ["login"])
+  assert.match(errors.login!, /web page instead of the file/)
+  assert.deepEqual((await referenceStates(dir, [lead, login])).map(state => state.state), ["downloaded", "missing"])
 })
 
 test("automatic updates: only for users who downloaded before; failures wait 1 h, 4 h, then a day; a new URL retries at once", async () => {

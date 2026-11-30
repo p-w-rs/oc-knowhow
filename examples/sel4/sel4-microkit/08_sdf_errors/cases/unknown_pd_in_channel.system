@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: invalid PD name 'nobody' on element 'end' -->
+<system>
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+    <channel>
+        <end pd="a" id="0" />
+        <end pd="nobody" id="0" />
+    </channel>
+</system>

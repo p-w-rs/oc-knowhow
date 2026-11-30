@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Two protection domains, one channel, one shared memory region.
+  - The memory region is mapped into both, at different virtual addresses; the tool writes each mapping's address
+    into a variable of that PD (setvar_vaddr).
+  - The channel has an id at each end, chosen per PD: the client knows it as 3, the server as 7. The tool writes each
+    end's id into a variable (setvar_id), so the code needs no constants.
+  - pp="true" on the client's end lets the client make protected procedure calls (PPCs) to the server. A PPC may only
+    go to a PD of strictly higher priority: server 200 > client 100.
+-->
+<system>
+    <memory_region name="shared" size="0x1000" />
+
+    <protection_domain name="server" priority="200">
+        <program_image path="server.elf" />
+        <map mr="shared" vaddr="0x5000000" perms="rw" setvar_vaddr="shared" />
+    </protection_domain>
+
+    <protection_domain name="client" priority="100">
+        <program_image path="client.elf" />
+        <map mr="shared" vaddr="0x4000000" perms="rw" setvar_vaddr="shared" />
+    </protection_domain>
+
+    <channel>
+        <end pd="client" id="3" pp="true" setvar_id="server_channel" />
+        <end pd="server" id="7" setvar_id="client_channel" />
+    </channel>
+</system>

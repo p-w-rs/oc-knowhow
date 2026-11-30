@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ids are per protection domain: a may not use 3 twice, although b and c each have their own 3. -->
+<!-- expect: duplicate channel id: 3 in protection domain: 'a' -->
+<system>
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+    <protection_domain name="b" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+    <protection_domain name="c" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+    <channel>
+        <end pd="a" id="3" />
+        <end pd="b" id="3" />
+    </channel>
+    <channel>
+        <end pd="a" id="3" />
+        <end pd="c" id="3" />
+    </channel>
+</system>

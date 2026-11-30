@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- setvar writes a whole word: the variable must be exactly that size (small_var is a 32-bit integer). -->
+<!-- expect: setvar to non-word size symbol 'small_var' for PD 'a', symbol has size '4' bytes, expected size '8' -->
+<system>
+    <memory_region name="buf" size="0x1000" />
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <map mr="buf" vaddr="0x4000000" perms="rw" setvar_vaddr="small_var" />
+    </protection_domain>
+</system>

@@ -87,6 +87,21 @@ test("identity, tools, skills grouped by setting, example path filled in", async
   assert.doesNotMatch(h.skills.find(s => s.id === "tvm")!.content, /JULIA_DEPOT_PATH/, "only skills with Julia examples get the Julia line")
   assert.match(h.skills.find(s => s.id === "tensor-compilers")!.content, /Tested examples for the tensor-compiler skills: .*examples\/compilers\/<skill>/, "the hub has no folder of its own")
   assert.doesNotMatch(h.skills.find(s => s.id === "gnuplot")!.content, /compiler-examples/)
+  // seL4: each skill names its examples, the runner, where to put your own system, and the pinned sources.
+  const sel4 = ["sel4", "sel4-microkit", "sel4-sddf", "sel4-userland", "sel4-verification"]
+  for (const id of sel4) {
+    const skill = h.skills.find(s => s.id === id)
+    assert.ok(skill, `skill ${id} registered`)
+    assert.match(skill.content, /Pinned source trees and papers: library_search/, `${id} gets the seL4 note`)
+    assert.match(skill.content, /sel4-examples\/mine\/<name>\/ .*pixi run --manifest-path .*sel4-examples\/pixi\.toml/, `${id} says where your own system goes`)
+    assert.doesNotMatch(skill.content, /compiler-examples/)
+  }
+  assert.match(h.skills.find(s => s.id === "sel4-microkit")!.content, /Tested examples for this skill: .*examples\/sel4\/sel4-microkit .* --skill sel4-microkit/)
+  assert.match(h.skills.find(s => s.id === "sel4-verification")!.content, /Tested examples for the seL4 skills: .*examples\/sel4\/<skill>/, "no examples folder of its own")
+  await h.rpc().update({ sel4: false })
+  assert.ok(!h.skills.some(s => sel4.includes(s.id)), "the seL4 group can be turned off")
+  assert.ok(h.skills.some(s => s.id === "tvm"))
+  await h.rpc().update({ sel4: true })
   await h.rpc().update({ compilers: false })
   assert.ok(!h.skills.some(s => compilers.includes(s.id)), "the compilers group can be turned off")
   assert.ok(h.skills.some(s => s.id === "gnuplot"))

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Who handles a fault:
+  - worker is a child of supervisor (nested <protection_domain> with an id): the kernel sends the worker's faults to
+    the supervisor's endpoint (badge bit 62 + the child id), and libmicrokit calls the supervisor's fault(). The
+    supervisor also gets the worker's TCB capability, which microkit_pd_restart/stop/resume use.
+  - crasher is a root PD: its faults go to the Microkit monitor, which prints a report and leaves it blocked.
+-->
+<system>
+    <memory_region name="read_only" size="0x1000" />
+
+    <protection_domain name="supervisor" priority="200">
+        <program_image path="supervisor.elf" />
+        <protection_domain name="worker" id="1" priority="100">
+            <program_image path="worker.elf" />
+            <map mr="read_only" vaddr="0x4000000" perms="r" setvar_vaddr="read_only" />
+        </protection_domain>
+    </protection_domain>
+
+    <protection_domain name="crasher" priority="150">
+        <program_image path="crasher.elf" />
+    </protection_domain>
+</system>

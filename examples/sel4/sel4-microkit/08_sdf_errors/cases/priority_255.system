@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 255 is the monitor's priority; protection domains get 0..254. -->
+<!-- expect: priority must be between 0 and 254 on element 'protection_domain' -->
+<system>
+    <protection_domain name="a" priority="255">
+        <program_image path="pd.elf" />
+    </protection_domain>
+</system>

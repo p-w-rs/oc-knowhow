@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: missing 'program_image' element on protection_domain: 'a' -->
+<system>
+    <protection_domain name="a" priority="100">
+    </protection_domain>
+</system>

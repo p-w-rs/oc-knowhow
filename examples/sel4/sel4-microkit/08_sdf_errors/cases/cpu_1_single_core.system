@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The debug configuration has one core; the smp-* configurations have more. -->
+<!-- expect: cpu core must be less than 1, got 1 -->
+<system>
+    <protection_domain name="a" priority="100" cpu="1">
+        <program_image path="pd.elf" />
+    </protection_domain>
+</system>

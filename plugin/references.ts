@@ -9,7 +9,7 @@ import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
-import { untar, type SourceInput } from "./library.js"
+import { pathSelector, untar, type SourceInput } from "./library.js"
 
 export interface Reference extends Omit<SourceInput, "kind" | "path"> { readonly kind: "pdf" | "html" | "link" | "gnuplot-source" | "source-tree"; readonly url: string; readonly sha256?: string }
 export const REFERENCES_FILE = fileURLToPath(new URL("../references.json", import.meta.url))
@@ -41,12 +41,16 @@ export async function referenceStates(directory: string, references: readonly Re
 
 const run = promisify(execFile)
 
-/** Checks that a download is the kind of file expected (sites sometimes answer with a web page instead). */
-async function looksRight(path: string, kind: Reference["kind"]): Promise<boolean> {
-  const head = Buffer.alloc(8)
+/**
+ * Checks that a download is the kind of file expected (sites sometimes answer with a web page instead). PDF readers
+ * accept the `%PDF-` header anywhere in the first 1024 bytes, and some publishers' files start with a line break.
+ */
+export async function looksRight(path: string, kind: Reference["kind"]): Promise<boolean> {
+  const head = Buffer.alloc(1024)
   const handle = await open(path, "r")
-  try { await handle.read(head, 0, 8, 0) } finally { await handle.close() }
-  if (kind === "pdf") return head.subarray(0, 5).toString() === "%PDF-"
+  let size = 0
+  try { size = (await handle.read(head, 0, head.length, 0)).bytesRead } finally { await handle.close() }
+  if (kind === "pdf") { const start = head.subarray(0, size).toString("latin1"); return start.includes("%PDF-") && !/^\s*</.test(start) }
   if (isTree(kind)) return head[0] === 0x1f && head[1] === 0x8b
   return true
 }
@@ -314,14 +318,18 @@ export async function referenceSources(directory: string, references: readonly R
 }
 
 
-/** Keeps only the listed paths (files or directories, relative to the tree root) of a downloaded source tree. */
+/**
+ * Keeps only the listed paths of a downloaded source tree: files or directories relative to the tree root, or `*`
+ * patterns over them ("docs/*.md", "**\/ROOT"), read the same way as when the tree is indexed.
+ */
 async function prune(root: string, keep: readonly string[]): Promise<void> {
-  const wanted = keep.map(path => path.replace(/^\/+|\/+$/g, ""))
+  const wanted = keep.map(path => path.replace(/^\/+|\/+$/g, "")).filter(path => !path.includes("*"))
+  const patterns = keep.filter(path => path.includes("*")).map(pathSelector)
   const visit = async (dir: string, rel: string): Promise<void> => {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       const childRel = rel ? `${rel}/${entry.name}` : entry.name
-      if (wanted.some(path => childRel === path || childRel.startsWith(`${path}/`))) { if (entry.isDirectory()) await dropBinaries(join(dir, entry.name)); else if (BINARY.test(entry.name)) await rm(join(dir, entry.name), { force: true }); continue }
-      if (entry.isDirectory() && wanted.some(path => path.startsWith(`${childRel}/`))) { await visit(join(dir, entry.name), childRel); continue }
+      if (wanted.some(path => childRel === path || childRel.startsWith(`${path}/`)) || patterns.some(pattern => pattern.match(childRel))) { if (entry.isDirectory()) await dropBinaries(join(dir, entry.name)); else if (BINARY.test(entry.name)) await rm(join(dir, entry.name), { force: true }); continue }
+      if (entry.isDirectory() && (wanted.some(path => path.startsWith(`${childRel}/`)) || patterns.some(pattern => pattern.descend(childRel)))) { await visit(join(dir, entry.name), childRel); continue }
       await rm(join(dir, entry.name), { recursive: true, force: true })
     }
   }

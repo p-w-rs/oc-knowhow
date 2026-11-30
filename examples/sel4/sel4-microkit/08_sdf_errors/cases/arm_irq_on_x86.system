@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- x86-64 interrupts are I/O APIC pins (<irq pin=… vector=…>) or MSIs (<irq pcidev=…>), not irq numbers. -->
+<!-- boards: x86_64_generic -->
+<!-- expect: ARM and RISC-V IRQs are not supported on x86 -->
+<system>
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <irq irq="33" id="1" />
+    </protection_domain>
+</system>

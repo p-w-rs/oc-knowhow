@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Only a warning: the image is built (exit status 0). -->
+<!-- exit: 0 -->
+<!-- expect: WARNING: unused memory region 'spare' -->
+<system>
+    <memory_region name="spare" size="0x1000" />
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+</system>

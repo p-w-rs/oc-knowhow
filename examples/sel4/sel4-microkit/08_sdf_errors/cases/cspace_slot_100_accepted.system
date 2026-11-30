@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A pitfall, not an error: the tool accepts <cspace> slots up to 127 and its report shows "Slot: 100", but the root
+     CNode has 64 slots and the capDL initialiser addresses it with 6 bits, so at run time the capability is in slot
+     100 & 63 = 36, and microkit_cspace_root_slot_to_cptr(100) returns seL4_CapNull. Use slots 1..63. -->
+<!-- exit: 0 -->
+<!-- expect: MICROKIT|CAPDL SPEC -->
+<system>
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <cspace>
+            <cap_tcb slot="100" pd="b" />
+        </cspace>
+    </protection_domain>
+    <protection_domain name="b" priority="50">
+        <program_image path="pd.elf" />
+    </protection_domain>
+</system>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: which overlaps with map for 'one' -->
+<system>
+    <memory_region name="one" size="0x2000" />
+    <memory_region name="two" size="0x1000" />
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <map mr="one" vaddr="0x4000000" perms="rw" />
+        <map mr="two" vaddr="0x4001000" perms="rw" />
+    </protection_domain>
+</system>

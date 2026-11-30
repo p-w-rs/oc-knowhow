@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- On ARM and RISC-V the tool knows the board's memory: it emulates the kernel's boot and the initialiser's
+     allocations, so a system that does not fit fails here, not at boot. 3 GiB on a 2 GiB board: -->
+<!-- boards: qemu_virt_aarch64 qemu_virt_riscv64 -->
+<!-- expect: ran out of untypeds for allocating objects of size 2 MiB -->
+<!-- expect: could not allocate all required kernel objects -->
+<system>
+    <memory_region name="huge" size="0xc0000000" page_size="0x200000" />
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <map mr="huge" vaddr="0x40000000" perms="rw" />
+    </protection_domain>
+</system>

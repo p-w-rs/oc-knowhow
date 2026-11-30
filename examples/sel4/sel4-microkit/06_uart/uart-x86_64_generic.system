@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  x86-64 PC: the 16550 at COM1, I/O ports 0x3f8-0x3ff, ISA interrupt 4 = pin 4 of the first I/O APIC. vector is the
+  number the kernel delivers it as (0..107; sDDF uses 0 for this UART). trigger and polarity are Microkit's
+  defaults, the ones sDDF's pc99 serial driver uses too.
+-->
+<system>
+    <protection_domain name="uart" priority="254">
+        <program_image path="uart.elf" />
+        <ioport id="0" addr="0x3f8" size="8" setvar_id="com1_id" setvar_addr="com1_addr" />
+        <irq id="1" ioapic="0" pin="4" vector="0" trigger="level" polarity="high" setvar_id="uart_irq" />
+    </protection_domain>
+</system>

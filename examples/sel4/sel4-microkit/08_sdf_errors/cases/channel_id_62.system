@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Channel ids are bits of a 64-bit badge whose top two bits mark PPCs and faults: ids 0..61. -->
+<!-- expect: id must be < 62 on element 'end' -->
+<system>
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+    <protection_domain name="b" priority="200">
+        <program_image path="pd.elf" />
+    </protection_domain>
+    <channel>
+        <end pd="a" id="62" />
+        <end pd="b" id="0" />
+    </channel>
+</system>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- setvar_vaddr names a variable the tool writes the mapping's address into; pd.elf has no such symbol. -->
+<!-- expect: could not patch symbol 'no_such_symbol' in program image for PD 'a' -->
+<!-- expect: no symbol named 'no_such_symbol' found -->
+<system>
+    <memory_region name="buf" size="0x1000" />
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <map mr="buf" vaddr="0x4000000" perms="rw" setvar_vaddr="no_such_symbol" />
+    </protection_domain>
+</system>

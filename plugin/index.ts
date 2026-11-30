@@ -42,6 +42,7 @@ export const TOOLS_MANIFEST = fileURLToPath(new URL("../tools/", import.meta.url
 const EXAMPLES = fileURLToPath(new URL("../examples/", import.meta.url))
 const JAI_RUNNER = fileURLToPath(new URL("../scripts/jai-examples.mjs", import.meta.url))
 const COMPILER_RUNNER = fileURLToPath(new URL("../scripts/compiler-examples.mjs", import.meta.url))
+const SEL4_RUNNER = fileURLToPath(new URL("../scripts/sel4-examples.mjs", import.meta.url))
 
 /** The Julia version a Julia project was resolved with (julia_version in its Manifest.toml), if it is one. */
 function juliaProjectVersion(project: string): string | undefined {
@@ -67,6 +68,24 @@ export function compilerSkillNote(skill: string, places: { examples: string; run
     `Your own scripts in the same environments (after one runner run): pixi run --manifest-path ${join(copy, "pixi.toml")} -e tvm|tinygrad|openxla|tn python script.py. Never pip-install TVM, tinygrad or JAX next to them.`,
     ...(juliaLine ? [juliaLine] : []),
     `Pinned source trees: library_search with sources=[…] (the ids named in this skill) once the free references are downloaded (Settings → Know-how). The whole downloaded trees, including tests and the parts the index leaves out, are in ${join(places.data, "references")}/<id>/ for grep.`,
+  ].join("\n") + "\n"
+}
+/**
+ * Where an seL4 skill's tested examples are, how to run them in QEMU, how to build your own system with the same
+ * toolchain, and where the pinned sources are.
+ */
+export function sel4SkillNote(skill: string, places: { examples: string; runner: string; data: string }): string {
+  const folder = join(places.examples, "sel4", skill)
+  const copy = join(places.data, "sel4-examples")
+  const mine = join(copy, "mine")
+  const run = `pixi exec --spec nodejs=24 node ${places.runner}`
+  return [
+    "", "---",
+    existsSync(folder)
+      ? `Tested examples for this skill: ${folder} (each Makefile's first lines say what it shows, its configurations and its Pixi environment). Run them: ${run} --skill ${skill} [--filter <name>] [--config <configuration>]. They run from a copy in ${copy}; the first run installs the Pixi environments there (about 4 GB), builds QEMU, downloads the Microkit SDK and fetches the pinned seL4 sources (another 0.5-1 GB, a few minutes).`
+      : `Tested examples for the seL4 skills: ${join(places.examples, "sel4")}/<skill>. Run them: ${run} --skill <skill>; they run from a copy in ${copy}.`,
+    `Your own system with the same toolchain (after one runner run): copy the closest example to ${mine}/<name>/ (the runner replaces the copy's example folders on every run, never mine/), keep its include of ../../common/*.mk, and run: pixi run --manifest-path ${join(copy, "pixi.toml")} [-e rust|sddf] make -C ${mine}/<name> run CONFIG=<configuration>. QEMU, the Microkit SDK and the seL4 sources are in ${join(copy, ".tools")}. Never install cross compilers, QEMU or the SDK on the system.`,
+    `Pinned source trees and papers: library_search with sources=[…] (the ids named in this skill) once the free references are downloaded (Settings → Know-how). The whole downloaded trees, including the parts the index leaves out, are in ${join(places.data, "references")}/<id>/ for grep.`,
   ].join("\n") + "\n"
 }
 const JAILS_QUERY = fileURLToPath(new URL("../scripts/jails-query.mjs", import.meta.url))
@@ -120,6 +139,7 @@ export function createPlugin(): Plugin.Plugin {
           try {
             const content = (await readFile(path, "utf8")) + (examples ? `\n\n---\nOn this computer the examples are in: ${join(EXAMPLES, examples)}\n` : "")
               + (group === "compilers" ? compilerSkillNote(id, { examples: EXAMPLES, runner: COMPILER_RUNNER, data }) : "")
+              + (group === "sel4" ? sel4SkillNote(id, { examples: EXAMPLES, runner: SEL4_RUNNER, data }) : "")
             return [{ group, id, path, content, description: /^description:\s*(.+)$/m.exec(content)?.[1] ?? id }]
           } catch (error) { problems.report(`skill ${id} not registered`, error); return [] }
         })))).flat()
@@ -207,8 +227,8 @@ export function createPlugin(): Plugin.Plugin {
           if (!settings.current().library) return
           editor.add({
             name: "library_catalog",
-            description: "List the reference library: free references (statistics, experiment design, datasets, ML evaluation, reporting standards, visualization, gnuplot, diagrams, Odin, C libraries, robotics, tensor compilers: TVM, tinygrad, StableHLO, XLA, IREE, MLIR and recent research papers, tensor networks: ITensor, TensorKit, contraction planners, decompositions), the Jai compiler's own lessons, module source and changelog when Jai is installed, and the user's own folders, each with what it is good for and its status (current, dated, superseded). Use it to pick sources, then library_search. Pass source=<id> for its table of contents.",
-            input: { type: "object", properties: { source: { type: "string", maxLength: 200 }, field: { type: "string", maxLength: 60, description: "e.g. statistics, ml, datasets, causal, clinical, gnuplot, diagrams, odin, jai, compilers, tvm, tinygrad, stablehlo, xla, iree, mlir, tensor-networks, itensor, julia" } }, additionalProperties: false } as never,
+            description: "List the reference library: free references (statistics, experiment design, datasets, ML evaluation, reporting standards, visualization, gnuplot, diagrams, Odin, C libraries, robotics, tensor compilers: TVM, tinygrad, StableHLO, XLA, IREE, MLIR and recent research papers, tensor networks: ITensor, TensorKit, contraction planners, decompositions, seL4: kernel, manual, proofs, Microkit, sDDF, LionsOS and the papers), the Jai compiler's own lessons, module source and changelog when Jai is installed, and the user's own folders, each with what it is good for and its status (current, dated, superseded). Use it to pick sources, then library_search. Pass source=<id> for its table of contents.",
+            input: { type: "object", properties: { source: { type: "string", maxLength: 200 }, field: { type: "string", maxLength: 60, description: "e.g. statistics, ml, datasets, causal, clinical, gnuplot, diagrams, odin, jai, compilers, tvm, tinygrad, stablehlo, xla, iree, mlir, tensor-networks, itensor, julia, sel4, verification" } }, additionalProperties: false } as never,
             options: { codemode: false },
             execute: async (raw: unknown, context) => {
               const input = raw as { source?: string; field?: string }

@@ -59,16 +59,25 @@ interface SyncRun { libraries: Libraries; signal?: AbortSignal; done: Promise<Sy
 
 const UNIT_CHARS = 6000
 /**
+ * File types a source tree indexes only when its reference lists them in `extensions`: proof and specification
+ * languages (Isabelle theories, literate Haskell, Haskell, SPIN models), interface and system descriptions (XML,
+ * Microkit .system, seL4 bitfield specs, capDL, CAmkES), assembly, linker scripts, makefiles, configuration and JSON.
+ * Most trees do not want them, and trees indexed before keep their sections.
+ */
+export const OPT_IN_FILES: ReadonlySet<string> = new Set([".thy", ".lhs", ".hs", ".xml", ".system", ".bf", ".pbf", ".s", ".ld", ".lds", ".mk", ".toml", ".yml", ".json", ".cabal", ".cdl", ".camkes", ".pml", ".promela"])
+/**
  * The formats source trees were read in, each with the file types whose reading it changed. A stored tree in an
  * older format is read again only if it contains such a file; otherwise it keeps its sections. v4 (1.7.8): Jai
  * here-strings. v5 (1.8.0): Python and Cython declarations, sphinx-gallery tutorials, reStructuredText titles,
  * TableGen records, and CUDA, Objective-C++ and TableGen files indexed for the first time. v6 (1.9.0): Julia files
- * indexed for the first time.
+ * indexed for the first time. v7 (1.10.0): the opt-in types (Isabelle, Haskell, XML, bitfield specs, assembly, linker
+ * scripts, makefiles, configuration, JSON, SPIN models), which trees index only when their reference lists them.
  */
 const READ_CHANGES: readonly (readonly [token: string, extensions: readonly string[]])[] = [
   ["v4", [".jai"]],
   ["v5", [".py", ".pyi", ".pyx", ".pxd", ".pxi", ".td", ".rst", ".cu", ".cuh", ".mm"]],
   ["v6", [".jl"]],
+  ["v7", [...OPT_IN_FILES]],
 ]
 const TREE_FORMAT = READ_CHANGES.at(-1)![0]
 /** File types changed since `token`, or undefined when the token is not a known older format (read again). */
@@ -315,6 +324,190 @@ export function trimBoilerplate(lines: readonly string[], style: "c" | "python",
   return out
 }
 
+// ------------------------------------------------------------------ opt-in file types (proofs, specs, descriptions)
+
+/**
+ * A license comment at the top of a file (`(* … *)`, `/* … *\/`, `{- … -}`, `<!-- … -->`, or a run of `%`, `--` or
+ * `#` lines) becomes one line, like trimBoilerplate does for C and Python: a complete comment of the same kind. Lines
+ * are blanked, not deleted, so line numbers stay right.
+ */
+function foldLicense(lines: readonly string[]): string[] {
+  const out = [...lines]
+  let start = 0
+  while (start < out.length && (!out[start]!.trim() || /^<\?xml/.test(out[start]!.trim()))) start++
+  const blocks: [RegExp, string, string][] = [[/^\s*\(\*/, "(*", "*)"], [/^\s*\/\*/, "/*", "*/"], [/^\s*\{-/, "{-", "-}"], [/^\s*<!--/, "<!--", "-->"]]
+  let end = -1
+  let folded = ""
+  const block = blocks.find(([open]) => open.test(out[start] ?? ""))
+  if (block) {
+    let j = start
+    while (j < out.length && !out[j]!.includes(block[2], j === start ? out[j]!.indexOf(block[1]) + block[1].length : 0)) j++
+    if (j < out.length && !out[j]!.slice(out[j]!.indexOf(block[2]) + block[2].length).trim()) end = j
+    folded = `${block[1]} license header, lines ${start + 1}–${end + 1} ${block[2]}`
+  } else {
+    const line = /^\s*(%|--|#)/.exec(out[start] ?? "")
+    if (line) { end = start; while (end + 1 < out.length && out[end + 1]!.trimStart().startsWith(line[1]!)) end++ }
+    folded = `${line?.[1] ?? "#"} (license header, lines ${start + 1}–${end + 1})`
+  }
+  if (end >= start + 2 && LICENSE_TEXT.test(out.slice(start, end + 1).join("\n"))) {
+    out[start] = folded
+    for (let k = start + 1; k <= end; k++) out[k] = ""
+  }
+  return out
+}
+
+/** Isabelle outer-syntax commands that start a unit when they begin a line at the margin. */
+const ISABELLE_COMMANDS = new Set(["chapter", "section", "subsection", "subsubsection", "text", "txt", "lemma", "lemmas", "theorem", "corollary", "proposition", "schematic_goal", "definition", "abbreviation", "fun", "function", "primrec", "datatype", "record", "type_synonym", "typedecl", "consts", "locale", "context", "interpretation", "global_interpretation", "sublocale", "axiomatization", "inductive", "inductive_set", "crunch", "crunches", "crunch_ignore", "requalify_consts", "requalify_facts", "requalify_types", "arch_requalify_consts", "arch_requalify_facts", "arch_requalify_types", "instantiation", "instance", "class", "termination", "method", "ML", "named_theorems", "declare", "notation", "session", "theory"])
+
+/**
+ * Isabelle theories (.thy) and session files (ROOT, ROOTS): a unit starts at a top-level command at the margin
+ * (`lemma`, `definition`, `crunch`, `section`, …), named by the command and its name (`lemma send_ipc_valid`,
+ * `definition get_message_info`, `crunch inv: set_extra_badge`, `section Getting and setting …`). Comments `(* … *)`
+ * nest; lines inside a quoted term or a cartouche (`text \<open>…\<close>`, `ML \<open>…\<close>`) never start a unit.
+ */
+export function isabelleUnits(relpath: string, source: string, size = CODE_UNIT_CHARS): Omit<Unit, "id">[] {
+  const lines = foldLicense(source.replace(/\r\n?/g, "\n").split("\n"))
+  source = lines.join("\n")
+  const starts: Declaration[] = []
+  const commentOnly: boolean[] = []
+  let comment = 0, cartouche = 0, quote = false
+  const codeOf = (raw: string): string => {
+    let code = ""
+    for (let j = 0; j < raw.length; j++) {
+      const ch = raw[j]!
+      if (quote) {
+        if (ch === "\\" && j + 1 < raw.length) { code += raw.slice(j, j + 2); j++; continue }
+        if (ch === "\"") quote = false
+        code += ch
+        continue
+      }
+      if (cartouche) {
+        if (raw.startsWith("\\<open>", j)) { cartouche++; code += "\\<open>"; j += 6; continue }
+        if (raw.startsWith("\\<close>", j)) { cartouche--; code += "\\<close>"; j += 7; continue }
+        code += ch
+        continue
+      }
+      if (raw.startsWith("(*", j)) { comment++; j++; continue }
+      if (comment) { if (raw.startsWith("*)", j)) { comment--; j++ } continue }
+      if (ch === "\"") quote = true
+      else if (raw.startsWith("\\<open>", j)) { cartouche++; code += "\\<open>"; j += 6; continue }
+      code += ch
+    }
+    return code
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]!
+    const free = !comment && !cartouche && !quote
+    const code = codeOf(raw)
+    if (!code.trim()) { if (raw.trim()) commentOnly[i] = true; continue }
+    if (!free || !/^[A-Za-z_]/.test(code)) continue
+    const command = /^([A-Za-z_]+)/.exec(code)![1]!
+    if (!ISABELLE_COMMANDS.has(command)) continue
+    // The name: after the command (and an optional "(in locale)" or attribute list), else on the next line.
+    const strip = (part: string) => part.replace(/\(in\s+[^)]*\)|\[[^\]]*\]/g, " ")
+    const own = strip(code.slice(command.length))
+    const rest = own.trim() ? own : strip(` ${lines[i + 1] ?? ""}`)
+    const text = /^\s*(?:\\<open>|")([^"\\]{1,60})/.exec(rest)?.[1]?.trim()
+    const name = /^\s*([A-Za-z_][\w'.]*)/.exec(rest)?.[1]
+    // crunch: `crunch f, g for prop[wp]: P` (current l4v, `for` often on the next line) or `crunch prop[wp]: f, g`
+    const both = `${own} ${strip(lines[i + 1] ?? "")}`
+    const modern = command.startsWith("crunch") ? /^\s*([\w'.]+(?:\s*,\s*[\w'.]+)*)\s+for\s+([\w'.]+)/.exec(both) : null
+    const classic = command.startsWith("crunch") && !modern ? /^\s*([\w'.]+)\s*:\s*([\w'.]+)/.exec(rest) : null
+    const label = ["chapter", "section", "subsection", "subsubsection", "text", "txt"].includes(command) ? text
+      : modern ? `${modern[1]} for ${modern[2]}` : classic ? `${classic[1]}: ${classic[2]}` : name ?? text
+    starts.push({ line: i, name: label ? `${command} ${label}` : command })
+  }
+  return groupDeclarations(relpath, source, lines, starts, j => !!commentOnly[j], size, () => [])
+}
+
+/**
+ * Haskell (.hs) and literate Haskell (.lhs, Bird style: code lines start with "> ", everything else is prose): a unit
+ * starts at a top-level declaration (a type signature `name :: …`, `data`, `newtype`, `type`, `class`, `instance`), and
+ * owns the prose or comment lines just above it. Equations that follow their signature stay with it.
+ */
+export function haskellUnits(relpath: string, source: string, size = CODE_UNIT_CHARS): Omit<Unit, "id">[] {
+  const literate = extname(relpath).toLowerCase() === ".lhs"
+  const lines = foldLicense(source.replace(/\r\n?/g, "\n").split("\n"))
+  source = lines.join("\n")
+  const starts: Declaration[] = []
+  const prose: boolean[] = []
+  let block = 0
+  let last: string | undefined
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]!
+    const isCode = !literate || /^>( |$)/.test(raw)
+    if (!isCode) { if (raw.trim()) prose[i] = true; continue }
+    const code = literate ? raw.slice(2) : raw
+    const wasBlock = block > 0
+    block += (code.match(/\{-/g) ?? []).length - (code.match(/-\}/g) ?? []).length
+    if (wasBlock || /^\s*(--|\{-)/.test(code)) { if (code.trim()) prose[i] = true; continue }
+    if (!/^[A-Za-z_(]/.test(code) || /^(module|import|where)\b/.test(code)) continue
+    const keyword = /^(data|newtype|type\s+family|type|class|instance)\s+(?:\([^)]*\)\s*=>\s*)?([A-Z][\w'.]*(?:\s+[A-Z(][\w'. ()]*)?)/.exec(code)
+    const signature = /^\(?([a-z_][\w']*|[!#$%&*+./<=>?@\\^|~-]+)\)?\s*::/.exec(code)
+    const equation = /^([a-z_][\w']*)\b/.exec(code)?.[1]
+    const name = keyword ? `${keyword[1]} ${keyword[2]!.trim()}` : signature?.[1] ?? (equation !== last ? equation : undefined)
+    if (!name) continue
+    last = signature?.[1] ?? equation
+    if (signature || keyword || name !== last || !starts.length || starts.at(-1)!.name !== name) starts.push({ line: i, name })
+  }
+  // Collapse an equation that directly follows its own signature into the signature's unit.
+  const merged = starts.filter((start, k) => k === 0 || start.name !== starts[k - 1]!.name)
+  // Literate Haskell needs a blank line between prose and code: the prose before that blank line belongs to the code.
+  return groupDeclarations(relpath, source, lines, merged, j => !!prose[j] || (!lines[j]!.trim() && j > 0 && !!prose[j - 1]), size, () => [])
+}
+
+/** XML element names whose `name` (or `id`) attribute names a unit: seL4's interface descriptions, Microkit systems,
+ *  repo manifests. */
+const XML_NAMED = /^\s*<(interface|method|syscall|struct|api|config|project|remote|protection_domain|memory_region|virtual_machine|channel|domain|session|test|set)\b[^>]*?\b(?:name|id|path)="([^"]+)"/
+
+/** XML (seL4's interface and syscall descriptions, manifests, test lists) and Microkit .system files. */
+export function xmlUnits(relpath: string, source: string, size = CODE_UNIT_CHARS): Omit<Unit, "id">[] {
+  const lines = foldLicense(source.replace(/\r\n?/g, "\n").split("\n"))
+  source = lines.join("\n")
+  const starts: Declaration[] = []
+  const commentOnly: boolean[] = []
+  let comment = false
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]!
+    const wasComment = comment
+    if (raw.includes("<!--")) comment = !raw.slice(raw.lastIndexOf("<!--")).includes("-->")
+    else if (comment && raw.includes("-->")) comment = false
+    if (wasComment || /^\s*<!--/.test(raw)) { if (raw.trim()) commentOnly[i] = true; continue }
+    const m = XML_NAMED.exec(raw)
+    if (m) starts.push({ line: i, name: `${m[1]} ${m[2]}` })
+  }
+  return groupDeclarations(relpath, source, lines, starts, j => !!commentOnly[j], size, () => [])
+}
+
+/** Line-based files whose units start at a pattern: seL4 bitfield specs, assembly, makefiles. */
+function patternUnits(relpath: string, source: string, size: number, start: RegExp, comment: RegExp): Omit<Unit, "id">[] {
+  const lines = foldLicense(source.replace(/\r\n?/g, "\n").split("\n"))
+  source = lines.join("\n")
+  const starts: Declaration[] = []
+  const commentOnly: boolean[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]!
+    if (comment.test(raw)) { commentOnly[i] = true; continue }
+    const m = start.exec(raw)
+    if (m) starts.push({ line: i, name: m.slice(1).filter(Boolean).join(" ") })
+  }
+  return groupDeclarations(relpath, source, lines, starts, j => !!commentOnly[j], size, () => [])
+}
+
+/** The units of an opt-in file type (see OPT_IN_FILES), or undefined for other files. */
+function optInUnits(relpath: string, source: string, size: number): Omit<Unit, "id">[] | undefined {
+  const ext = extname(relpath).toLowerCase()
+  const name = basename(relpath)
+  if (ext === ".thy" || name === "ROOT" || name === "ROOTS") return isabelleUnits(relpath, source, size)
+  if (ext === ".lhs" || ext === ".hs") return haskellUnits(relpath, source, size)
+  if (ext === ".xml" || ext === ".system") return xmlUnits(relpath, source, size)
+  if (ext === ".bf" || ext === ".pbf") return patternUnits(relpath, source, size, /^(block|tagged_union|base)\s+([A-Za-z_]\w*)?/, /^\s*--/)
+  if (ext === ".s") return patternUnits(relpath, source, size, /^(?:BEGIN_FUNC|ENTRY|FUNC)\(\s*(\w+)\s*\)|^([A-Za-z_][\w.$]*):(?!=)/, /^\s*(\/\/|#(?!\s*(define|if|include|else|endif))|\/?\*)/)
+  if (ext === ".mk" || name === "Makefile" || name === "GNUmakefile") return patternUnits(relpath, source, size, /^([A-Za-z_$.][\w.%/${}()-]*(?:\s+[\w.%/${}()-]+)*)\s*:(?![:=])|^(define)\s+(\w+)/, /^\s*#/)
+  if (OPT_IN_FILES.has(ext) || !ext) return chunk(source, size * 2).map(text => ({ heading: [relpath], text: `${relpath}\n\n${text}` }))
+  return undefined
+}
+
 /** Top-level declarations of one source file with the comments above them, in groups of about UNIT_CHARS. */
 export function codeUnits(relpath: string, source: string, size = CODE_UNIT_CHARS): Omit<Unit, "id">[] {
   const ext = extname(relpath).toLowerCase()
@@ -322,6 +515,8 @@ export function codeUnits(relpath: string, source: string, size = CODE_UNIT_CHAR
   if (PYTHON_FILES.has(ext)) return pythonUnits(relpath, source, size)
   if (ext === ".td") return tablegenUnits(relpath, source, size)
   if (ext === ".jl") return juliaUnits(relpath, source, size)
+  const special = optInUnits(relpath, source, size)
+  if (special) return special
   const odin = ext === ".odin"
   const raw = source.replace(/\r\n?/g, "\n").split("\n")
   const lines = odin ? raw : trimBoilerplate(raw, "c")
@@ -911,44 +1106,88 @@ export function changelogUnits(text: string): Omit<Unit, "id">[] {
   return units.filter(unit => unit.text.length > 10)
 }
 
+/**
+ * A `*` pattern over relative paths, in one pass: `**\/` is any number of folders (also none), `**` anything, `*`
+ * anything within a name. A pattern that matches a folder also matches everything in it ("modules/*\/examples").
+ */
+export function pathPattern(pattern: string): RegExp {
+  return new RegExp(`^${pattern.split(/(\*\*\/|\*\*|\*)/).map(part => part === "**/" ? "(?:.*/)?" : part === "**" ? ".*" : part === "*" ? "[^/]*" : part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("")}(?:/|$)`)
+}
+
+/**
+ * A `paths` entry with `*` ("docs/*.md", "spec/abstract/*.thy", "**\/ROOT"): `base` is the folder before the first
+ * pattern segment, `match` tells whether a file or folder matches (a matching folder counts with everything in it),
+ * and `descend` whether a folder can hold matches (on the way to `base`, or inside it no deeper than the pattern
+ * reaches; any depth with `**`). Used to index a tree and to prune a download alike.
+ */
+export function pathSelector(pattern: string): { readonly base: string; readonly match: (rel: string) => boolean; readonly descend: (rel: string) => boolean } {
+  const segments = pattern.replace(/^\/+|\/+$/g, "").split("/")
+  const base = segments.slice(0, Math.max(0, segments.findIndex(segment => segment.includes("*")))).join("/")
+  const regex = pathPattern(segments.join("/"))
+  const deep = pattern.includes("**")
+  return {
+    base,
+    match: rel => regex.test(rel),
+    descend: rel => base === rel || base.startsWith(`${rel}/`) || ((!base || rel.startsWith(`${base}/`)) && (deep || rel.split("/").length < segments.length)),
+  }
+}
+
 export interface TreeOptions { readonly paths?: readonly string[]; readonly exclude?: readonly string[]; readonly extensions?: readonly string[]; readonly signal?: AbortSignal; readonly maxFileBytes?: number }
 
 /**
- * The files of a source tree that get indexed: code files and README/Markdown under the kept paths. `exclude` entries
- * are path prefixes, or `*` patterns over the whole relative path ("**\/windows.jai", "modules/*\/examples"). Plain
- * text files (.txt) are kept only when `extensions` lists ".txt".
+ * The files of a source tree that get indexed: code files and README/Markdown under the kept paths. `paths` entries are
+ * folders or files, or `*` patterns ("docs/*.md", "spec/abstract/*.thy", "**\/ROOT"). `exclude` entries are path
+ * prefixes, or `*` patterns over the whole relative path ("**\/windows.jai", "modules/*\/examples"). Plain text files
+ * (.txt) and the OPT_IN_FILES types are kept only when `extensions` lists them; an `extensions` entry without a leading
+ * dot names whole files (ROOT, Makefile).
  */
 export async function sourceTreeFiles(root: string, options: TreeOptions = {}): Promise<{ rel: string; path: string; size: number; mtimeMs: number }[]> {
   // Unit tests drown real API matches in search results: skip them, except under a path the reference keeps on purpose.
   const kept = (rel: string) => (options.paths ?? []).some(path => { const p = path.replace(/\/$/, ""); return /(^|\/)tests?(\/|$)/.test(p) && (rel === p || rel.startsWith(`${p}/`)) })
-  // One pass over the pattern: `**/` is any number of folders (also none), `**` anything, `*` anything within a name.
-  const glob = (pattern: string) => new RegExp(`^${pattern.split(/(\*\*\/|\*\*|\*)/).map(part => part === "**/" ? "(?:.*/)?" : part === "**" ? ".*" : part === "*" ? "[^/]*" : part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("")}(?:/|$)`)
-  const patterns = (options.exclude ?? []).filter(pattern => pattern.includes("*")).map(glob)
+  const patterns = (options.exclude ?? []).filter(pattern => pattern.includes("*")).map(pathPattern)
   const excluded = (rel: string) => (options.exclude ?? []).some(pattern => !pattern.includes("*") && (rel === pattern || rel.startsWith(`${pattern.replace(/\/$/, "")}/`)))
     || patterns.some(pattern => pattern.test(rel))
     || /(^|\/)(\.git|node_modules|build|\.build|\.pixi)(\/|$)/.test(rel)
     || (!kept(rel) && (/(^|\/)(tests?|__tests__|testdata|test_data)(\/|$)/.test(rel) || /(^|\/)(test_[^/]*|[^/]*_tests?)\.(py|c|cc|cpp|rs|odin|jai)$/.test(rel)))
-  const wanted = (name: string) => {
+  const listed = new Set((options.extensions ?? []).map(entry => entry.startsWith(".") ? entry.toLowerCase() : entry))
+  /** Whether `extensions` names file types (not only whole files): then it also limits the code files. */
+  const types = [...listed].some(entry => entry.startsWith("."))
+  const wanted = (path: string) => {
+    const name = basename(path)
     const ext = extname(name).toLowerCase()
     if (ext === ".md" || ext === ".markdown" || ext === ".rst") return true
-    if (ext === ".txt") return !!options.extensions?.includes(".txt")
-    return CODE_FILES.has(ext) && (!options.extensions?.length || options.extensions.includes(ext))
+    if (listed.has(name) && !name.startsWith(".")) return true
+    if (ext === ".txt" || OPT_IN_FILES.has(ext)) return listed.has(ext)
+    return CODE_FILES.has(ext) && (!types || listed.has(ext))
   }
   const files: { rel: string; path: string; size: number; mtimeMs: number }[] = []
+  const seen = new Set<string>()
   const add = async (path: string, rel: string) => {
+    if (seen.has(rel)) return
     const info = await stat(path).catch(() => undefined)
-    if (info?.isFile() && info.size <= (options.maxFileBytes ?? 2 * 1024 * 1024)) files.push({ rel, path, size: info.size, mtimeMs: info.mtimeMs })
+    if (info?.isFile() && info.size <= (options.maxFileBytes ?? 2 * 1024 * 1024)) { seen.add(rel); files.push({ rel, path, size: info.size, mtimeMs: info.mtimeMs }) }
   }
-  const walk = async (dir: string, rel: string): Promise<void> => {
+  /** `only`: a `paths` pattern (pathSelector): the files it matches, and the folders that can hold such files. */
+  const walk = async (dir: string, rel: string, only?: ReturnType<typeof pathSelector>): Promise<void> => {
     options.signal?.throwIfAborted()
     for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
       const childRel = rel ? `${rel}/${entry.name}` : entry.name
       if (excluded(childRel)) continue
-      if (entry.isDirectory()) { await walk(join(dir, entry.name), childRel); continue }
-      if (entry.isFile() && wanted(entry.name)) await add(join(dir, entry.name), childRel)
+      if (entry.isDirectory()) {
+        if (!only || only.match(childRel)) await walk(join(dir, entry.name), childRel)
+        else if (only.descend(childRel)) await walk(join(dir, entry.name), childRel, only)
+        continue
+      }
+      if (entry.isFile() && wanted(entry.name) && (!only || only.match(childRel))) await add(join(dir, entry.name), childRel)
     }
   }
   for (const top of options.paths?.length ? options.paths : [""]) {
+    if (top.includes("*")) {
+      const selector = pathSelector(top)
+      const info = await stat(join(root, selector.base)).catch(() => undefined)
+      if (info?.isDirectory()) await walk(join(root, selector.base), selector.base, selector)
+      continue
+    }
     const target = join(root, top)
     const info = await stat(target).catch(() => undefined)
     if (!info) continue

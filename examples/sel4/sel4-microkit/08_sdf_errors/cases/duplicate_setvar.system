@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: setvar on symbol 'buf_vaddr' already exists -->
+<system>
+    <memory_region name="one" size="0x1000" />
+    <memory_region name="two" size="0x1000" />
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <map mr="one" vaddr="0x4000000" perms="rw" setvar_vaddr="buf_vaddr" />
+        <map mr="two" vaddr="0x5000000" perms="rw" setvar_vaddr="buf_vaddr" />
+    </protection_domain>
+</system>

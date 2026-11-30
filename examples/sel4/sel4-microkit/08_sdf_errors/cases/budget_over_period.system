@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- budget and period in microseconds (defaults 1000 and the budget: round robin) -->
+<!-- expect: budget (2000) must be less than, or equal to, period (1000) -->
+<system>
+    <protection_domain name="a" priority="100" budget="2000" period="1000">
+        <program_image path="pd.elf" />
+    </protection_domain>
+</system>

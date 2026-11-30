@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- boards: qemu_virt_aarch64 qemu_virt_riscv64 -->
+<!-- expect: x86 I/O APIC IRQ isn't supported on ARM and RISC-V -->
+<system>
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <irq id="1" pin="4" vector="0" />
+    </protection_domain>
+</system>

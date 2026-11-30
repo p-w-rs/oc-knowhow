@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Backend } from "./backend.js"
-import { changelogUnits, chunk, cleanPages, codeUnits, excerpt, folderSources, gnuplotDocUnits, htmlToText, isGalleryScript, jaiDeclarationName, jaiUnits, juliaDeclaration, juliaUnits, Library, markdownUnits, pdfUnits, pythonDeclaration, pythonUnits, rstUnits, sourceTreeFiles, sourceTreeUnits, tablegenUnits, trimBoilerplate } from "./library.js"
+import { changelogUnits, chunk, cleanPages, codeUnits, excerpt, folderSources, gnuplotDocUnits, haskellUnits, htmlToText, isabelleUnits, isGalleryScript, jaiDeclarationName, jaiUnits, juliaDeclaration, juliaUnits, Library, markdownUnits, OPT_IN_FILES, pdfUnits, pythonDeclaration, pythonUnits, rstUnits, sourceTreeFiles, sourceTreeUnits, tablegenUnits, trimBoilerplate, xmlUnits } from "./library.js"
 import { pdf } from "./testdocs.js"
 
 const dirs: string[] = []
@@ -432,36 +432,37 @@ test("an upgrade that changes how files are read re-reads only the trees that co
   await writeFile(join(root, "ops.py"), "def add(a, b):\n    return a + b\n")
   await writeFile(join(root, "Ops.td"), "def AddOp : Base_Op<\"add\"> {}\n")
   await writeFile(join(root, "mps.jl"), "\"\"\"An MPS.\"\"\"\nstruct MPS\n    data::Vector{Any}\nend\n\nlength(m::MPS) = length(m.data)\n")
+  await writeFile(join(root, "Ipc_A.thy"), "theory Ipc_A\nimports Main\nbegin\n\ndefinition\n  send :: \"nat\"\nwhere\n  \"send = 1\"\n\nend\n")
   const data = await scratch()
   const tree = (id: string, file: string, ext: string) => ({ id, title: id, kind: "source-tree" as const, path: root, version: "abc", paths: [file], extensions: [ext] })
-  const sources = [tree("jai-v3", "module.jai", ".jai"), tree("jai-v4", "module.jai", ".jai"), tree("odin-v3", "a.odin", ".odin"), tree("py-v4", "ops.py", ".py"), tree("td-v3", "Ops.td", ".td"), tree("odin-v1", "a.odin", ".odin"), tree("jl-v5", "mps.jl", ".jl"), tree("py-v5", "ops.py", ".py")]
+  const sources = [tree("jai-v3", "module.jai", ".jai"), tree("jai-v4", "module.jai", ".jai"), tree("odin-v3", "a.odin", ".odin"), tree("py-v4", "ops.py", ".py"), tree("td-v3", "Ops.td", ".td"), tree("odin-v1", "a.odin", ".odin"), tree("jl-v5", "mps.jl", ".jl"), tree("py-v5", "ops.py", ".py"), tree("thy-v6", "Ipc_A.thy", ".thy"), tree("py-v6", "ops.py", ".py")]
   const library = new Library(data, async () => undefined)
-  assert.equal((await library.sync([{ id: "references", name: "Free", sources }])).added, 8)
+  assert.equal((await library.sync([{ id: "references", name: "Free", sources }])).added, 10)
   // What older releases stored: the same fingerprints with an older format token (v3 before 1.7.8, v4 before 1.8.0,
-  // v5 before 1.9.0; "v1" never existed, so it is read again to be safe).
+  // v5 before 1.9.0, v6 before 1.10.0; "v1" never existed, so it is read again to be safe).
   const { readFile: read, writeFile: write } = await import("node:fs/promises")
   const stored = async (id: string) => JSON.parse((await read(join(data, "library", "sources", `references--${id}.jsonl`), "utf8")).split("\n")[0]!) as { fingerprint: string; indexedAt: string }
-  for (const [id, token] of [["jai-v3", "v3"], ["jai-v4", "v4"], ["odin-v3", "v3"], ["py-v4", "v4"], ["td-v3", "v3"], ["odin-v1", "v1"], ["jl-v5", "v5"], ["py-v5", "v5"]]) {
+  for (const [id, token] of [["jai-v3", "v3"], ["jai-v4", "v4"], ["odin-v3", "v3"], ["py-v4", "v4"], ["td-v3", "v3"], ["odin-v1", "v1"], ["jl-v5", "v5"], ["py-v5", "v5"], ["thy-v6", "v6"], ["py-v6", "v6"]]) {
     const file = join(data, "library", "sources", `references--${id}.jsonl`)
     const [first, ...rest] = (await read(file, "utf8")).split("\n")
     const item = JSON.parse(first!) as { fingerprint: string; indexedAt: string }
-    assert.match(item.fingerprint, /:v6$/)
-    item.fingerprint = item.fingerprint.replace(/:v6$/, `:${token}`)
+    assert.match(item.fingerprint, /:v7$/)
+    item.fingerprint = item.fingerprint.replace(/:v7$/, `:${token}`)
     item.indexedAt = "2026-01-01T00:00:00.000Z"
     await write(file, [JSON.stringify(item), ...rest].join("\n"))
     await rm(join(data, "library", "info", `references--${id}.json`), { force: true })
   }
   const report = await new Library(data, async () => undefined).sync([{ id: "references", name: "Free", sources }])
-  assert.deepEqual({ updated: report.updated, unchanged: report.unchanged }, { updated: 5, unchanged: 3 })
+  assert.deepEqual({ updated: report.updated, unchanged: report.unchanged }, { updated: 6, unchanged: 4 })
   const reread = [] as string[]
   for (const source of sources) {
     const item = await stored(source.id)
-    assert.match(item.fingerprint, /:v6$/, `${source.id} has the current format afterwards`)
+    assert.match(item.fingerprint, /:v7$/, `${source.id} has the current format afterwards`)
     if (item.indexedAt !== "2026-01-01T00:00:00.000Z") reread.push(source.id)
   }
-  assert.deepEqual(reread, ["jai-v3", "py-v4", "td-v3", "odin-v1", "jl-v5"], "Jai (since v3), Python and TableGen (since v4), Julia (since v5) and an unknown format are read again; Odin, current Jai and Python since v5 keep their sections")
+  assert.deepEqual(reread, ["jai-v3", "py-v4", "td-v3", "odin-v1", "jl-v5", "thy-v6"], "Jai (since v3), Python and TableGen (since v4), Julia (since v5), Isabelle (since v6) and an unknown format are read again; Odin, current Jai and Python since v5 keep their sections")
   const again = await new Library(data, async () => undefined).sync([{ id: "references", name: "Free", sources }])
-  assert.deepEqual({ updated: again.updated, unchanged: again.unchanged }, { updated: 0, unchanged: 8 })
+  assert.deepEqual({ updated: again.updated, unchanged: again.unchanged }, { updated: 0, unchanged: 10 })
 })
 
 test("Julia splits into top-level definitions with their docstrings; strings, comments and blocks don't confuse it", () => {
@@ -521,6 +522,92 @@ end
   assert.equal(juliaDeclaration("using LinearAlgebra"), undefined)
   // .jl goes through codeUnits too (source trees, single files).
   assert.ok(codeUnits("x.jl", "foo(x) = x\nbar = 3\n").some(u => /foo/.test(u.heading[1]!)))
+})
+
+test("opt-in file types are indexed only when a reference lists them; entries without a dot name whole files", async () => {
+  const root = await scratch()
+  for (const rel of ["a.c", "Ipc.thy", "api.xml", "ROOT", "Makefile", "docs/x.md", "notes.txt", "deep/ROOT"]) {
+    await mkdir(join(root, rel, ".."), { recursive: true })
+    await writeFile(join(root, rel), "x\n")
+  }
+  const rels = async (extensions?: string[]) => (await sourceTreeFiles(root, { ...(extensions && { extensions }) })).map(file => file.rel).sort()
+  assert.deepEqual(await rels(), ["a.c", "docs/x.md"], "without a list: code files and Markdown, no proofs, XML or named files")
+  assert.deepEqual(await rels(["ROOT"]), ["ROOT", "a.c", "deep/ROOT", "docs/x.md"], "a file name adds those files and keeps every code type")
+  assert.deepEqual(await rels([".thy", ".XML", "ROOT"]), ["Ipc.thy", "ROOT", "api.xml", "deep/ROOT", "docs/x.md"], "listed types (any case) replace the code types")
+  assert.ok(OPT_IN_FILES.has(".thy") && OPT_IN_FILES.has(".s") && !OPT_IN_FILES.has(".c"))
+})
+
+test("paths take * patterns: a pattern stays at its depth unless it has **; overlapping paths list a file once", async () => {
+  const root = await scratch()
+  for (const rel of ["spec/A.thy", "spec/sub/B.thy", "docs/one.md", "docs/sub/two.md", "top.xml", "deep/x/ROOT", "src/a.c"]) {
+    await mkdir(join(root, rel, ".."), { recursive: true })
+    await writeFile(join(root, rel), "x\n")
+  }
+  const files = await sourceTreeFiles(root, { paths: ["spec/*.thy", "docs/*.md", "*.xml", "**/ROOT", "spec/", "spec/A.thy"], extensions: [".thy", ".xml", "ROOT"] })
+  assert.deepEqual(files.map(file => file.rel).sort(), ["deep/x/ROOT", "docs/one.md", "spec/A.thy", "spec/sub/B.thy", "top.xml"])
+  const deep = await sourceTreeFiles(root, { paths: ["spec/**/*.thy"], extensions: [".thy"] })
+  assert.deepEqual(deep.map(file => file.rel).sort(), ["spec/A.thy", "spec/sub/B.thy"])
+  assert.deepEqual(await sourceTreeFiles(root, { paths: ["nothing/*.thy"], extensions: [".thy"] }), [], "a pattern under a missing folder")
+  await mkdir(join(root, "crates/one/src"), { recursive: true })
+  await writeFile(join(root, "crates/one/src/lib.rs"), "pub fn one() {}\n")
+  assert.deepEqual((await sourceTreeFiles(root, { paths: ["crates/*"] })).map(file => file.rel), ["crates/one/src/lib.rs"], "a pattern that matches a folder takes all of it")
+})
+
+test("Isabelle theories split at top-level commands; text, quotes and comments never start one", () => {
+  const thy = [
+    "(*", " * Copyright 2014, General Dynamics C4 Systems", " *", " * SPDX-License-Identifier: GPL-2.0-only", " *)", "",
+    "chapter \"IPC\"", "", "theory Ipc_A", "imports Tcb_A", "begin", "",
+    "section \\<open>Getting the message info\\<close>", "",
+    "definition", "  get_message_info :: \"obj_ref \\<Rightarrow> nat\"", "where", "  \"get_message_info t \\<equiv>", "lemma_like_word t\"", "",
+    "text \\<open>Capabilities can be transferred.", "lemma inside_text: the margin does not matter here", "\\<close>", "",
+    "(* lemma commented_out: \"x\" *)", "lemma send_ipc_valid[wp]:", "  \"\\<lbrace>P\\<rbrace> send \\<lbrace>P\\<rbrace>\"", "  by simp", "",
+    "crunch getMessageInfo, setExtraBadge", "  for inv[wp]: P", "", "crunch typ_at[wp]: setExtraBadge \"P\"", "", "end",
+  ].join("\n")
+  const units = isabelleUnits("spec/abstract/Ipc_A.thy", thy, 40)
+  const names = units.map(unit => unit.heading[1]!).join("\n")
+  for (const name of ["chapter IPC", "theory Ipc_A", "section Getting the message info", "definition get_message_info", "text Capabilities can be transferred.", "lemma send_ipc_valid", "crunch getMessageInfo, setExtraBadge for inv", "crunch typ_at: setExtraBadge"]) assert.match(names, new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), name)
+  assert.doesNotMatch(names, /inside_text|commented_out|lemma_like_word/)
+  assert.match(units[0]!.text, /\(\* license header, lines 1–5 \*\)/)
+  assert.doesNotMatch(units.map(unit => unit.text).join("\n"), /General Dynamics/)
+  // Session files (ROOT) go the same way.
+  assert.ok(codeUnits("proof/ROOT", "chapter \"Proofs\"\n\nsession Refine = BaseRefine +\n  theories \"Refine\"\n", 20).some(unit => /session Refine/.test(unit.heading[1]!)))
+})
+
+test("literate Haskell keeps a signature, its equations and the prose before it in one unit", () => {
+  const lhs = [
+    "%", "% Copyright 2014, General Dynamics C4 Systems", "%", "% SPDX-License-Identifier: GPL-2.0-only", "%", "",
+    "This module specifies endpoints.", "", "> module SEL4.Object.Endpoint (sendIPC) where", "", "> import SEL4.Machine", "",
+    "This function performs an IPC send operation.", "",
+    "> sendIPC :: Bool -> PPtr TCB -> Kernel ()", "", "The blocking case queues the thread.", "",
+    "> sendIPC True thread = queue thread", "> sendIPC False _ = return ()", "",
+    "An endpoint is idle when no thread waits.", "", "> data Endpoint = IdleEP | SendEP [PPtr TCB]", "",
+    "> isIdle :: Endpoint -> Bool", "> isIdle IdleEP = True", "> isIdle _ = False",
+  ].join("\n")
+  const units = haskellUnits("src/SEL4/Object/Endpoint.lhs", lhs, 200)
+  const names = units.map(unit => unit.heading[1]!)
+  assert.equal(names.filter(name => /sendIPC/.test(name)).length, 1, names.join(" | "))
+  assert.ok(names.some(name => /data Endpoint/.test(name)) && names.some(name => /isIdle/.test(name)), names.join(" | "))
+  const send = units.find(unit => /sendIPC/.test(unit.heading[1]!))!
+  assert.match(send.text, /This function performs an IPC send operation\.[\s\S]*sendIPC ::[\s\S]*sendIPC False/)
+  assert.doesNotMatch(units.find(unit => /^\(file header\)/.test(unit.heading[1]!))!.text, /IPC send operation/)
+  assert.doesNotMatch(units.map(unit => unit.text).join("\n"), /General Dynamics/)
+  assert.ok(codeUnits("Main.hs", "module Main where\n\n-- | The answer.\nanswer :: Int\nanswer = 42\n").some(unit => /answer/.test(unit.heading[1]!)))
+})
+
+test("XML descriptions, bitfield specs, assembly and makefiles are split at their own markers", () => {
+  const xml = "<?xml version=\"1.0\" ?>\n<!--\n     Copyright 2020, Data61, CSIRO\n     SPDX-License-Identifier: BSD-2-Clause\n-->\n<api name=\"ObjectApi\">\n    <interface name=\"seL4_TCB\" manual_name=\"TCB\">\n        <method id=\"TCBConfigure\" name=\"Configure\">\n            <brief>Set the parameters of a TCB</brief>\n        </method>\n    </interface>\n</api>\n"
+  const names = xmlUnits("libsel4/include/interfaces/object-api.xml", xml, 40).map(unit => unit.heading[1]!).join("\n")
+  assert.match(names, /interface seL4_TCB/)
+  assert.match(names, /method TCBConfigure/)
+  assert.ok(codeUnits("hello.system", "<system>\n  <protection_domain name=\"hello\" priority=\"1\">\n  </protection_domain>\n</system>\n").some(unit => /protection_domain hello/.test(unit.heading[1]!)))
+  const bf = codeUnits("structures_64.bf", "--\n-- Copyright 2020, Data61\n--\n-- SPDX-License-Identifier: GPL-2.0-only\n--\nblock null_cap {\n    padding 64\n    field capType 5\n}\n\n-- an endpoint\nblock endpoint_cap {\n    field capEPBadge 64\n}\ntagged_union cap capType {\n    tag null_cap 0\n}\n", 30).map(unit => unit.heading[1]!).join("\n")
+  for (const name of ["block null_cap", "block endpoint_cap", "tagged_union cap"]) assert.match(bf, new RegExp(name))
+  const asm = codeUnits("traps.S", "#include <config.h>\n\nBEGIN_FUNC(arm_vector_table)\n    b invalid\nEND_FUNC(arm_vector_table)\n\ncur_el_da:\n    b handle\n", 20).map(unit => unit.heading[1]!).join("\n")
+  assert.match(asm, /arm_vector_table/)
+  assert.match(asm, /cur_el_da/)
+  const mk = codeUnits("serial.mk", "IMAGES := a.elf b.elf\nCFLAGS += -Wall\n\n${IMAGES}: libsddf.a\n\tcc -o $@\n\n$(SYSTEM_FILE): meta.py\n\tpython meta.py\n\nqemu: loader.img\n\tqemu-system-aarch64\n", 20).map(unit => unit.heading[1]!).join("\n")
+  for (const name of ["${IMAGES}", "$(SYSTEM_FILE)", "qemu"]) assert.match(mk, new RegExp(name.replace(/[$(){}]/g, "\\$&")))
+  assert.doesNotMatch(mk, /IMAGES :=|CFLAGS/)
 })
 
 test("exclude patterns: ** spans any number of folders, * stays within one name", async () => {

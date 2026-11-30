@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A protected procedure call must go to a strictly higher priority: the immediate priority ceiling protocol, which
+     also rules out cycles of calls. -->
+<!-- expect: PPCs must be to protection domains of strictly higher priorities -->
+<system>
+    <protection_domain name="client" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+    <protection_domain name="server" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+    <channel>
+        <end pd="client" id="0" pp="true" />
+        <end pd="server" id="0" />
+    </channel>
+</system>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A Rust server and a C client: nothing here says which language a protection domain is written in.
+-->
+<system>
+    <memory_region name="shared" size="0x1000" />
+
+    <protection_domain name="server" priority="200">
+        <program_image path="server.elf" />
+        <map mr="shared" vaddr="0x4000000" perms="rw" setvar_vaddr="shared" />
+    </protection_domain>
+
+    <protection_domain name="client" priority="100">
+        <program_image path="client.elf" />
+        <map mr="shared" vaddr="0x4000000" perms="rw" setvar_vaddr="shared" />
+    </protection_domain>
+
+    <channel>
+        <end pd="client" id="0" pp="true" setvar_id="server_channel" />
+        <end pd="server" id="5" setvar_id="client_channel" />
+    </channel>
+</system>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- pp="true" marks the end that may call; only one end of a channel can. -->
+<!-- expect: cannot ppc bidirectionally on element 'channel' -->
+<system>
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+    <protection_domain name="b" priority="200">
+        <program_image path="pd.elf" />
+    </protection_domain>
+    <channel>
+        <end pd="a" id="0" pp="true" />
+        <end pd="b" id="0" pp="true" />
+    </channel>
+</system>

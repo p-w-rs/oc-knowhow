@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Temporal partitioning with the domain scheduler: the kernel runs the domains in a fixed cyclic schedule, and in each
+  slot only threads of that slot's domain may run; priorities order threads within a domain only.
+  greedy (priority 254, domain a) never blocks, yet modest (priority 1, domain b) gets its 3 ms every round.
+  The Microkit monitor always lives in domain 0, which must therefore be in the schedule (here: 2 ms in which nothing
+  else may run, so the idle thread runs once the monitor waits for faults).
+  With <domains>, every protection domain needs a domain attribute.
+-->
+<system>
+    <domains>
+        <domain name="monitor" id="0" />
+        <domain name="a" id="1" />
+        <domain name="b" id="2" />
+        <domain_schedule>
+            <schedule_entry domain="monitor" duration="2000 us" />
+            <schedule_entry domain="a" duration="5000 us" />
+            <schedule_entry domain="b" duration="3000 us" />
+        </domain_schedule>
+    </domains>
+
+    <memory_region name="counter" size="0x1000" />
+
+    <protection_domain name="greedy" priority="254" domain="a">
+        <program_image path="greedy.elf" />
+        <map mr="counter" vaddr="0x4000000" perms="rw" setvar_vaddr="counter" />
+    </protection_domain>
+
+    <protection_domain name="modest" priority="1" domain="b">
+        <program_image path="modest.elf" />
+        <map mr="counter" vaddr="0x4000000" perms="r" setvar_vaddr="counter" />
+        <cspace>
+            <cap_sc slot="1" pd="greedy" />
+            <cap_sc slot="2" pd="modest" />
+        </cspace>
+    </protection_domain>
+</system>

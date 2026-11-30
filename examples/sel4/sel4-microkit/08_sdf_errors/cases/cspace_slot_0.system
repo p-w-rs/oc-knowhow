@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- <cspace> puts capabilities to other PDs' TCBs, scheduling contexts or address spaces into this PD's root CNode;
+     slot 0 holds libmicrokit's own CNode. -->
+<!-- expect: The destination slot 0 has been reserved for Microkit CNode on element 'cap_tcb' -->
+<system>
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <cspace>
+            <cap_tcb slot="0" pd="b" />
+        </cspace>
+    </protection_domain>
+    <protection_domain name="b" priority="50">
+        <program_image path="pd.elf" />
+    </protection_domain>
+</system>

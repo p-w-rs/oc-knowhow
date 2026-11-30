@@ -1,0 +1,5 @@
+.pixi/
+.tools/
+build/
+work/
+__pycache__/

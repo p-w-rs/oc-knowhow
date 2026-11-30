@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  QEMU virt (RISC-V): a 16550 UART at physical address 0x10000000 (one byte per register), PLIC interrupt 10.
+-->
+<system>
+    <memory_region name="uart" size="0x1000" phys_addr="0x10000000" />
+
+    <protection_domain name="uart" priority="254">
+        <program_image path="uart.elf" />
+        <map mr="uart" vaddr="0x2000000" perms="rw" cached="false" setvar_vaddr="uart_base" />
+        <irq irq="10" id="1" trigger="level" setvar_id="uart_irq" />
+    </protection_domain>
+</system>

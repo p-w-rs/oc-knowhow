@@ -1,6 +1,6 @@
 [workspace]
 name = "oc-knowhow"
-version = "1.9.1"
+version = "1.10.0"
 description = "Expert know-how for OpenCode agents: data science (incl. Arrow, Polars), figures, ML, Odin, robotics (Zenoh, ROS 2, MCAP, Rerun, dora, simulators, OpenCV, robot math, MCUs), C libraries; a private reference library (books, papers, source code) with citations"
 channels = ["conda-forge"]
 platforms = ["osx-arm64", "osx-64", "linux-64", "linux-aarch64"]
@@ -26,6 +26,7 @@ setup-search = { cmd = "node --import tsx scripts/setup-search.mjs", depends-on 
 examples = { cmd = "node --import tsx scripts/examples.mjs", depends-on = ["deps"] }
 jai-examples = "node scripts/jai-examples.mjs"
 compiler-examples = "node scripts/compiler-examples.mjs"
+sel4-examples = "node scripts/sel4-examples.mjs"
 jails-build = "node scripts/jails-build.mjs"
 jails-query = "node scripts/jails-query.mjs"
 library = { cmd = "node --import tsx scripts/library.mjs", depends-on = ["deps"] }

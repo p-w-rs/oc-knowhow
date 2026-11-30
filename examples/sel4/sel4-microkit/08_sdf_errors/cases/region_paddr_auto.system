@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- <setvar region_paddr> writes a memory region's physical address into a variable (for DMA). Without a phys_addr
+     the tool picks one on ARM and RISC-V, where it knows the memory layout. -->
+<!-- boards: qemu_virt_aarch64 qemu_virt_riscv64 -->
+<!-- exit: 0 -->
+<!-- expect: MICROKIT|CAPDL SPEC -->
+<system>
+    <memory_region name="dma" size="0x1000" />
+    <protection_domain name="a" priority="100">
+        <program_image path="pd.elf" />
+        <map mr="dma" vaddr="0x4000000" perms="rw" />
+        <setvar symbol="buf_vaddr" region_paddr="dma" />
+    </protection_domain>
+</system>

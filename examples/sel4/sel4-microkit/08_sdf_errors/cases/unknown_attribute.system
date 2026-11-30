@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- expect: invalid attribute 'prio' on element 'protection_domain' -->
+<system>
+    <protection_domain name="a" prio="100">
+        <program_image path="pd.elf" />
+    </protection_domain>
+</system>
