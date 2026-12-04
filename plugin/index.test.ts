@@ -43,7 +43,8 @@ async function host(options: { deny?: (path: string) => boolean; jaiRoot?: strin
   const tools = new Map<string, { execute: (input: unknown, context: unknown) => Promise<{ content: string }> }>()
   const skills: { id: string; content: string }[] = []
   const transforms: ((editor: any) => void)[] = [], skillTransforms: ((editor: any) => void)[] = []
-  let rpc: any, context: any
+  let rpc: any
+  const sessionHooks: Record<string, (input: unknown) => Promise<void>> = {}
   const rebuild = () => { tools.clear(); for (const t of transforms) t({ add: (tool: any) => tools.set(tool.name, tool) }) }
   const rebuildSkills = () => { skills.length = 0; for (const t of skillTransforms) t({ add: (skill: any) => skills.push(skill) }) }
   const ctx = {
@@ -54,12 +55,12 @@ async function host(options: { deny?: (path: string) => boolean; jaiRoot?: strin
     tool: { transform: async (cb: any) => { transforms.push(cb); rebuild(); return { dispose: async () => {} } }, reload: async () => rebuild() },
     skill: { transform: async (cb: any) => { skillTransforms.push(cb); rebuildSkills(); return { dispose: async () => {} } }, reload: async () => rebuildSkills() },
     rpc: { register: async (_: unknown, handlers: any) => { rpc = handlers; return { dispose: async () => {} } } },
-    session: { hook: async (name: string, cb: any) => { if (name === "context") context = cb; return { dispose: async () => {} } } },
+    session: { hook: async (name: string, cb: any) => { sessionHooks[name] = cb; return { dispose: async () => {} } } },
   }
   const cleanup = await (options.factory ?? createPlugin)().setup(ctx as unknown as Plugin.Context) as () => Promise<void>
   const call = async (name: string, input: unknown) => (await tools.get(name)!.execute(input, { sessionID: "s", agent: "build", messageID: "m", id: "c", signal: new AbortController().signal })).content
   const until = async (check: () => Promise<boolean>) => { for (let i = 0; i < 400 && !(await check()); i++) await new Promise(r => setTimeout(r, 50)) }
-  const system = async (tools?: Record<string, unknown>) => { const input = { sessionID: "s", system: [] as { text: string }[], tools }; await context?.(input); return input.system.map(item => item.text).join("\n") }
+  const system = async (tools?: Record<string, unknown>, kind = "context") => { const input = { sessionID: "s", system: [] as { text: string }[], tools }; await sessionHooks[kind]?.(input); return input.system.map(item => item.text).join("\n") }
   return { data, tools, skills, call, until, cleanup, system, rpc: () => rpc }
 }
 
@@ -107,7 +108,9 @@ test("identity, tools, skills grouped by setting, example path filled in", async
   assert.ok(h.skills.some(s => s.id === "gnuplot"))
   await h.rpc().update({ compilers: true })
   assert.match(await h.system(), /library_search/)
+  for (const kind of ["generate", "compaction"]) assert.equal(await h.system(undefined, kind), await h.system(), `${kind}: the same system prompt as the agent's requests, so the provider's cache is reused`)
   assert.equal(await h.system({ read: {} }), "", "no hint for agents without the library tools")
+  assert.equal(await h.system({ read: {} }, "generate"), "")
   await h.rpc().update({ ml: false, library: false })
   assert.equal(h.tools.size, 0)
   assert.equal(await h.system(), "")

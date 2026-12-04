@@ -307,10 +307,15 @@ export function createPlugin(): Plugin.Plugin {
         }))
         toolsReady = true
 
-        registrations.push(await ctx.session.hook("context", async input => {
-          if (!settings.current().library || (input.tools && !("library_search" in input.tools))) return
-          input.system.push({ type: "text", text: LIBRARY_HINT } as never)
-        }))
+        // The same hint for the agent's requests and for keep-alive (OpenCode's warming), compaction and other generate
+        // requests: those reuse the provider's cache of the conversation only with the same system prompt.
+        const hint = async (input: { system?: unknown[]; tools?: Record<string, unknown> }) => {
+          if (!settings.current().library || !Array.isArray(input.system) || (input.tools && !("library_search" in input.tools))) return
+          input.system.push({ type: "text", text: LIBRARY_HINT })
+        }
+        registrations.push(await ctx.session.hook("context", hint))
+        registrations.push(await ctx.session.hook("generate", hint))
+        registrations.push(await ctx.session.hook("compaction", hint))
 
         const syncIfChanged = async (fresh: boolean) => {
           const last = syncedAt.get(data)
