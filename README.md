@@ -62,6 +62,12 @@ Everything stays on your computer; nothing is included in the plugin, its releas
 - Agents get a one-line reminder to check the library before quoting or citing anything (exact wording, numbers,
   syntax), instead of relying on memory.
 
+## In the terminal
+
+The OpenCode TUI has the same view: type `/knowhow` (or pick it in the command palette,
+Ctrl-P). It shows which skills agents get, the Jai compiler's folder, the reference library (downloading the free references, your folders, the index, meaning-based search) and recent problems. Secrets are typed into a masked field and go straight to the plugin,
+as in the desktop app; the agent only learns that they are set. The desktop app is unchanged.
+
 ## Install
 
 Requires the current [OpenCode](https://opencode.ai) (2.4.3; CLI or Desktop) and [Pixi](https://pixi.sh); macOS or Linux.
