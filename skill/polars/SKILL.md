@@ -167,7 +167,7 @@ up = df.upsample("ts", every="5ms").with_columns(pl.col("x").interpolate())  # r
 - C/Odin/Rust producers: anything exporting the Arrow C Stream Interface → `pl.scan_arrow_c_stream` or
   `pl.from_arrow(pa.RecordBatchReader._import_from_c(ptr))` (arrow skill §7).
 
-## 7. MCAP robotics logs → Polars (validated with mcap 1.6.0)
+## 7. MCAP robotics logs → Polars (validated with mcap 1.6.0 and 1.7.0)
 
 Decode once into plain Python lists or Arrow arrays, then build one frame — never append rows to a DataFrame:
 ```python

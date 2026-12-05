@@ -1,6 +1,6 @@
 ---
 name: dora
-description: Build robotics/AI dataflows with dora-rs 1.x — install (pip dora-rs-cli / release binary / cargo), dataflow YAML (nodes, inputs/outputs, timers dora/timer/millis|hz, queue_size/queue_policy, operators vs custom nodes, deploy.machine, restart policies, debug inspection), Python node API (dora.Node, event dicts, send_output with Arrow, send_output_raw zero-copy), Rust/C/C++ node APIs and prebuilt C libraries, zero-copy shared memory (pool size vs memlock, silent fallbacks, 64 MiB daemon limit), CLI lifecycle (run, up/start/list/logs/stop/down, validate, graph, doctor), record/replay (.drec), multi-daemon and multi-machine deployment over Zenoh (coordinator 6013, --machine-id, overlays, routers), reading dora traffic from plain Zenoh, ROS 2 bridge, node hub (dora-rerun, dora-yolo, opencv-video-capture), debugging, and when dora beats plain Zenoh. Load before writing or running a dora dataflow.
+description: Build robotics/AI dataflows with dora-rs 1.x — install (pip dora-rs-cli / release binary / cargo), dataflow YAML (nodes, inputs/outputs, timers dora/timer/millis|hz, queue_size/queue_policy, operators vs custom nodes, deploy.machine, restart policies, debug inspection), Python node API (dora.Node, event dicts, send_output with Arrow, send_output_raw zero-copy), Rust/C/C++ node APIs and prebuilt C libraries, zero-copy shared memory (pool size vs memlock, silent fallbacks, 64 MiB daemon limit), CLI lifecycle (run, up/start/list/logs/stop/down, validate, graph, doctor), record/replay (.drec) and recording export to MCAP / diff, multi-daemon and multi-machine deployment over Zenoh (coordinator 6013, --machine-id, overlays, routers), reading dora traffic from plain Zenoh, ROS 2 bridge, node hub (dora-rerun, dora-yolo, opencv-video-capture), debugging, and when dora beats plain Zenoh. Load before writing or running a dora dataflow.
 ---
 
 # dora-rs 1.x
@@ -8,32 +8,32 @@ description: Build robotics/AI dataflows with dora-rs 1.x — install (pip dora-
 dora runs a **dataflow**: a YAML graph of nodes (processes) that exchange **Apache Arrow** arrays. A coordinator and one
 daemon per machine start the nodes. Data goes node → node over **Zenoh** (shared memory on one host). For raw Zenoh see
 the **zenoh** skill, for ROS 2 the **zenoh-ros2** skill, for log files the **mcap** skill. Environments come from
-**pixi**. The reference library holds the v1.1.0 sources as `dora-source` (`docs/*.md`, `apis/`, `examples/`,
-`binaries/cli`) and `dora-hub-source`. Use `library_search` there for exact flags, YAML keys and signatures before
-writing them.
+**pixi**. The reference library holds the v1.2.0 sources as `dora-source` (`Changelog.md`, `docs/*.md`, `apis/`,
+`examples/`, `dora-schema.json`) and `dora-hub-source`. Use `library_search` there for exact flags, YAML keys and
+signatures before writing them.
 
-## 0. Ground truth (checked 13 Nov 2026, verify)
+## 0. Ground truth (checked 4 Dec 2026, verify)
 
 | Item | State |
 |---|---|
-| dora | **v1.1.0** (7 Oct 2026). 1.0 (2026) was the "adora → dora" consolidation, a clean break from 0.3.x/0.4.x: env vars, YAML keys (`_unstable_deploy` → `deploy`), CLI. `docs/migration-from-0.x.md` lists the changes. Blog posts and older answers describe 0.3. |
-| CLI | PyPI **`dora-rs-cli`** 1.1.0 (abi3 wheels: linux x86_64/aarch64/armv7, macOS arm64) gives a `dora` binary. Alternatives: the release tarball `dora-cli-<triple>.tar.gz` (one 96 MB binary), or `cargo install dora-cli --locked`. conda-forge `dora-rs` is stale (0.5.0, linux-64 only), so don't use it. |
-| Python API | PyPI **`dora-rs`** 1.1.0, `from dora import Node`. CPython ≥ 3.11 (abi3), no free-threaded builds. Keep it at the **same version as the CLI**. |
-| Rust | crate `dora-node-api = "=1.1.0"` (MSRV 1.95; Pixi `rust` 1.100 works). Arrow 59 internally, Zenoh **1.10.1** (features shared-memory, unstable, tcp, udp, unixsock; **no TLS/QUIC**). |
-| C / C++ | Release assets `dora-c-libraries-<triple>.tar.gz` / `dora-cpp-libraries-<triple>.tar.gz` (x86_64-linux, aarch64-linux, aarch64-apple-darwin, windows). These contain headers, a static lib and a CMake config. |
-| Not published | `dora-record-node`, `dora-replay-node` and `dora-ros2-bridge-node` are on neither crates.io nor PyPI, and not in the CLI tarball (see §6). |
-| Hub | `dora-rs/dora-hub` v0.5.0. Nodes on PyPI: `dora-rerun`, `dora-yolo`, `opencv-video-capture` 0.5.0 (each depends on `dora-rs>=0.3.9`, so pin `dora-rs==1.1.0` yourself). |
+| dora | **v1.2.0** (4 Dec 2026; v1.1.0 7 Oct). Read the "Upgrade notes" of `Changelog.md` before upgrading: 1.2.0 rejects input 1.1.0 accepted (duplicate YAML keys, inexact `cpu_affinity`, §1). 1.0 (2026) was the "adora → dora" consolidation, a clean break from 0.3.x/0.4.x: env vars, YAML keys (`_unstable_deploy` → `deploy`), CLI. `docs/migration-from-0.x.md` lists the changes. Blog posts and older answers describe 0.3. |
+| CLI | PyPI **`dora-rs-cli`** 1.2.0 (abi3 wheels: linux x86_64/aarch64/armv7/i686, musllinux, macOS arm64) gives a `dora` binary only. The release tarball `dora-cli-<triple>.tar.gz` (or `install.sh`) ships `dora` (98 MB) **plus** `dora-record-node` and `dora-replay-node` (§6). Or `cargo install dora-cli --locked`. conda-forge `dora-rs` is stale (0.5.0, linux-64 only), so don't use it. |
+| Python API | PyPI **`dora-rs`** 1.2.0, `from dora import Node`. CPython ≥ 3.11 (abi3), no free-threaded builds. Keep it at the **same version as the CLI**. |
+| Rust | crate `dora-node-api = "=1.2.0"` (MSRV 1.95; Pixi `rust` 1.100 works). Arrow 59 internally (feature `arrow-v58` for a converting hop), Zenoh **1.10.2** (1.1.0: 1.10.1; features shared-memory, unstable, tcp, udp, unixsock; **no TLS/QUIC**). |
+| C / C++ | Release assets **`dora-libraries-c-<triple>.tar.gz`** / `dora-libraries-cpp-<triple>.tar.gz` (renamed in 1.2.0 from `dora-c-libraries-…` / `dora-cpp-libraries-…`, also the folder inside; x86_64-linux, aarch64-linux, aarch64-apple-darwin, windows). They contain headers, a static lib (`libdora_node_api_c.a` 477 MB on x86_64) and a CMake config. |
+| Not published | `dora-ros2-bridge-node` is on neither crates.io nor PyPI and not in the CLI tarball. Since 1.2.0 `dora-record-node`/`dora-replay-node` are on crates.io and in the tarball (§6). |
+| Hub | `dora-rs/dora-hub` v0.5.0. Nodes on PyPI: `dora-rerun`, `dora-yolo`, `opencv-video-capture` 0.5.0 (each depends on `dora-rs>=0.3.9`, so pin `dora-rs==1.2.0` yourself). |
 
-Pixi setup (tested on linux-64, linux-aarch64 and osx-arm64):
+Pixi setup (1.2.0 tested on linux-64 and osx-arm64; 1.1.0 also on linux-aarch64):
 ```toml
 [dependencies]
 python = "3.12.*"
 numpy = "*"
 pyarrow = "*"
 [pypi-dependencies]
-dora-rs = "==1.1.0"
-dora-rs-cli = "==1.1.0"
-eclipse-zenoh = "==1.10.1"    # only if you also talk plain Zenoh; match dora's zenoh
+dora-rs = "==1.2.0"
+dora-rs-cli = "==1.2.0"
+eclipse-zenoh = "==1.10.2"    # only if you also talk plain Zenoh; match dora's zenoh
 ```
 Run everything inside `pixi run`. **Python pitfall (tested):** dora picks the node interpreter with `uv python find`,
 then `python`, then `python3`. Outside the Pixi env, a system `uv` won, and the nodes failed with
@@ -59,8 +59,14 @@ nodes:
     outputs: [count]
     restart_policy: on-failure         # never|on-failure|always, max_restarts, restart_delay, health_check_timeout
 ```
-- Inputs are `<node>/<output>`. Default queue: 10, `drop_oldest`. `backpressure` blocks the producer, but it **moves that
-  output off the zero-copy path for every consumer** (daemon path, 64 MiB limit).
+- Inputs are `<node>/<output>`. Default queue: 10, `drop_oldest` (since 1.2.0 a direct-Zenoh `drop_oldest` input
+  holds at most `queue_size` messages in total, so a slow consumer drops sooner). `backpressure` blocks the producer,
+  but it **moves that output off the zero-copy path for every consumer** (daemon path, 64 MiB limit).
+- 1.2.0 is stricter (tested): a repeated YAML key fails `dora validate` and `dora run` (`nodes[0].inputs: duplicate
+  entry with key "tick" at line 5 column 7`; 1.1.0 kept the last one silently); `cpu_affinity: [999]` passes
+  `validate` but the spawn fails (`cpu_affinity [999] of node producer could not be applied exactly (each core must
+  exist, be online, and be in the cpuset the daemon runs in)`); `path: talker` no longer resolves to a `talker/`
+  folder (`Could not find source path`). Runtime nodes need exactly one operator; operator ids can't contain `/`.
 - Other keys: `input_timeout` (closes the input → `INPUT_CLOSED`), `exit_when_nodes_finish: true` (timers otherwise
   keep a graph alive forever), `send_stdout_as` / `send_logs_as`, `min_log_level`, `cpu_affinity: [0,1]`,
   `output_framing: {out: arrow-ipc}`, `output_types`/`input_types` (`std/media/v1/Image` …, checked by `dora validate`),
@@ -118,10 +124,14 @@ C (`node_api.h`): `init_dora_context_from_env()`, `dora_next_event(ctx)`, `read_
 context. Build with the prebuilt archive:
 `cc node.c -I$L/include -L$L/lib -ldora_node_api_c -lm -lrt -ldl -pthread -o build/node` (macOS per the example
 README: `-framework CoreServices -framework Security -l System -l resolv -l pthread -l c -l m`). The binary is about 83 MB (the whole Rust runtime is linked statically).
-**Pitfall (tested):** `read_dora_input_data` only exposes **UInt8** arrays. A float64 input gives `NULL, 0` plus an
-error log line, so send raw bytes (`send_output_raw` / `bytes`) to C nodes. In C++, `dora-node-api.h` + `src/*.cc` (cxx
-bridge) must be compiled with your code. 1.1.0 added `DoraEventType::NodeRestarted`, so give every `switch` a `default`.
-**Odin (tested, dev-2026-11a, Linux x86_64)**: the C API is plain C (opaque `rawptr`s, no blobs), so it binds directly:
+**Pitfall (tested):** `read_dora_input_data` only exposes **UInt8** arrays. A float64 input gives `NULL, 0` (1.2.0:
+470/470 inputs read as length 0, and the `tracing::error` the library emits did not appear in `dora run` output or
+`out/<uuid>/log_*.jsonl`), so send raw bytes (`send_output_raw` / `bytes`) to C nodes and check `len`. Since 1.2.0 a
+UInt8 input with null slots is refused the same way (C++ returns an error). In C++, `dora-node-api.h` + `src/*.cc`
+(cxx bridge) must be compiled with your code. 1.1.0 added `DoraEventType::NodeRestarted`, so give every `switch` a
+`default`.
+**Odin (tested, dev-2026-11a and dev-2026-12, Linux x86_64)**: the C API is plain C (opaque `rawptr`s, no blobs), so it
+binds directly:
 ```odin
 foreign import dora {"libdora_node_api_c.a", "system:m", "system:rt", "system:dl", "system:pthread"}
 Event_Type :: enum c.int { Stop, Input, InputClosed, Error, Unknown }
@@ -138,7 +148,7 @@ foreign dora {
 ```
 Put the `.a` next to the package and run `odin build odin-sink -out:build/odin_sink -o:speed` inside `pixi run`. Result:
 275/275 raw 800 KB inputs, with element 0 (the sequence number) read correctly through `(cast(^f64)data_p)^` (see
-**odin**).
+**odin**). Rebuilt unchanged with Odin dev-2026-12 and the 1.2.0 archive: 3.3 s build, 475/475 inputs in a 10 s run.
 
 ## 4. CLI (tested)
 
@@ -157,20 +167,27 @@ dora top | dora topic echo|hz|info|pub -d <df> producer/data   # topics need ena
 dora new my-node --lang python|rust|c|cxx --kind node
 ```
 Logs are JSON lines in `out/<dataflow-uuid>/log_<node>.jsonl`. For named daemons they go to
-`<cwd>/_work/<uuid>/out/…`. Use `--stop-after` ≥ 10 s for smoke tests: on a cold Mac start the Python nodes took
-more than 5 s, and the run ended with `node producer exited before connecting to dora`.
+`<cwd>/_work/<uuid>/out/…`. After a dataflow finished, `dora logs <name>` fails (``no dataflow with name `bench` is
+running``); use the UUID from `dora list` with `--local`. Use `--stop-after` ≥ 10 s for smoke tests: on a cold Mac
+start the Python nodes took more than 5 s, and the run ended with `node producer exited before connecting to dora`
+(1.2.0: the first 1M-element run in a fresh environment still missed 10 s). `dora up` keeps coordinator state in
+`~/.dora/coordinator.redb` (`dora coordinator --store memory` for throwaway tests; `dora up --recreate-store` after
+an incompatible upgrade).
 
 ## 5. Zero-copy shared memory: what really happens (tested)
 
 - Nodes publish outputs ≥ 4 KiB (`DORA_ZERO_COPY_THRESHOLD`) directly to their consumers over Zenoh (key
   `dora/default/<dataflow-uuid>/output/<node>/<output>`, publisher `CongestionControl::Drop`, express, `RealTime`).
   Each node allocates them in **its own Zenoh SHM pool, 8 MiB by default** (`DORA_NODE_SHM_POOL_SIZE` in bytes, or
-  per-node YAML `shared_memory_pool_size`). If allocation fails, the node **silently falls back to heap + copy** (debug
-  log only).
-- **Zenoh mlocks SHM segments** (see the **zenoh** skill): own pool + each peer pool mapped ≤ `ulimit -l`. On powerslabs
-  (memlock 8 MiB) the default 8 MiB pool **never** used SHM. A 100k-f64 (800 KB) message had p50 **4.7 ms**; with
-  `DORA_NODE_SHM_POOL_SIZE=2097152` it went through SHM (244/245) at p50 **0.59 ms**. A 4 MiB pool fell back again
-  (2 × 4 MiB + overhead > 8 MiB). Jetson (memlock 8 GB): 8 MB messages with the default pool were SHM for only
+  per-node YAML `shared_memory_pool_size`; 1.2.0 also accepts sizes like `128MB` in the variable). If allocation fails,
+  the node **silently falls back to heap + copy** (debug log only). 1.2.0 caps `DORA_ZERO_COPY_THRESHOLD` at 32 KiB
+  (larger values are clamped with a `tracing` warning that `dora run` did not show at its default log level).
+- **Zenoh mlocks SHM segments** (see the **zenoh** skill): own pool + each peer pool mapped ≤ `ulimit -l`. On a
+  Core Ultra 9 285K host (memlock 8 MiB) the default 8 MiB pool **never** used SHM. A 100k-f64 (800 KB) message had
+  p50 **4.7 ms**; with `DORA_NODE_SHM_POOL_SIZE=2097152` it went through SHM (244/245) at p50 **0.59 ms** (13 Nov; on
+  4 Dec 1.1.0 and 1.2.0 measured 1.25–1.36 ms and 1.23–1.31 ms there, interleaved: no version difference). A 4 MiB
+  pool fell back again (2 × 4 MiB + overhead > 8 MiB). Jetson (memlock 8 GB; 1.1.0 only, 1.2.0 was checked on macOS
+  arm64 and Linux x86_64): 8 MB messages with the default pool were SHM for only
   120/244 (p50 10 ms). A 32 MiB pool gave 264/266, p50 2.3 ms (`send_output`) and **1.3 ms** (`send_output_raw`). 30 MiB
   messages with a 256 MiB pool: 4.1 ms. Mac (memlock unlimited): 8 MB p50 7.4 ms with the default pool, 1.1 ms with 32 MiB.
 - Size the pool to **≥ 4× the largest message** and raise memlock (`limits.conf` memlock, systemd `LimitMEMLOCK=`,
@@ -183,23 +200,36 @@ more than 5 s, and the run ended with `node producer exited before connecting to
 - The first send of each output prints `WARN … (dora-rs/dora#2742 diagnostic)` lines. They are harmless. Zenoh's
   `error setting scheduling priority for thread` WARN is harmless too.
 
-## 6. Record and replay (`.drec`, tested)
+## 6. Record, replay, export (`.drec`, tested with 1.1.0 and 1.2.0)
 
 `dora record` injects a `__dora_record__` node (see it with `--output-yaml x.yml`) and needs the `dora-record-node`
-binary. The pip CLI does not ship it (`could not find dora-record-node … cargo install dora-record-node`), and the crate
-is not on crates.io. Build it from the tag (1m51s on 24 cores, Pixi `rust`):
+binary (`dora replay`: `dora-replay-node`). Since 1.2.0 the CLI looks next to `dora`, then in
+`~/.dora/nodes/<version>/bin`, then on `PATH`; the release tarball ships both helpers next to `dora`. The **pip wheel
+does not**: then the CLI runs `cargo install dora-record-node` (now on crates.io) into `~/.dora/nodes/1.2.0` (tested:
+43 s, needs a Rust toolchain on `PATH`, e.g. Pixi `rust`). 1.1.0 could not do this (crates unpublished; build them
+from the git tag with `cargo install --git https://github.com/dora-rs/dora --tag v1.1.0 dora-record-node
+dora-replay-node`).
 ```sh
-CARGO_HOME=$PWD/.cargo cargo install --git https://github.com/dora-rs/dora --tag v1.1.0 --root $PWD/dora-tools \
-  dora-record-node dora-replay-node
-export PATH=$PWD/dora-tools/bin:$PATH
 dora record flow.yml -o run.drec --topics producer/data      # Ctrl-C once finalizes (prints Bytes/File); --queue-size N
 dora replay run.drec --speed 1                               # --speed 0 = max, --loop, --replace a,b, --output-yaml
+dora recording export run.drec -o run.mcap                   # 1.2.0; --topics a/b,c/d; --format arrow|foxglove
+dora recording diff old.drec new.drec                        # 1.2.0; exit 0 same, 1 differ, 2 error
 ```
 Replay swaps the recorded source node for `dora-replay-node` and turns every input into `queue_policy:
-backpressure`. That means no SHM, the 64 MiB limit applies, and it warns about both. Result: 362/362 messages at
-`--speed 1`. At `--speed 0` the consumer saw only 180/362, because it broke out of its loop on `STOP` while
-inputs were still queued. Drain (`node.drain()`) before you exit. Recording drops are reported per topic (`INCOMPLETE`).
-For MCAP/ROS tooling, convert in a node: see **mcap**.
+backpressure`. That means no SHM, the 64 MiB limit applies, and it warns about both. Results: 362/362 messages at
+`--speed 1` (1.1.0) and 419/419 (1.2.0, `replayed 419 messages (0 skipped)`). At `--speed 0` the consumer saw only
+180/362, because it broke out of its loop on `STOP` while inputs were still queued. Drain (`node.drain()`) before you
+exit. Recording drops are reported per topic (`INCOMPLETE`).
+- `recording export` (0.08 s for 419 × 80 KB) writes one **schemaless** channel per output, message encoding
+  `arrow-ipc` (each message one Arrow IPC stream: `pa.ipc.open_stream(m.data)`), uncompressed chunks, and a
+  `dora-recording` metadata record (dataflow id, descriptor YAML); `publish_time` = the producer's HLC stamp. Foxglove
+  and Rerun show such channels only as raw bytes. `--format foxglove` re-encodes images as JSON
+  `foxglove.RawImage`/`CompressedImage`, but raw pixels only if the output is **declared** (`output_types: {image:
+  std/media/v1/Image}`; tested, with `width`/`height`/`encoding` metadata): undeclared raw frames stay `arrow-ipc`
+  (only undeclared JPEG/PNG/WebP bytes are detected). For typed MCAP (protobuf, ros2msg) write it in a node: **mcap**.
+- `recording diff` compares message counts and data per output: `Recordings match: 419 messages on 1 output`, or
+  `` `producer/data`: 419 messages in the old recording, 270 in the new one `` and `270/270 messages differ (first:
+  message 1)`. Good for regression tests of deterministic pipelines.
 
 ## 7. Multi-daemon and multi-machine (`docs/multi-machine.md`)
 
@@ -207,8 +237,11 @@ For MCAP/ROS tooling, convert in a node: see **mcap**.
   node ↔ node over Zenoh TCP (ports chosen by the OS). Daemons find each other through the coordinator; multicast is optional.
 - Coordinator machine: `dora coordinator --interface <LAN-IP>`, plus `dora daemon --coordinator-addr <IP> --machine-id
   workstation`. Other machines: `dora daemon --coordinator-addr <IP> --machine-id robot`. Nodes go to machines with
-  `deploy: {machine: robot}` (`labels`, `working_dir`, `distribute: local|scp|http`). A node without `deploy` goes to
-  the unnamed daemon (the one `dora up` starts). `dora up --interface 0.0.0.0` makes the daemon listen on loopback only.
+  `deploy: {machine: robot}` (`labels`, `working_dir`, `distribute`). A node without `deploy` goes to the unnamed
+  daemon (the one `dora up` starts). `dora up --interface 0.0.0.0` makes the daemon listen on loopback only.
+  `distribute: scp|http` never transferred binaries; since 1.2.0 they behave like `local` and the CLI says so (tested:
+  ``warning: deploy.distribute values `scp` and `http` do not transfer binaries; ensure the target machine has the
+  executable or a build step to produce it``). Put the executable on every machine or give the node a `build:` step.
 - Flags: `--zenoh-listen IP[:PORT]`, `--zenoh-connect tcp/…` (both sides dial, multicast off), `--zenoh-no-multicast`,
   `--zenoh-config-overlay x.json5` / `DORA_ZENOH_CONFIG_OVERLAY` (endpoint lists are **appended**, other keys replace;
   `ZENOH_CONFIG` replaces everything and breaks node-to-node links, so don't use it), `--local-listen-port` for a second daemon
@@ -218,7 +251,8 @@ For MCAP/ROS tooling, convert in a node: see **mcap**.
   `path: producer.py` failed (`failed to resolve node source consumer.py … Could not find source path consumer.py within
   uv`), because named daemons run nodes from `<cwd>/_work/<uuid>/`. Use absolute paths or `deploy.working_dir`. After the fix
   592/592 messages arrived over the daemon path (`remote node(s) [producer] have no routable zenoh endpoint`) at p50 6.6 ms
-  per 800 KB, versus 0.59 ms in SHM. Check `RUST_LOG=dora_daemon=debug` for `resolved 1/1 remote node zenoh endpoints`.
+  per 800 KB, versus 0.59 ms in SHM (1.2.0: 747/747, p50 6.3 ms, logs tagged ``producer on daemon `a` ``). Check
+  `RUST_LOG=dora_daemon=debug` for `resolved 1/1 remote node zenoh endpoints`.
 
 **Tested recipe, two Linux hosts on one LAN** (v1.1.0, 1 GbE, ping 0.27 ms; same Pixi env and absolute paths on both):
 ```sh
@@ -258,7 +292,9 @@ DORA_COORDINATOR_ADDR=10.0.0.1 pixi run dora start flow.yml --name x --attach   
   and the consumer just stops receiving. A restarted daemon registers with a **new UUID** ("reports 0 running
   dataflow(s)") and does not adopt the old dataflow. Recovery: `dora stop <name>` (it finished cleanly), kill
   orphaned node processes on B by hand, then `dora start` again (300/300, same latency). `restart_policy` covers node
-  crashes, not daemon loss: run daemons under systemd (`dora cluster up` / `distributed-deployment.md`).
+  crashes, not daemon loss: run daemons under systemd (`dora cluster up` / `distributed-deployment.md`). Repeated
+  with 1.2.0 on one host (two named daemons): the killed daemon's producer exited with it (no orphan there), but `dora
+  list` still said Running after 70 s and after a restarted daemon joined, until `dora stop` (exit 0 → Finished).
 - **Watching from plain Zenoh**: start both daemons with `DORA_ZENOH_CONFIG_OVERLAY` =
   `{ connect: { endpoints: ["tcp/10.0.0.1:7450"] } }` and run a Zenoh session listening on 10.0.0.1:7450 (§8). It
   decoded 300/300 outputs of both nodes, but the producer now sent every 1 MiB twice over the LAN and the consumer's
@@ -289,10 +325,18 @@ version. To **inject** data into a dora graph from outside, use a dynamic node (
 ## 9. ROS 2 bridge and hub (from docs; not run here)
 
 - A node with a `ros2:` key (`topic`/`message_type`/`direction`, `topics: […]`, `service`, `action`, `qos`) is turned
-  into a `dora-ros2-bridge-node` process. It uses a pure-Rust DDS stack (`ros2-client`/`rustdds`) and never links rcl,
-  and messages become Arrow `StructArray`s. That binary is not in the pip/tarball CLI: build it like §6. It speaks
-  **DDS**, not rmw_zenoh. For a Zenoh-first ROS 2 stack (rmw_zenoh), subscribe to the ROS keys from a dora node with
-  the Zenoh API instead (**zenoh-ros2**). Python also has `dora.Ros2Context` for imperative ROS 2.
+  into a `dora-ros2-bridge-node` process; messages become Arrow `StructArray`s and rcl is never linked. That binary is
+  not in the pip wheel, the CLI tarball or crates.io: build it from the git tag. Two transports: **DDS** (default; a
+  pure-Rust stack, since 1.2.0 dora's forks `dora-ros2-client` 0.12.2 / `dora-rustdds` 0.15.2, which don't mix types
+  with upstream `ros2-client`/`rustdds`) or **native Zenoh** talking to `rmw_zenoh_cpp` peers directly (the earlier
+  "DDS only" in this skill was wrong; the examples have it since 1.1.0):
+  `ros2: {transport: {kind: zenoh, compatibility: humble|rep2016, config_uri: x.json5}, topic: …}` (`rep2016` =
+  Iron and later with type hashes; start `rmw_zenohd`, same `ROS_DOMAIN_ID`; see
+  `examples/ros2-bridge/*/dataflow-zenoh.yml`). Python has `dora.Ros2Context` for imperative ROS 2.
+- 1.2.0 bridge changes: `ROS_DOMAIN_ID` is honoured (1.1.0 always joined domain 0); YAML service clients keep up to
+  `qos.keep_last` requests in flight (`keep_last: 1` = old one-at-a-time); on Zenoh, `KEEP_LAST` subscriptions keep only
+  the newest `depth` samples (default 1) and relative topic names go under the node's namespace; Python `None` for an
+  empty sequence or default message is an error (send `[]`, omit the field). Not run here (needs a ROS 2 peer).
 - Hub nodes: `path: opencv-video-capture` (env `CAPTURE_PATH`, `IMAGE_WIDTH/HEIGHT`) → `dora-yolo` → `dora-rerun`
   (input metadata `primitive: image|boxes2d|…` since its v0.24 format). Install them with `pip install` in the env, or
   `hub: dora-yolo@^0.5` (**unstable**, resolved by `dora build`).
@@ -303,7 +347,7 @@ version. To **inject** data into a dora graph from outside, use a dynamic node (
 |---|---|---|
 | Large local messages | explicit `ZShmMut`: 1 MiB ~0.76 ms (Python) | 800 KB 0.59 ms, 8 MB 1.3 ms (raw), **if** pool and memlock are sized |
 | Process orchestration, restart, logs, timers | you write it (systemd, launch files) | YAML graph, `restart_policy`, `dora logs/top`, built-in timers |
-| Record/replay | **mcap** recorders, Zenoh storages | `.drec`, needs extra binaries, replay is copy-only |
+| Record/replay | **mcap** recorders, Zenoh storages | `.drec` (helpers in the CLI tarball since 1.2.0), replay is copy-only; `dora recording export` → MCAP with schemaless Arrow channels |
 | Types | bytes + your encoding | Arrow arrays (zero-copy into numpy/pyarrow/Rust slices) |
 | Cross-network, security | routers, TLS/QUIC/mTLS, ACL | Zenoh tcp/udp only (no TLS in dora's build), coordinator WebSocket (`--auth` token) |
 | Interop with non-dora apps | native | internal key layout/encoding (§8), no stability promise |
@@ -322,6 +366,9 @@ dora node can open its own `zenoh` session (matching 1.10.x) to bridge selected 
 3. No message on the daemon path above 64 MiB. `backpressure`, replay and cross-daemon inputs all use the daemon path.
 4. Timers keep graphs alive: `exit_when_nodes_finish: true` or `dora stop`. Drain inputs before you exit on `STOP`.
 5. C nodes read only UInt8 inputs. Named daemons need absolute paths or `deploy.working_dir`.
-6. `dora record/replay` and the ROS 2 bridge need binaries built from the git tag.
-7. Multi-machine: coordinator on a real LAN IP, named daemons, absolute paths, TCP open on random ports (or fix them
+6. `dora record/replay` need `dora-record-node`/`dora-replay-node`: install the CLI from the release tarball, or have
+   Rust on `PATH` for the automatic `cargo install` (1.2.0). The ROS 2 bridge still needs a build from the git tag.
+7. After an upgrade, read the changelog's "Upgrade notes" (1.2.0: duplicate YAML keys, strict `cpu_affinity`, C/C++
+   asset names, `distribute: scp|http` = `local`, `DORA_ZERO_COPY_THRESHOLD` ≤ 32 KiB).
+8. Multi-machine: coordinator on a real LAN IP, named daemons, absolute paths, TCP open on random ports (or fix them
    with `--zenoh-listen`). After a daemon dies: `dora stop`, kill orphan nodes, restart.

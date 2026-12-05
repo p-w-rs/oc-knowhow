@@ -22,7 +22,7 @@ sources=["genesis-source"]`. Read `examples/` at the tag before inventing calls;
 | Python | **3.12–3.14** (`>=3.12,<3.15`; 1.4.6 dropped 3.10 and 3.11). |
 | Kernel language | `quadrants` 1.4.0 (pinned `==1.4.0` by 1.4.7 and 1.5.0, pulled automatically). Kernels compile on first use and are cached in `$XDG_CACHE_HOME/quadrants` (default `~/.cache`; persistent since 1.4.5): the same scene in a new process built in 13 s instead of 35 s; another `n_envs` compiles again. Taichi is gone: old `ti.*` snippets do not apply. |
 | torch | Not a declared dependency: install a CUDA build yourself. Since 1.5.0 (read in `__init__.py`, not run) `import genesis` raises below torch 2.8, and `gs.init` on Apple Metal below 2.12. Blackwell (RTX 50xx, sm_120) needs cu128+ wheels; validated with `torch 2.15.0+cu132`. |
-| Extras pulled | `mujoco` (MJCF parsing, now 4.0.1), `gs-madrona` (batch renderer, Linux x86_64), `pymeshlab`, `coacd`, `tetgen`, `libigl`, OpenCV, PyAV (video encoding; 1.5.0 dropped moviepy). The env is ~7.5 GB. |
+| Extras pulled | `mujoco` (MJCF and URDF parsing; `mujoco>=3.2.5`, so a fresh install now gets 4.1.0: on 4 Dec the bundled Go2 URDF and the Menagerie Go2 MJCF loaded, got the same force ranges and ended at the same base height with 4.1.0 as with a pinned 4.0.1, CPU backend), `gs-madrona` (batch renderer, Linux x86_64), `pymeshlab`, `coacd`, `tetgen`, `libigl`, OpenCV, PyAV (video encoding; 1.5.0 dropped moviepy). The env is ~7.5 GB. |
 | Docs | https://genesis-world.readthedocs.io (user guide), `examples/` (tutorials, locomotion/go2_*.py, speed_benchmark, sensors, rendering, coupling, deformable). |
 
 Pixi workspace that works (82 s install):
@@ -92,7 +92,7 @@ rgb, depth, seg, normal = cam.render(rgb=True, depth=True, segmentation=True)
 
 Two 4096 runs per version (order 1.4.7, 1.5.0, 1.5.0, 1.4.7); base z 0.256 and contact forces alike in both; 1.4.6 on
 13 Nov gave the same (2.79 M, 5.19 M). Go2 at dt 0.02 with 2 substeps (physics at 0.01 s), so per step it does about
-1/5 of the work of MuJoCo's go2 at 0.002 s. MJWarp ran the same robot at 4.6–8.7 M steps/s (see **mujoco**). Compare
+1/5 of the work of MuJoCo's go2 at 0.002 s. MJWarp 4.1.0 ran the same robot at 5.1–8.8 M steps/s (**mujoco**). Compare
 frameworks at equal physics dt, solver iterations and contact settings, and measure on your own scene:
 `examples/speed_benchmark/franka.py` claims 43 M FPS for a Franka with 30 000 envs (a no-contact best case; 32 M with
 the arm in floor contact).
@@ -112,7 +112,10 @@ few envs only), fewer cameras, primitive collision geometry (`convexify`, `decim
 ## 3. Scenes, morphs, materials
 
 - Morphs: `gs.morphs.URDF(file, pos, quat, fixed, merge_fixed_links, links_to_keep)`, `MJCF(file)` (parsed via MuJoCo:
-  Menagerie robots work; actuators/defaults are mapped, check gains), `Mesh(file, scale, convexify, decimate)`,
+  Menagerie robots work; actuators/defaults are mapped, check gains: the Menagerie Go2's `ctrlrange` became force
+  ranges ±23.7/±45.43; Genesis warns that the model's elliptic cone and torsional/rolling friction are ignored unless
+  `RigidOptions(friction_cone=gs.friction_cone.elliptic, enable_torsional_friction=True,
+  enable_rolling_friction=True)`; tested), `Mesh(file, scale, convexify, decimate)`,
   `Plane`, `Box`, `Sphere`, `Cylinder`, `Terrain(subterrain_types=…)`, `USD`, `Drone`. Paths resolve against
   `genesis/assets` first. Quaternions are **w,x,y,z**.
 - URDF `<limit effort>` becomes `dofs_force_range`. **1.5.0 reads `effort="0"` or a missing effort as unbounded**

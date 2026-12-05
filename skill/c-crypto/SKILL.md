@@ -95,8 +95,9 @@ CPUs with AES instructions, `crypto_aead_aegis256_*` (32 B key, 32 B nonce) is 5
 
 ## Encrypting ENet traffic (tested design)
 
-ENet has no security (see c-networking). Validated with zpl-c/enet v2.7.0 and re-run 27 Nov 2026 with v2.7.2 (loopback:
-Mac 12/12, Linux 11/12 runs; the one failure was packet loss, see 6): `tests/enet_secure.c` (both AEAD backends),
+ENet has no security (see c-networking). Validated with zpl-c/enet v2.7.0, re-run 27 Nov 2026 with v2.7.2 (loopback:
+Mac 12/12, Linux 11/12 runs; the one failure was packet loss, see 6) and 4 Dec with v2.7.3 (Mac 12/12, Linux 12/12;
+2.7.3 changes only the iOS build): `tests/enet_secure.c` (both AEAD backends),
 1000 reliable + 1000 unsequenced 500-byte packets echoed, loopback on Mac and Linux and Mac → Jetson over a VPN
 tunnel (RTT 66 ms), with and without simulated loss.
 
@@ -138,7 +139,10 @@ handshake (below).
 ## From Odin
 
 - `core:crypto` (validated, `-vet -strict-style`): equal to Monocypher on XChaCha20-Poly1305, X25519, Ed25519,
-  keyed BLAKE2b, Argon2id; Argon2id OWASP params 20 ms (Mac), 28 ms (285K).
+  keyed BLAKE2b, Argon2id; Argon2id OWASP params 20 ms (Mac), 28 ms (285K) (13 Nov). Re-run 4 Dec with Odin dev-2026-12
+  and dev-2026-11a on macOS and Linux: all 14 checks pass, Noise XX included (timings not comparable: loaded Mac).
+  dev-2026-12 also adds `core:crypto/tls` (blocking TLS 1.3 client; verifies the server against a `cert_store`, nil =
+  the OS trust store) and `core:crypto/cert_store` (not exercised here).
   ```odin
   aead.seal_oneshot(.XCHACHA20POLY1305, ct, tag[:], key[:], nonce[:], aad, pt)
   ok := aead.open_oneshot(.XCHACHA20POLY1305, out, key[:], nonce[:], aad, ct, tag[:])   // @(require_results); zeroes out on failure

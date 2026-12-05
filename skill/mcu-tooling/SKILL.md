@@ -231,7 +231,9 @@ Router side: conda-forge `zenohd` has no serial transport (build with `zenoh/tra
   (CMake `add_custom_command` OUTPUT logic.o). Object attributes: `Tag_CPU_name cortex-m33`, v8-M.mainline,
   FPv5-SP-D16, no VFP-args tag. pico-sdk compiles `-mfloat-abi=softfp` (default `PICO_HARD_FLOAT_ABI=0`), and Odin's
   `proc "c"` passed `f32` in `r0` (`vmov s0, r0` in the disassembly), so the ABIs matched here; check
-  `readelf -A` again if you set `PICO_HARD_FLOAT_ABI=1`.
+  `readelf -A` again if you set `PICO_HARD_FLOAT_ABI=1`. Rebuilt 4 Dec with Odin dev-2026-12 (and dev-2026-11a) against
+  pico-sdk 2.3.1 and ARM GNU 15.2.rel1 (compile and link only, no board): `pico2w_udp_odin.uf2` 919,552 B (918,016 with
+  11a), `logic.o` text 127 KB, same attributes; a two-`f32` export takes them in `r0`/`r1` and returns in `r0`.
 - **Leave out `-no-crt`** when linking into pico-sdk: with it the object *defines* `memcpy/memset/memmove` and
   replaces newlib's in the whole firmware; without it they (and `__aeabi_*`, `__divdf3`, `__udivdi3`) come from
   newlib/libgcc. Exports: `@(export, link_name="odin_led_state") proc "c" (tick: u32) -> bool`; procs that use

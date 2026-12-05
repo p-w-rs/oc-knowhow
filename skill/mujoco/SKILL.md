@@ -1,36 +1,45 @@
 ---
 name: mujoco
-description: Simulate robots with MuJoCo 4.x — pip packages (mujoco = mujoco-core + mujoco-studio), MJCF modeling (worldbody/body/joint/geom/site, actuators, sensors, tendons, equality, contact pairs/exclude, default classes, compiler/option: timestep, integrators implicitfast/RK4/discrete, cones, solref/solimp, keyframes, mesh assets), mjModel/mjData API (mj_step, mj_step1/2, mj_forward, Jacobians, mj_inverse, contacts, named access), MjSpec editing and attaching Menagerie robots, headless rendering (MUJOCO_GL=egl, mujoco.Renderer rgb/depth/segmentation), viewers, CPU batching (mujoco.rollout, mujoco.batch, mjbatch.h), GPU batching with MuJoCo Warp and MJX (JAX/Warp impl, CUDA graphs, overflow, VRAM), the C API and Odin bindings, determinism and stability pitfalls, logging to MCAP/Rerun and publishing over Zenoh. Load before writing or debugging MuJoCo code or models.
+description: Simulate robots with MuJoCo 4.x — pip packages (mujoco = mujoco-core + mujoco-studio), MJCF modeling (worldbody/body/joint/geom/site, actuators, sensors, tendons, equality, contact pairs/exclude, default classes, compiler/option: timestep, integrators implicitfast/RK4/discrete, cones, solref/solimp, contact mixing fricmix/solmix, keyframes, mesh assets), the 4.0→4.1 breaking changes, mjModel/mjData API (mj_step, mj_step1/2, mj_forward, Jacobians, mj_inverse, contacts, named access, mju_QP), MjSpec editing and attaching Menagerie robots, headless rendering (MUJOCO_GL=egl/cgl, mujoco.Renderer rgb/depth/segmentation), cameras (orthographic, fisheye, distortion), viewers, CPU batching (mujoco.rollout, mujoco.batch, mjbatch.h), GPU batching with MuJoCo Warp and MJX (JAX/Warp impl, CUDA graphs, overflow, VRAM), the C API and Odin bindings, determinism and stability pitfalls, logging to MCAP/Rerun and publishing over Zenoh. Load before writing or debugging MuJoCo code or models.
 ---
 
 # MuJoCo 4.x
 
 Fast, accurate rigid-body + contact physics (DeepMind, Apache-2.0). Other simulators: **genesis** (GPU-native, many
 material solvers), **isaac-sim** (RTX sensors, USD, Isaac Lab). Environments: **pixi**. Logging: **mcap**, **zenoh**.
-RL training around it: **ml-training**, **ml-tuning**; deploying policies: **ml-deploy**; custom kernels: **gpu-kernels**.
+RL training: **ml-training**, **ml-tuning**; deploying policies: **ml-deploy**; custom kernels: **gpu-kernels**.
 The reference library holds `mujoco-source` (doc/*.rst, include/mujoco/*.h, python/mujoco, the official agent skills),
 `mujoco-warp-source`, `mujoco-menagerie` and `mujoco-playground-source`: `library_search` there for XML attributes,
 C signatures and Python APIs (e.g. `library_search query="option integrator implicitfast" sources=["mujoco-source"]`).
 
-## 0. Ground truth first (as of 13 Nov 2026, verify)
+## 0. Ground truth first (as of 4 Dec 2026, verify)
 
 | Item | State |
 |---|---|
-| MuJoCo | **4.0.1** (11 Nov 2026); 4.0.0 6 Nov, 3.17.0 Oct 22 (added `mujoco.batch`), releases every 2–3 weeks. Tags `4.0.1` (no `v`). |
-| Python | PyPI `mujoco` = `mujoco-core` (bindings + C lib, numpy only) + `mujoco-studio` (Studio, Filament). Python ≥ 3.11 (3.10 dropped in 4.0). Upgrading a pre-4.0 pip env: `pip uninstall -y mujoco` first (Pixi envs are rebuilt, no issue). |
-| GPU | `mujoco-warp` 4.0.1 (NVIDIA Warp, `import mujoco_warp as mjw`, officially released since 3.12), `mujoco-mjx` 4.0.1 (JAX; `impl="jax"` or `impl="warp"`; the `[warp]` extra pins `warp-lang==1.18.0`). |
-| conda-forge | `mujoco`/`mujoco-python` lag (3.16.0 on 13 Nov 2026): use PyPI. No OSMesa package. |
-| C | GitHub release `mujoco-4.0.1-linux-x86_64.tar.gz` (35 MB: `bin/simulate`, `testspeed`, `lib/libmujoco.so.4.0.1`, `include/mujoco/`). |
-| Models | Menagerie tag `v2026.11.4` (27 Nov 2026; date tags, no release notes), 72 model folders (new: `dyna_taku`, Dyna Robotics Taku mobile manipulator, not yet in the README gallery), per-model licenses (most BSD/Apache/MIT); `AGENTS.md` has the contributor/agent rules. |
-| Bundled docs | `pathlib.Path(mujoco.__file__).parent/"doc"` holds the whole manual (`XMLreference.rst`, `python.rst`, `mjx.rst`, `mjwarp/`) and **official agent skills** in `doc/skills/{python,spec_editing,rendering,accelerated,parity,studio}/SKILL.md`. grep them for `.. _Label:` anchors. |
+| MuJoCo | **4.1.0** (1 Dec 2026; tag `4.1.0`, no `v`); 4.0.1 11 Nov, 4.0.0 6 Nov, 3.17.0 22 Oct (added `mujoco.batch`); releases every 2–4 weeks. 4.1.0: faster CPU engine (§6, §7), global contact mixing `<option fricmix solmix>` (§1), `mju_QP` (§2), O(1) MjSpec appends (§3), fisheye and lens-distortion cameras (§4), spools and multi-idler tendon wrapping; breaking changes below. |
+| Python | PyPI `mujoco` = `mujoco-core` (bindings + C lib, numpy only) + `mujoco-studio` (Studio, Filament). Python ≥ 3.11 (3.10 dropped in 4.0); 4.1.0 wheels cover CPython 3.11–3.15 incl. free-threaded 3.14t/3.15t (Linux x86_64/aarch64 glibc ≥ 2.27, macOS arm64, Windows). Upgrading a pre-4.0 pip env: `pip uninstall -y mujoco` first (Pixi envs are rebuilt, no issue). |
+| GPU | `mujoco-warp` 4.1.0 (NVIDIA Warp ≥ 1.15, `import mujoco_warp as mjw`; validated with `warp-lang` 1.20.0), `mujoco-mjx` 4.1.0 (JAX; `impl="jax"` or `impl="warp"`, the latter with its own bundled copy of MuJoCo Warp; the `[warp]` extra pins `warp-lang==1.19.0`, in 4.0.1 it was 1.18.0). |
+| conda-forge | `mujoco`/`mujoco-python`/`mujoco-warp` lag (3.17.0 on 4 Dec 2026): use PyPI. No OSMesa package. |
+| C | GitHub release `mujoco-4.1.0-linux-x86_64.tar.gz` (30 MB, 4.0.1: 35 MB; `bin/simulate`, `testspeed`, `lib/libmujoco.so.4.1.0`, `include/mujoco/`; a `.dmg` for macOS). On macOS the PyPI wheel works for C too: `site-packages/mujoco/libmujoco.4.1.0.dylib` + `mujoco/include` (§6). |
+| Models | Menagerie tag `v2026.11.4` (27 Nov 2026; date tags, no release notes), 72 model folders (new: `dyna_taku`, Dyna Robotics Taku mobile manipulator, not yet in the README gallery), per-model licenses (most BSD/Apache/MIT); `AGENTS.md` has the contributor/agent rules. All 223 top-level MJCF files that compile on their own (the other 5 are include fragments) compiled and stepped with 4.0.1 and 4.1.0; none uses the removed `solmix`. |
+| Bundled docs | `pathlib.Path(mujoco.__file__).parent/"doc"` holds the whole manual (`XMLreference.rst`, `python.rst`, `mjx.rst`, `mjwarp/`) and **official agent skills** in `doc/skills/{python,spec_editing,rendering,accelerated,parity,studio,gui}/SKILL.md` (4.1.0 adds `deformables`). grep them for `.. _Label:` anchors. |
 
-Check `doc/changelog.rst` for breaking changes before porting older code. 4.0 broke: `sidesite` tendon semantics,
-RK4 on ball/free joints (now 4th order), cable plugin and `<composite>` removed (use 1D `flexcomp`), duplicate
-`<include>` rejected. 3.x→4.x Python: joint `damping`/`stiffness` are **3-vectors** `[a, b, c]` (polynomial): in
-MjSpec `j.damping = 5.0` raises `TypeError`, write `[5, 0, 0]`. dm_control/`mujoco-py` names (`load_model_from_path`,
-`physics.named`, `sim.data`) do not exist.
+Check `doc/changelog.rst` for breaking changes before porting older code. **4.1 broke** (tested on Linux and macOS
+unless marked): per-geom/per-flex `solmix` is gone (`XML Error: Schema violation: unrecognized attribute: 'solmix'`,
+no `m.geom_solmix`; use the global `<option solmix fricmix>`, §1); `mjContact.H` is gone and `mj_constraintUpdate(m,
+d, jar, cost)` lost `flg_coneHessian` (the old five-argument call raises `TypeError`); cables (`springlength="0 L"`)
+are pull-only, one without stiffness applies no force (read; `springlength="1e-6 L"` keeps the old behaviour), and a
+damped cable without stiffness now warns when compiled; orthographic free cameras now scale with distance and read
+`global/fovy` as an angle (§4); Filament colours and tone mapping changed (§4, read); MuJoCo Warp's `Data` dropped
+its rotation matrices, which breaks MuJoCo Playground 1.1.0 (§5); passive and IPC flex contacts with `condim` ≥ 3
+now have friction (`condim="1"` for the old frictionless contacts; read, not run). 4.0 broke: `sidesite` tendon
+semantics, RK4 on ball/free joints (now 4th order), cable plugin and `<composite>` removed (use 1D `flexcomp`),
+duplicate `<include>` rejected. 3.x→4.x Python: joint `damping`/`stiffness` are **3-vectors** `[a, b, c]`
+(polynomial): in MjSpec `j.damping = 5.0` raises `TypeError`, write `[5, 0, 0]`. dm_control/`mujoco-py` names
+(`load_model_from_path`, `physics.named`, `sim.data`) do not exist.
 
-Pixi workspace used for validation (installs in ~70 s):
+Pixi workspace used for validation (5.4 GB; 10–16 s from a warm package cache; on macOS `platforms = ["osx-arm64"]`
+with `mujoco` and `c-compiler` only):
 ```toml
 [workspace]
 channels = ["conda-forge"]
@@ -39,10 +48,11 @@ platforms = [{ platform = "linux-64", cuda = "13.0" }]
 python = "3.12.*"
 c-compiler = "*"          # for C API programs (use `cc`, not $CC)
 [pypi-dependencies]
-mujoco = "==4.0.1"
-mujoco-warp = "==4.0.1"
-mujoco-mjx = "==4.0.1"
-jax = { version = "==0.12.0.1", extras = ["cuda13"] }
+mujoco = "==4.1.0"
+mujoco-warp = "==4.1.0"
+mujoco-mjx = "==4.1.0"
+warp-lang = "==1.20.0"
+jax = { version = "==0.12.1", extras = ["cuda13"] }
 ```
 
 ## 1. MJCF essentials
@@ -80,6 +90,11 @@ jax = { version = "==0.12.0.1", extras = ["cuda13"] }
 - Bodies nest; a body without joints is welded to its parent; `<freejoint/>` = 7 qpos (pos + quat **w,x,y,z**), 6 qvel.
 - Collision filter: `contype`/`conaffinity` bitmasks, `<contact><exclude body1 body2/>`, explicit `<pair>` (overrides
   friction/solref per pair). Parent–child bodies never collide.
+- Contact parameters of two geoms: the higher `priority` wins; at equal priority 4.1 mixes them by the global
+  `<option fricmix="max|geometric|min" solmix="average|series"/>` (defaults max and average = the old rule; per-geom
+  `solmix` was removed). Floor friction 1 against a box at 0.25 gave contact friction 1.0/0.5/0.25, and
+  `solmix="series"` (the softer surface dominates) turned solref time constants 0.02 and 0.005 into 0.0146 instead
+  of 0.0125 (tested). MJX honours both; the PyPI MuJoCo Warp 4.1.0 ignores them silently (§5).
 - Actuators: `motor` (torque, ctrl = force), `position` (kp, `dampratio` or kv), `velocity`, `general`, `muscle`,
   `dcmotor`. **Menagerie quadrupeds like Go2 use `<motor>`**: the keyframe ctrl is 0 and the robot collapses
   (z 0.27 → 0.08) unless you run a PD loop (`ctrl = kp*(q_des-q) - kd*qd`; kp 60, kd 3 held it at 0.255).
@@ -93,12 +108,16 @@ jax = { version = "==0.12.0.1", extras = ["cuda13"] }
 m = mujoco.MjModel.from_xml_path("scene.xml"); d = mujoco.MjData(m)
 mujoco.mj_resetDataKeyframe(m, d, m.key("home").id); mujoco.mj_forward(m, d)  # forward before reading sensors at t=0
 for _ in range(1500):
-    d.ctrl[:] = policy(d.sensordata); mujoco.mj_step(m, d)            # 129k steps/s for a 3-DoF arm + 3 free bodies
+    d.ctrl[:] = policy(d.sensordata); mujoco.mj_step(m, d)  # 151k steps/s (4.0.1: 131k), 3-DoF arm + 3 free bodies
 d.sensor("tip_pos").data; d.body("box").xpos; d.joint("shoulder").qpos  # named access returns VIEWS: .copy() to log
 f6 = np.zeros(6); mujoco.mj_contactForce(m, d, 0, f6)   # contact i < d.ncon, contact frame, normal first
 jacp, jacr = np.zeros((3, m.nv)), np.zeros((3, m.nv)); mujoco.mj_jacSite(m, d, jacp, jacr, m.site("tip").id)
-mujoco.mj_inverse(m, d)   # qfrc_inverse == qfrc_actuator + qfrc_applied (+J'xfrc): residual 2.8e-8 here
+mujoco.mj_inverse(m, d)   # qfrc_inverse == qfrc_actuator + qfrc_applied (+J'xfrc): residual 2.9e-8 here
 ```
+- `mujoco.mju_QP(res, dual, active, work, H, g, lower, upper, A, alower, aupper, threshold, compliance)` (4.1): dense
+  convex QP with bounds and two-sided linear constraints, soft constraints via `threshold`/`compliance`, warm start
+  from `active`, `None` for unused arguments; returns the number of active constraints. min ½|x|² − x0 − x1 subject to
+  x0 + x1 ≤ 1, x0 − x1 = 0.2 gave x = [0.6, 0.4] with 2 active (tested).
 - `mj_step1` (positions/velocities/sensors) → set `ctrl`/`qfrc_applied` from them → `mj_step2`.
   `mj_kinematics` for FK only, `mj_forward` for everything without integrating.
 - State save/restore: `mj_stateSize/mj_getState/mj_setState(m, d, buf, mjtState.mjSTATE_FULLPHYSICS)`;
@@ -116,17 +135,22 @@ for side, y in (("left_", .45), ("right_", -.45)):        # same Menagerie arm t
     scene.attach(arm, frame=scene.worldbody.add_frame(pos=[0, y, 0]), prefix=side)  # frame= or site=, required
 scene.body("left_hand").add_site(name="tcp", pos=[0, 0, .1])
 scene.add_sensor(name="tcp_pos", type=mujoco.mjtSensor.mjSENS_FRAMEPOS, objtype=mujoco.mjtObj.mjOBJ_SITE, objname="tcp")
-m = scene.compile()                       # 155 ms, 134 meshes; errors raise with the element named
+m = scene.compile()                       # 133 ms, 134 meshes; errors raise with the element named
 m, d = scene.recompile(m, d)              # after further edits; keeps the state (time, qpos) of existing elements
 xml = scene.to_xml()
 ```
-Attached keyframes are prefixed (`left_home`) and only cover that child's qpos: merge them yourself. `model.bind(elem)` /
-`data.bind(elem)` map spec elements to compiled arrays. `scene.delete(elem)`, `default` classes via `spec.add_default`.
+Attached keyframes are prefixed (`left_home`) and only cover that child's qpos: merge them yourself.
+`model.bind(elem)` / `data.bind(elem)` map spec elements to compiled arrays. `scene.delete(elem)`, `default` classes
+via `spec.add_default`. Procedural models: 4.1 appends elements in O(1) (40 000 sibling bodies: 0.19 s instead of
+27 s on the Core Ultra 9 285K, 0.24 s instead of 35 s on the M2 Max; tested). A chain of 1100 nested bodies failed
+to compile in 4.0.1 and 4.1.0 (`depth limit exceeded in signature computation`, at the 1024th body); 1000 compiled.
 
 ## 4. Rendering and viewers
 
 - Headless: `MUJOCO_GL=egl` **before** `import mujoco` (NVIDIA EGL; worked on an Arch box). `osmesa` needs a system
-  libOSMesa (failed: `'NoneType' object has no attribute 'glGetError'`); `glfw` needs a display.
+  libOSMesa (failed: `'NoneType' object has no attribute 'glGetError'`); `glfw` needs a display. macOS: `cgl` (tried
+  first by default; renders worked, with `WARNING: ARB_clip_control unavailable while mjDEPTH_ZEROFAR requested, depth
+  accuracy will be limited`).
 - Size the offscreen buffer in XML (`<visual><global offwidth="1280" offheight="720"/>`) or renders larger fail.
 ```python
 with mujoco.Renderer(m, height=480, width=640) as r:      # create once, outside the loop
@@ -138,18 +162,33 @@ cam = mujoco.MjvCamera(); cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING; cam.tra
 - Interactive: `python -m mujoco.viewer --mjcf=scene.xml`; in code `with mujoco.viewer.launch_passive(m, d) as v:`
   step yourself, then `v.sync()` (macOS needs `mjpython`). MuJoCo Studio (`mujoco-studio`, `--gfx=web` browser viewer)
   is the 4.x app; Filament PBR renderer in `mujoco.mjrf`. Over ssh prefer EGL renders or the web viewer.
+- Cameras in 4.1: an orthographic free or tracking camera now derives its view height from `distance` and
+  `global/fovy` (an angle again): `mjv_cameraFrustum` returned a half-height `zver` of 0.414 at distance 1 and 1.657
+  at 4, i.e. distance·tan(fovy/2) (4.0.1: 22.5 = fovy/2 at any distance, `fovy` read as a length; tested). Models that
+  set `global/fovy` to a length now render zoomed in. New `projection="fisheye"` (Kannala–Brandt) and
+  `distortion="k1 k2 …"` (up to 8 coefficients in OpenCV order) compile, but the classic renderer and camera sensors
+  ignore the distortion (a fisheye render was identical to the pinhole one) and `mjw.put_model` rejects both
+  (`NotImplementedError: ['mjPROJ_FISHEYE'] not supported.`,
+  `Camera lens distortion coefficients are not supported.`); the docs promise Filament and MuJoCo Warp support later.
+- Filament (Studio, `mjrf`) in 4.1 reads material `rgba` as linear colour and uses neutral tone weights, so scenes
+  look darker; the changelog lists a `<custom>` block of `filament.*` settings that restores the old look (read only).
 
-## 5. Batching and GPU (measured on RTX 5090 + 24-core CPU, Go2 `scene_mjx.xml`, 4096 worlds × 200 steps)
+## 5. Batching and GPU (Core Ultra 9 285K, 24 cores + RTX 5090; Go2 `scene_mjx.xml`, 4096 worlds × 200 steps)
+
+4.1.0, with 4.0.1 in parentheses, measured back to back on 4 Dec 2026 (`warp-lang` 1.20.0, `jax` 0.12.1):
 
 | Method | steps/s | Notes |
 |---|---|---|
-| Python loop, 1 thread | 76 k | |
-| `mujoco.rollout` (24 threads) | 1.40 M | stateless: `(nbatch, nstep, nu)` controls → states, sensordata |
-| `mujoco.batch.Batch` (24 threads) | 1.25 M | stateful RL-style; bit-identical to a serial loop |
-| MJWarp `mjw.step` | 2.0 M (7.2 M @16384) | |
-| MJWarp + CUDA graph | **7.3 M (11.5 M @16384)** | `iterations=1` model; 4.6 M (8.7 M @16384) with `iterations=8` |
-| MJX `impl="warp"` vmap+scan | 0.79 M (2.7 M @16384) | iterations=8; jit 3–4 s |
-| MJX `impl="jax"` | 0.79 M | jit 9 s; differentiable |
+| Python loop, 1 thread | 99 k (77 k) | |
+| `mujoco.rollout` (24 threads) | 1.77–1.80 M (1.36–1.40 M) | stateless: `(nbatch, nstep, nu)` controls → states, sensordata |
+| `mujoco.batch.Batch` (24 threads) | 1.56–1.59 M (1.21–1.23 M) | stateful RL-style; bit-identical to a serial loop |
+| MJWarp `mjw.step` | 1.8 M (2.1 M); 6.4 M (7.0 M) @16384 | without a graph 4.1.0 was 9–13 % slower |
+| MJWarp + CUDA graph | **7.65 M (7.06 M); 12.0 M (10.9 M) @16384** | `iterations=1` model; with `iterations=8` 5.07 M (4.73 M), 8.77 M (8.09 M) @16384 |
+| MJX `impl="warp"` vmap+scan | 4.22 M (3.90 M); 7.44 M (7.11 M) @16384 | iterations=8; jit 1–5 s; with `iterations=1` 6.42 M (6.06 M) once the overflow warning is off |
+| MJX `impl="jax"` | 0.82 M (0.82 M) | jit 9 s, 3.0 GB; differentiable |
+
+Peak VRAM of the MJWarp runs 0.8–0.9 GB at 4096 worlds, 1.4–1.7 GB at 16384; MJX-Warp 1.7 and 2.7 GB.
+`mujoco.rollout`/`batch` ended at the same mean base height (0.239) in both versions.
 
 ```python
 b = mujoco.batch.Batch(m, nsim=4096, nthread=24); b.reset(keyframe=key)
@@ -165,13 +204,23 @@ for k in range(S): wp.copy(ctrl_buf, u_wp[:, k]); wp.capture_launch(cap.graph)
 bad = dw.overflow.numpy() != 0                           # per-world mjw.OverflowType bitmask; check at resets
 ```
 - **Overflow printf kills throughput**: with the default `warn_overflow`, every world that hits a limit (here
-  `solver iterations limit reached`) prints from the GPU: 0.2 M instead of 7.3 M steps/s. Disable and read
-  `d.overflow` instead; MJX-Warp exposes no switch (stays slow until the model stops overflowing: raise
-  `opt.iterations`). Size `nconmax/naconmax/njmax` for the peak: excess contacts are dropped silently otherwise.
+  `solver iterations limit reached`) prints from the GPU: 0.2 M instead of 7 M steps/s (13 Nov). Disable and read
+  `d.overflow` instead. MJX-Warp has the same switch, but only privately: `mx = mx.replace(opt=mx.opt.replace(
+  _impl=mx.opt._impl.replace(warn_overflow=0)))` took it from 0.25 M to 6.1–6.4 M steps/s (4.0.1, 4.1.0). Size
+  `nconmax/naconmax/njmax` for the peak: excess contacts are dropped silently otherwise.
+- **MuJoCo Warp 4.1** (tested): `mjw.Data` stores orientations only as quaternions (`xquat`, `xiquat`, `geom_xquat`,
+  `site_xquat`); `xmat`, `ximat`, `geom_xmat` and `site_xmat` are gone (`mjw.get_data_into` still fills them in an
+  `MjData`); `geom_solmix`/`flex_solmix` are gone from `mjw.Model` (read); `<option fricmix solmix>` are **ignored**
+  by the PyPI `mujoco-warp` (max friction and averaged solref whatever the option), while MJX `impl="warp"`, which
+  ships its own copy of MuJoCo Warp, honours them; fisheye or distorted cameras make `put_model` raise (§4).
 - Per-world parameters: `mjw.put_model(m, batch_sizes={"dof_damping": N})` (indexed `world % N`); `Batch.expand()` /
   `b.body("x").mass = …` on CPU. GPU float32 vs CPU float64 differs: compare with the official `parity` skill.
-- MJX: `XLA_PYTHON_CLIENT_PREALLOCATE=false` (JAX grabs 75 % of VRAM otherwise), `jax_compilation_cache_dir`,
-  `mjx.make_data(m, impl="warp", naconmax=…, njmax=…)`, resets with `data.where(done, reset)`.
+- MJX: `XLA_PYTHON_CLIENT_PREALLOCATE=false` (JAX grabs 75 % of VRAM otherwise) or a cap with
+  `XLA_PYTHON_CLIENT_MEM_FRACTION`, `jax_compilation_cache_dir`, `mjx.make_data(m, impl="warp", naconmax=…, njmax=…)`,
+  resets with `data.where(done, reset)`. With `impl="warp"` contacts live in `dx._impl.contact__friction`,
+  `contact__solref`, … (`dx.contact` raises `AttributeError`), and `mjx.get_data_into` left `MjData.contact.friction`
+  at 0 in 4.0.1 and 4.1.0 although the device arrays were right (tested): read contact parameters from `_impl`. With
+  `impl="jax"`, `dx.contact` still works but warns that it is deprecated in favour of `dx._impl.contact`.
 - **Check free VRAM before large batches**: `nvidia-smi --query-gpu=memory.used,memory.total --format=csv` and
   `nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv` (other users' processes count). With
   only 3 GB free, MJX-JAX at 4096 worlds failed with `cuSolver internal error gpusolverDnCreate`, MJX-Warp at 16384
@@ -184,11 +233,16 @@ bad = dw.overflow.numpy() != 0                           # per-world mjw.Overflo
   `CartpoleSwingUp`, `G1WholeBodyTracking`. 1.1.0 added the `playground` CLI (`train|play rsl_rl`, `deploy`,
   `teleop`, `sysid`, `view_log`) and logs real episodes as plain JSON MCAP (older `tf.train.Example` logs no longer
   load); reaf-sim 1.1.0 added step-based curricula (`curriculum.Stages`, `Term.curriculum(...)`; read, not run).
-  Tested on ubuntu-laptop (RTX PRO 2000 8 GB): Pixi `python = "3.14.*"` + PyPI `playground = { version = "==1.1.0",
-  extras = ["rl"] }` (41 s, 6.4 GB; the PyPI torch 2.15.0 wheel is a cu132 build); `pixi run playground train rsl_rl
-  --env=SO101PickCube --device=cpu --overrides='{"nworld": 64, "max_iterations": 5}'` ran in 46 s; on the GPU with
-  nworld 2048 ~130 k steps/s, 1.4 GB VRAM. Unknown `--overrides` keys raise `KeyError` with a hint (read in
-  `train.py`); the "Agent config" it logs is printed before the overrides are applied.
+  **Playground 1.1.0 breaks with MuJoCo 4.1.0**, which it resolves to by itself (`mujoco>=4.0.0`): `SO101PickCube`
+  fails on the CPU and the GPU with `AttributeError: site_xmat is not a supported field accessor for
+  mjData/mjWarpData.` (reaf-sim reads `site_xmat`), and reaf-sim's own `MultiAssetDevice` test fails on
+  `geom_solmix`; `CartpoleBalance` still trains. Pin both next to it until a fixed release: Pixi `python = "3.14.*"`
+  + PyPI `playground = { version = "==1.1.0", extras = ["rl"] }`, `mujoco = "==4.0.1"`, `mujoco-warp = "==4.0.1"`
+  (6.4 GB; the PyPI torch 2.15.0 wheel is a cu132 build). Tested on an RTX PRO 2000 Blackwell laptop GPU (8 GB):
+  `pixi run playground train rsl_rl --env=SO101PickCube --device=cpu --overrides='{"nworld": 64,
+  "max_iterations": 5}'` ran in 46 s (27 Nov); on the GPU with nworld 2048 127–134 k steps/s, 1.4 GB VRAM (4 Dec).
+  Unknown `--overrides` keys raise `KeyError` with a hint (read in `train.py`); the "Agent config" it logs is printed
+  before the overrides are applied.
 
 ## 6. C API and Odin (tested)
 
@@ -199,33 +253,50 @@ for (...) { d->ctrl[i] = ...; mj_step(m, d); }        mj_contactForce(m, d, i, f
 mjBatch* b = mjb_makeBatch(m, 256, &cfg, err, sizeof err);   /* mjbatch.h, cfg from mjb_defaultConfig */
 void* xpos = mjb_output(b, "xpos", &sz, &es);   /* register non-state outputs BEFORE the calls */
 mjb_reset(b, NULL, 0, keys, mjSTAGE_ACC); mjb_step(b, NULL, 0, 500, mjSTAGE_NONE);
-mjtNum* q = mjb_stateComponent(b, mjSTATE_QPOS, &n);  /* state fields live in rows mjb_nstate(b) apart; mjb_output("qpos") is NULL */
+mjtNum* q = mjb_stateComponent(b, mjSTATE_QPOS, &n);  /* state fields live in rows mjb_nstate(b) apart */
+/* mjb_output("qpos") is NULL: qpos, qvel, ctrl … are state rows, not registered outputs */
 mj_saveModel(m, "x.mjb", NULL, 0);
 ```
-Build: `cc -O2 -I$MJ/include main.c -L$MJ/lib -lmujoco -Wl,-rpath,$MJ/lib` (Pixi gcc 15.3). `bin/testspeed
---nstep=20000 --nthread=24 scene.xml` (flags now `--name=value`; the old positional form fails) gave 680 k steps/s
-for Go2, Newton 2.2 iterations/step. **Odin** (no vendor package): `foreign import mujoco "system:mujoco"`, declare
+Build: `cc -O2 -I$MJ/include main.c -L$MJ/lib -lmujoco -Wl,-rpath,$MJ/lib` (Pixi gcc 15.3; clang 21 warns that
+`m->nq` and friends are `mjtSize`, a 64-bit integer: print them with `%lld`). macOS without the `.dmg`: the PyPI
+wheel's `site-packages/mujoco` has `include/` and `libmujoco.4.1.0.dylib`, whose install name is
+`@rpath/mujoco.framework/Versions/A/libmujoco.4.1.0.dylib`; symlink it as `libmujoco.dylib` and at that framework path
+inside one folder and pass that folder to `-L` and `-rpath` (tested with C and Odin). `bin/testspeed --nstep=20000
+--nthread=24 scene.xml` (flags `--name=value`, the old positional form fails; 4.1.0 adds `--format=json` and
+`--ctrl=file`) gave **1.80–1.81 M** steps/s for Go2 with 4.1.0 and 1.16–1.19 M with 4.0.1 back to back (12.2–13.0
+vs 18.8–19.6 µs per step on thread 0, Newton 2.24 iterations, 8.1 contacts; the 680 k recorded for 4.0.1 on 13 Nov
+did not reproduce). One thread: Go2 99 k (4.0.1: 69 k), G1 with hands 23 k (18 k), Shadow Hand 52 k (43 k), ALOHA 12.8 k
+(6.8 k) steps/s. **Odin** (no vendor package): `foreign import mujoco "system:mujoco"`, declare
 `mjModel :: struct {}` / `mjData :: struct {}` as opaque and move data through `mj_getState`/`mj_setState`
-(`mjSTATE_QPOS = 1<<1`, `QVEL = 1<<2`, `CTRL = 1<<6`, `mjOBJ_KEY = 24`) instead of mirroring the huge structs;
-`odin build . -extra-linker-flags:"-L$MJ/lib -Wl,-rpath,$MJ/lib"` reproduced the C result exactly (z 0.2555).
-See **odin**, **c-platform**.
+(`mjSTATE_QPOS = 1<<1`, `QVEL = 1<<2`, `CTRL = 1<<6`, `mjOBJ_KEY = 24`, all unchanged in 4.1) instead of mirroring the
+huge structs; `odin build . -extra-linker-flags:"-L$MJ/lib -Wl,-rpath,$MJ/lib"` reproduced the C result exactly
+(z 0.2555) with Odin dev-2026-12 against 4.0.1 and 4.1.0 on Linux x86-64 and macOS arm64. See **odin**, **c-platform**.
 
 ## 7. Stability, determinism, performance
 
 - Diverging/exploding: check units (degrees!, mm meshes), initial penetrations (pause at t=0), CAD inertias, then
-  `implicitfast` + joint `armature`, smaller `timestep`, softer `solref`. Energy growth in a passive model = instability.
-  `noslip_iterations` for gripper slip; `cone="elliptic"` + `impratio` 10–100 for grasping; `speculative` flag (4.0)
-  against tunneling.
+  `implicitfast` + joint `armature`, smaller `timestep`, softer `solref`. Energy growth in a passive model =
+  instability. `noslip_iterations` for gripper slip; `cone="elliptic"` + `impratio` 10–100 for grasping;
+  `speculative` flag (4.0) against tunneling.
 - Determinism: CPU MuJoCo is deterministic for identical inputs and thread count; `mujoco.batch` is bit-identical at
-  any thread count; GPU (float32, atomics) is not bit-reproducible across runs/devices.
+  any thread count; GPU (float32, atomics) is not bit-reproducible across runs/devices unless MuJoCo Warp's
+  `m.opt.deterministic = True` (`DeterminismType`, read in the docs, not tested). Across versions and CPUs results
+  are not bit-identical: the arm example's elbow force read −3.80/−3.92 N·m (4.0.1/4.1.0) on Linux and −3.87/−3.73
+  on the Mac, and the Go2 MJX scene's final pose moved, while Go2 standing (z 0.2555), Panda, G1 and Shadow Hand
+  rollouts ended at the same printed state.
 - Speed: fewer contacts (primitives, `exclude`), `jacobian="sparse"` for big models, islands, `sleep` for static
-  bodies, CPU batching before GPU for <1–2 k worlds, GPU + CUDA graphs for thousands.
+  bodies, CPU batching before GPU for <1–2 k worlds, GPU + CUDA graphs for thousands. 4.1's engine (SIMD kernels,
+  fused contact assembly, closed-form elliptic cone factors) was as fast or faster on every Menagerie scene tried.
+  Single-thread `mujoco.rollout` steps (Core Ultra 9 285K / M2 Max): Go2 collapsing under small random torques
+  (elliptic cones, impratio 100) 3.2×/3.6×, Shadow Hand 2.0×, G1 with hands 1.25×/1.35×, Go2 MJX scene 1.3×/1.45×,
+  Panda 1.1×/1.3×, ALOHA 1.0×; `testspeed` with its control noise: ALOHA 1.9×, Go2 1.4×, G1 1.3×, Shadow Hand 1.2×.
+  Re-measure your own scene before quoting a speed-up.
 
 ## 8. Logging and middleware (tested)
 
 - **MCAP** (see **mcap**): `mcap.writer.Writer`, JSON + `jsonschema` channels (`/joint_states`, base pose as
   `foxglove.PoseInFrame` with the quaternion reordered to x,y,z,w), `log_time = int(d.time*1e9)`; 300 msgs → 76 KB zstd.
-- **Rerun** 0.43 (`rerun-sdk`): `rr.init("app"); rr.save("run.rrd")` (or `rr.spawn()`), `rr.set_time("sim_time",
+- **Rerun** 0.43–0.45 (`rerun-sdk`): `rr.init("app"); rr.save("run.rrd")` (or `rr.spawn()`), `rr.set_time("sim_time",
   duration=d.time)`, `rr.log(f"world/{body}", rr.Transform3D(translation=d.xpos[b], quaternion=[*q[1:], q[0]]))`,
   batch scalars with `rr.send_columns(path, indexes=[rr.TimeColumn("sim_time", duration=t)],
   columns=rr.Scalars.columns(scalars=x))`, frames with `rr.Image(rgb).compress(jpeg_quality=85)`; `rerun rrd stats`.

@@ -14,16 +14,16 @@ Reference library: `flatbuffers-source` (docs/source: schema, evolution, flatc, 
 `mcap-source` (MCAP well-known encodings registry + `python/mcap-protobuf-support`), `foxglove-schemas-source` (Foxglove message schemas in proto, fbs and ros2). `library_search` them for exact
 rules and signatures.
 
-## 0. Versions (as of 13 Nov 2026, verify)
+## 0. Versions (as of 4 Dec 2026, verify)
 
 | Tool | Version | Get it |
 |---|---|---|
 | FlatBuffers (`flatc`, C++ headers, Python, Rust crate) | **25.12.19** (also a 2026-02 re-tag `v25.12.19-2026-02-06-03fffb2`) | conda-forge `flatbuffers` (flatc + headers), `python-flatbuffers`; PyPI `flatbuffers`; crate `flatbuffers` |
 | flatcc (C) | **0.6.4** (16 Sep 2026; 0.6.2/0.6.3 Jul 2026, after a 4-year gap) | not on conda-forge: build from the tag (§2) |
-| Protobuf | **v36.2** (protoc 36.2 / Python 7.36.2, 17 Sep 2026); v37.0 in RC | conda-forge `libprotobuf` + `protobuf` (lagged at 7.35.1 / protoc 35.1); PyPI `protobuf` (upb backend) |
+| Protobuf | **v36.2** (protoc 36.2 / Python 7.36.2, 17 Sep 2026); v37.0 in RC | conda-forge `libprotobuf` + `protobuf` (7.36.2 / `libprotoc 36.2` since Dec 2026; was 7.35.1, which the tests below used); PyPI `protobuf` (upb backend) |
 | nanopb | **0.4.9.3** (11 Nov 2026, security fixes for callbacks/oneofs/fixed arrays: upgrade) | PyPI `nanopb` = generator only; C runtime (`pb_encode.c`, …) from the git tag |
-| buf | v1.75.0 (GitHub); conda-forge `buf` 1.66.0 | `pixi exec --spec buf buf …` |
-| Foxglove schemas | `foxglove-schemas-protobuf` / `-flatbuffer` 0.4.0 (PyPI), SDK 0.31.0 | ready-made PointCloud, FrameTransform, CompressedImage, Log … |
+| buf | v1.76.0 (GitHub, 3 Dec 2026); conda-forge `buf` 1.66.0 | `pixi exec --spec buf buf …` |
+| Foxglove schemas | `foxglove-schemas-protobuf` / `-flatbuffer` 0.4.0 (PyPI, Jul 2026), SDK 0.32.1 (`foxglove-sdk`; schemas in its repo add `PackedElementField` `FLOAT16 = 9`, which the 0.4.0 packages lack) | ready-made PointCloud, FrameTransform, CompressedImage, Log … ; SDK Python: `foxglove.messages` (`foxglove.schemas` is deprecated) |
 
 ## 1. Choosing
 
@@ -45,9 +45,9 @@ field**, never as repeated sub-messages per point.
 
 Same message in each format (`robocodec.py`; Python 3.13, 200-rep best of 3; numbers in µs per message):
 
-| Format | bytes | zstd-3 | enc / dec M2 Max | enc / dec x86_64 (powerslabs) | 10-point msg bytes |
+| Format | bytes | zstd-3 | enc / dec M2 Max | enc / dec Core Ultra 9 285K | 10-point msg bytes |
 |---|---|---|---|---|---|
-| CDR via `mcap_ros2` dynamic (generic, pure Python) | 12092 | 11156 | 850 / 565 | 507 / 382 | 212 |
+| CDR via `mcap_ros2` dynamic (generic, pure Python) | 12092 | 11156 | 850 / 565 (0.7.0: ~920 / **~102**) | 507 / 382 (0.7.0: ~478 / **59**) | 212 |
 | CDR by hand (`struct` + numpy; byte-identical) | 12092 | 11156 | **1.8 / 0.8** | **1.2 / 0.6** | 212 |
 | Protobuf (`repeated float points`, packed) | 12067 | 11158 | 72.7 / 3.4 | 36.6 / 2.4 | **186** |
 | FlatBuffers (`[Vec3]` struct vector) | 12136 | 11202 | 21.9 / 7.0 | 17.6 / 5.3 | 256 |
@@ -55,6 +55,9 @@ Same message in each format (`robocodec.py`; Python 3.13, 200-rep best of 3; num
 
 - For array-heavy messages all binary formats are the raw payload + <1 % overhead; size does not decide.
   Random float clouds don't compress (zstd ~8 %); JSON is 5× bigger and ~100× slower.
+- `mcap-ros2-support` 0.7.0 (Dec 2026) compiles each schema once and unpacks primitive arrays in one call: its
+  decode is ~6× faster (re-measured 4 Dec, 0.6.0 and 0.7.0 interleaved), encode unchanged. The other rows were
+  re-measured on the Core Ultra 9 285K the same day within ~5 %; the M2 Max numbers are from 13 Nov (it was loaded).
 - In Python the cost is **per element conversion**: protobuf `points.extend(arr.tolist())` dominates encode; the
   upb decode is fast but `np.asarray(f.points)` copies element-wise. FlatBuffers and hand CDR decode to a numpy
   **view** of the receive buffer. To make protobuf fast, use a `bytes` field with raw little-endian floats (what
@@ -101,6 +104,7 @@ flatc --conform robot_v1.fbs robot_v2.fbs                 # evolution check: exi
 ```sh
 cmake -S flatcc-0.6.4 -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFLATCC_TEST=OFF -DFLATCC_INSTALL=ON \
       -DCMAKE_INSTALL_PREFIX=$PWD/flatcc-install && cmake --build build && cmake --install build
+mkdir -p gen_c    # flatcc does not create it: "Error opening file for write: gen_c/flatbuffers_common_reader.h"
 flatcc-install/bin/flatcc -a --json -o gen_c robot.fbs     # robot_{reader,builder,verifier,json_parser,json_printer}.h
 cc app.c -Igen_c -Iflatcc-install/include -Lflatcc-install/lib -lflatccrt
 ```
@@ -167,10 +171,11 @@ cross zenoh-pico serial (see **zenoh** §7).
 
 XCDR1 little endian: 4-byte encapsulation header `00 01 00 00`, then fields with natural alignment counted
 **from after the header**; strings = u32 length incl. NUL + bytes + NUL; sequences = u32 count + elements. A
-hand-written `struct.pack`/`np.frombuffer` codec for one type was byte-identical to `mcap_ros2` and ~400× faster
-in Python. Schemas for MCAP/Foxglove/Rerun: `ros2msg` text with every dependency appended after a line of 80 `=`
-and `MSG: pkg/Type` — **including `builtin_interfaces/Time`**, or Rerun's reflection gives up (mcap_ros2 tolerates
-it). rmw_zenoh interop details: **zenoh-ros2**.
+hand-written `struct.pack`/`np.frombuffer` codec for one type was byte-identical to `mcap_ros2` and in Python
+400–500× faster to encode and 100–130× faster to decode than `mcap-ros2-support` 0.7.0 (decode vs 0.6.0: 640–710×).
+Schemas for MCAP/Foxglove/Rerun: `ros2msg` text with every dependency appended after a line of 80 `=` and
+`MSG: pkg/Type` — **including `builtin_interfaces/Time`**, or Rerun's reflection gives up (mcap_ros2 tolerates it).
+rmw_zenoh interop details: **zenoh-ros2**.
 
 ## 6. Over Zenoh (tested Python ↔ C, 1.10.2)
 
@@ -217,7 +222,7 @@ FlatBuffers stay raw bytes (**rerun** §7). Fill sub-messages completely: a `Poi
 `pose.orientation` set (no `pose.position`) decodes fine in `mcap_protobuf`, but Rerun's import writes null
 translations that fail `rerun rrd verify`; `pc.pose.position.SetInParent()` fixes it.
 
-## 8. Odin (tested, dev-2026-11a)
+## 8. Odin (tested, dev-2026-11a and dev-2026-12, macOS arm64)
 
 flatcc's generated accessors are `static inline`, so bind a 40-line C shim (`rb_verify`, `rb_read` → a view
 struct, `rb_build`, `rb_free`) built into `libfbshim.a`:
@@ -233,9 +238,10 @@ pts := v.points[:v.n_points]                            // [^]Vec3 into the orig
 ```
 Reading verified buffers needs no C at all: root = `u32` at 0; vtable = table − `i32` at table; field slot k at
 `u16` vtable[4 + 2k] (0 = absent); vector = `u32` count + elements → `([^]Vec3)(&b[vec + 4])[:n]` gave the same
-memory as the shim. Results: Odin read a Python-built frame (values match), built a 204-byte frame that Python
-decoded, and the shim rejected a truncated buffer. nanopb should bind the same way (plain C structs and
-non-inline functions, so no shim needed), but that was not tested.
+memory as the shim. Results: Odin read a Python-built 1000-point frame (values match), built a frame that Python
+decoded (276 B with 10 points), and the shim rejected a truncated buffer (`table header out of range or
+unaligned`); `odin build fbread -vet` is clean with dev-2026-12 (flatcc 0.6.4 built with Pixi cmake/ninja). nanopb
+should bind the same way (plain C structs and non-inline functions, so no shim needed), but that was not tested.
 
 ## 9. Checklist
 

@@ -5,8 +5,9 @@ description: High-performance Odin and expert memory management — the Allocato
 
 # Odin performance and memory
 
-Validated with Odin **dev-2026-11a** on macOS arm64 (M2 Max), Linux x86_64 (Core Ultra 9 285K) and Jetson AGX Orin
-(aarch64): every allocator below was compiled and run (`-vet -strict-style`, `-o:speed`). Names and signatures move
+Validated with Odin **dev-2026-12** (4 Dec 2026) on macOS arm64 (M2 Max) and Linux x86_64 (Core Ultra 9 285K),
+side by side with dev-2026-11a (13 Nov, also on a Jetson AGX Orin, not re-run): every allocator below was compiled
+and run (`-vet -strict-style`, `-o:speed`). Names and signatures move
 between monthly releases: before writing code, check the exact proc in `$(odin root)/core/mem/allocators.odin`,
 `core/mem/virtual/arena.odin`, `base/runtime/core.odin` (or `library_search` the pinned core sources). Verify; don't
 trust these. The odin skill covers the toolchain; odin-targets covers freestanding/WASM memory.
@@ -53,7 +54,7 @@ Allocator_Error :: enum byte { None, Out_Of_Memory, Invalid_Pointer, Invalid_Arg
 | Strategy (article) | Core type and init | Free one? | Notes (validated) |
 |---|---|---|---|
 | Linear / arena (002) over a buffer | `mem.Arena` + `mem.arena_init(&a, buf[:])`, `mem.arena_allocator(&a)` | no | `free_all`; temp marks `mem.begin_arena_temp_memory`; tracks `peak_used` |
-| Arena on virtual memory | `vmem.Arena` (`import vmem "core:mem/virtual"`): `arena_init_growing(&a)` (chained blocks, 1 MiB min, 8 MiB commit), `arena_init_static(&a, reserved = 1*mem.Gigabyte)` (one reservation, commits on demand; default reserve 1 GiB on 64-bit), `arena_init_buffer(&a, buf[:])` | no | `vmem.arena_allocator`, `vmem.arena_free_all`, `vmem.arena_destroy`, `vmem.new/make(&a, …)` return `(v, err)`; buffer kind returns `.Out_Of_Memory` when full; **default choice for arenas** |
+| Arena on virtual memory | `vmem.Arena` (`import vmem "core:mem/virtual"`): `arena_init_growing(&a)` (chained blocks, 1 MiB min, 8 MiB commit), `arena_init_static(&a, reserved = 1*mem.Gigabyte)` (one reservation, commits on demand; default reserve 1 GiB on 64-bit), `arena_init_buffer(&a, buf[:])` | no | `vmem.arena_allocator`, `vmem.arena_free_all`, `vmem.arena_destroy`, `vmem.new/make(&a, …)` return `(v, err)`; buffer kind returns `.Out_Of_Memory` when full; **default choice for arenas**. dev-2026-12: lock-free bump path (`a.flags = {.Single_Thread}` skips the atomics), `a.total_used` lags (validated: field 8 vs 8000 bytes): read `vmem.arena_total_used(&a)`; `vmem.arena_trim(&a, keep)` decommits the current block's committed pages past `max(keep, used)` (validated on macOS: 4 MiB used, `arena_free_all`, `arena_trim(&a, 0)` → 4.0 MiB returned (static), 4.2 MiB (growing, 64 MiB block); 0 when only the first page was committed); also works on wasm |
 | Stack (003) | `mem.Stack` + `mem.stack_init(&s, buf[:])` | LIFO only | header per allocation; out-of-order free is an error |
 | Small stack | `mem.Small_Stack` + `mem.small_stack_init` | LIFO | smaller headers, no strict ordering checks |
 | Stack with rollback, growing | `mem.Rollback_Stack` + `mem.rollback_stack_init(&s)` (dynamic, 4 MiB blocks) or `(&s, buf[:])` | LIFO/last | used by the test runner per thread |
@@ -61,7 +62,7 @@ Allocator_Error :: enum byte { None, Out_Of_Memory, Invalid_Pointer, Invalid_Arg
 | Pool (004), fixed-size objects | `core:container/pool`: `pool.Pool(T)`, `pool.init(&p, "link")` (T has an intrusive `link: ^T`), `pool.get/put` | yes | stable pointers, thread-safe, backed by a virtual growing arena; validated reuse of freed element |
 | Block pool / "dynamic pool" | `mem.Dynamic_Arena` + `mem.dynamic_arena_init(&a)` (64 KiB blocks, out-of-band > 6554 B) | no (reset/free_all) | what older docs call `Dynamic_Pool` |
 | Free list (005), general purpose | `core:mem/tlsf`: `tlsf.init(&t, backing, initial_pool_size)` or `tlsf.init(&t, buf[:])`, `tlsf.allocator(&t)`, `tlsf.destroy` | yes, O(1) | Two-Level Segregated Fit; good real-time general allocator |
-| Buddy (006) | `mem.Buddy_Allocator` + `mem.buddy_allocator_init(&b, buf, alignment)` (power-of-two buffer, aligned) | yes | **dev-2026-11a limitation**: after small alloc/free pairs the halves don't merge back into the root block (64 KiB buffer: alloc 100 + 3000, free both → 60000-byte alloc = `.Out_Of_Memory`; `free_all` restores). Size for ≤ half the buffer or use tlsf |
+| Buddy (006) | `mem.Buddy_Allocator` + `mem.buddy_allocator_init(&b, buf, alignment)` (power-of-two buffer, aligned) | yes | **Limitation (dev-2026-11a, still in dev-2026-12)**: after small alloc/free pairs the halves don't merge back into the root block (64 KiB buffer: alloc 100 + 3000, free both → 60000-byte alloc = `.Out_Of_Memory`; `free_all` restores). Size for ≤ half the buffer or use tlsf |
 | Thread-safe wrapper | `mem.Mutex_Allocator` + `mem.mutex_allocator_init(&m, backing)` | — | one lock around any allocator |
 | No-size-info adapter | `mem.Compat_Allocator` | — | stores sizes so allocators needing `old_size` work with code that doesn't pass it |
 | Nothing / trap | `mem.nil_allocator()` (returns nil, no error), `mem.panic_allocator()`; program-wide `-default-to-nil-allocator`, `-default-to-panic-allocator` | — | catch hidden allocations in hot paths or freestanding code |
@@ -105,12 +106,16 @@ defer {
 - **Double-buffered frame arenas**: two `vmem.Arena`s; each frame flip and `arena_free_all` the one used two frames
   ago, so data from the previous frame (last frame's UI, render lists) stays valid one more frame.
 - **Per-request/per-job arena**: create a growing arena per request/thread, set `context.allocator`, `arena_destroy`
-  once at the end — no frees, no leaks, no locks. Per-thread arenas with 8 threads × 100k appends: ~1.7 ms (M2 Max).
+  once at the end — no frees, no leaks, no locks. Per-thread arenas with 8 threads × 100k appends: 0.4 ms (M2 Max),
+  0.6–1.4 ms (285K), best of 5, same in dev-2026-11a and dev-2026-12 (the 13 Nov harness reported ~1.7 ms).
 - **Size-class slab**: power-of-two classes (16…512 B), a free list per class threaded through the freed blocks,
   blocks carved from a virtual arena, `Free_All` resets everything. Needs the size on free (`mem.free_with_size`,
   `delete` of slices passes it); `free(ptr)` alone can't find the class.
 - Lock-free-ish allocation across threads = don't share: per-thread arenas or per-thread pools, hand results back
-  by value/handle; `mem.Mutex_Allocator` only for rarely-hit shared allocators.
+  by value/handle; `mem.Mutex_Allocator` only for rarely-hit shared allocators. A shared `vmem.Arena` no longer
+  takes a mutex per allocation in dev-2026-12: 8 threads, 1 M allocations 228–286 → 91 ms on the 285K, unchanged
+  (~63 ms) on the M2 Max. Single-thread `vmem` bump allocation into a fresh arena (page faults included) 11 → 7–9.5 ns
+  (M2 Max; 6 ns with `.Single_Thread`), 31 → 23 ns (285K; 19 ns), vs `mem.Arena` over a pre-touched buffer 4–5 / 9 ns.
 
 ## Avoiding hidden allocations
 
@@ -127,7 +132,13 @@ defer {
 ## Data-oriented layout
 
 - `#soa[N]T`, `#soa[]T`, `#soa[dynamic]T`: struct-of-arrays with array-of-structs syntax (`ps[i].x`, `for &p in ps`);
-  `ps.x` is the column pointer (validated: `&ps.x[0] == &ps[0].x`). Iterate one hot field for cache/SIMD wins.
+  `ps.x` is the column (validated: `&ps.x[0] == &ps[0].x`). Iterate one hot field for cache/SIMD wins.
+  **dev-2026-12**: columns of `#soa[]`/`#soa[dynamic]` are slices (`[]f32`, with `len`; dev-2026-11a: `[^]f32`),
+  `#soa[N]` columns stay `[N]f32`. New (validated): `#soa[dynamic; N]T` (fixed capacity, inline), `#soa_split` on a
+  field (`#soa_split pos: [3]f32` gets its own columns; `ps.pos` is then `#soa[][3]f32`), `copy` between `#soa`
+  slices and slices, `intrinsics.type_soa_field_sizes(T)`; from the source: `reflect.soa_field_count/soa_field_value`.
+- `#no_alias` on `[]T`, `string`, `[dynamic]T`, `#soa[]T` parameters (dev-2026-12) promises no overlap, like C's
+  `restrict`; range loops over them skip the overlap check (`sum_into :: proc(#no_alias out: []f32, a: []f32)` ran).
 - Hot/cold splitting, indices (`u32`) instead of pointers, `bit_set` flags instead of bools, `#packed`/`bit_field`
   for wire formats, `#align(64)` on per-thread structs to avoid false sharing; `@(align=N)` works on variables since
   dev-2026-11.
@@ -145,11 +156,15 @@ saxpy :: proc(a: f32, x, y: []f32) #no_bounds_check { … simd.fused_mul_add(sim
 - `core:simd`: types `u8x16 … f32x8 … f64x8`, `add/sub/mul/div`, `min/max/clamp/abs`, `lanes_eq/lt/…` (masks are
   all-ones ints), `select`, `shuffle`, `swizzle`, `gather/scatter`, `masked_load/store`, `reduce_add_bisect/_ordered/
   _pairs`, `reduce_min/max/and/or/any/all`, `extract/replace`, `fused_mul_add`, `sqrt/floor/ceil`, `to_array`,
-  `from_array`, `from_slice`, `simd.HAS_HARDWARE_SIMD`. Platform specifics: `core:simd/x86` (SSE…AVX-512 intrinsics),
-  `core:simd/arm` (NEON, AES, SHA, CRC32, PMULL).
-- Measured (4 Mi f32 sum, `-o:speed`, 8 lanes): M2 Max 7.2 ms → 1.2 ms; Core Ultra 9 1.9 ms → 0.65 ms (0.53 ms with
-  `-microarch:native`); Orin 3.8 ms → 1.1 ms. Scalar float sums don't auto-vectorize (ordering), so explicit
-  `#simd` pays off.
+  `from_array`, `from_slice`, `simd.HAS_HARDWARE_SIMD`; dev-2026-12 adds `lanes_shift_left/right` (lanes move, zeros
+  fill: `{1,2,3,4}` → `{0,1,2,3}`) and `scan_add` (in-register prefix sum → `{1,3,6,10}`), both validated, and
+  `simd_shuffle` may take more indices than lanes (widening). Platform specifics: `core:simd/x86` (SSE…AVX-512;
+  dev-2026-12 adds the AVX-512F set, F16C, GFNI, VAES…), `core:simd/arm` (NEON, AES, SHA, CRC32, PMULL).
+- Measured (4 Mi f32 sum, `-o:speed`, 8 lanes, best of 30, same with dev-2026-11a and dev-2026-12): M2 Max
+  3.40 ms → 0.43 ms; Core Ultra 9 1.5 ms → 0.27–0.31 ms (0.26–0.29 with `-microarch:native`); Orin (13 Nov, single
+  run) 3.8 ms → 1.1 ms. Scalar float sums don't auto-vectorize (ordering), so explicit `#simd` pays off. Before
+  dev-2026-12, `-microarch:native` on Apple arm64 left `HAS_HARDWARE_SIMD` false, so code that checks it took
+  scalar paths.
 - `base:intrinsics` worth knowing: `prefetch_read_data(ptr, locality)`, `expect(v, expected)` (branch hints),
   `@(cold)` on error paths, `unaligned_load/store`, `non_temporal_store`, `mem_copy_non_overlapping`, `count_ones/
   count_leading_zeros/trailing`, `overflow_add` etc., `read_cycle_counter`, `cpu_relax`, `atomic_*_explicit`,

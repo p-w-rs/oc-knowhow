@@ -45,8 +45,9 @@ Jazzy/Kilted. Ask which distro the robot runs: rmw_zenoh is only compatible betw
   eclipse-zenoh = "*"                                  # plain Zenoh Python next to rclpy
   ```
   `pixi run ros2 …` activates the environment (`ROS_DISTRO=lyrical`, `AMENT_PREFIX_PATH`). RoboStack pins
-  `libzenohc`/`zenohd` to the version rmw_zenoh was built with (1.10.1 here), while PyPI `eclipse-zenoh` was 1.10.2:
-  fine, 1.x patch releases interoperate. Python was 3.14 in that environment.
+  `libzenohc`/`zenohd` to the version rmw_zenoh was built with (1.10.1 on 13 Nov; 1.10.2 with the 4 Dec build of
+  `ros2-rmw-zenoh-cpp` 0.10.6), while PyPI `eclipse-zenoh` was 1.10.2: fine, 1.x patch releases interoperate.
+  Python was 3.14 in that environment.
 - zenoh-bridge-ros2dds: not on conda-forge/RoboStack. Use the release zip
   (`https://github.com/eclipse-zenoh/zenoh-plugin-ros2dds/releases/download/1.10.2/zenoh-plugin-ros2dds-1.10.2-x86_64-unknown-linux-gnu-standalone.zip`,
   also aarch64, musl, macOS), the Eclipse apt repo (`sudo apt install zenoh-bridge-ros2dds`), Docker
@@ -62,7 +63,9 @@ Jazzy/Kilted. Ask which distro the robot runs: rmw_zenoh is only compatible betw
 | Zenoh-native app needs a few ROS topics | both work; rmw_zenoh needs the type hash + attachment, the bridge just takes CDR on `topic` |
 
 The two key schemes are **different** (rmw_zenoh: `0/chatter/<type>/<hash>` with attachments; bridge: `chatter`),
-so rmw_zenoh nodes and bridge-exposed DDS nodes do not see each other without extra glue.
+so rmw_zenoh nodes and bridge-exposed DDS nodes do not see each other without extra glue. dora dataflows (**dora**
+§9) reach rmw_zenoh peers directly with `ros2: {transport: {kind: zenoh, compatibility: rep2016}}` (from its docs,
+not run here); its default DDS transport needs DDS on the ROS side.
 
 ## 2. rmw_zenoh
 

@@ -8,16 +8,21 @@ description: Record, inspect, repair and read MCAP robotics log files — the fo
 MCAP is a self-describing container for timestamped multi-channel messages (any serialization), the default
 rosbag2 storage since Iron and Foxglove's native format. Getting data from Zenoh/ROS 2 into it: **zenoh**,
 **zenoh-ros2**. Environments: **pixi**. Analysis of recorded data: **stats-inference**, plots: **gnuplot**.
-The reference library holds `mcap-source` (the spec and well-known encodings registry, Python and C++ APIs) and
-`rosbag2-mcap-source` (writer options and presets): `library_search` there for record layouts and API signatures.
+The reference library holds `mcap-source` (the spec and well-known encodings registry, Python APIs), `mcap-cpp-source`
+(the C++ library at its own release tag) and `rosbag2-mcap-source` (writer options and presets): `library_search`
+there for record layouts and API signatures.
 
-## 0. Versions (as of 13 Nov 2026, verify at https://github.com/foxglove/mcap/releases)
+## 0. Versions (as of 4 Dec 2026, verify at https://github.com/foxglove/mcap/releases)
 
 Each language has its own release tags in `foxglove/mcap`: CLI `releases/mcap-cli/v0.4.0` (16 Oct 2026),
-Python `mcap` 1.6.0 and `mcap-ros2-support` 0.6.0 (PyPI; `mcap` also on conda-forge), C++ `releases/cpp/v2.2.0`
-(21 Oct 2026; rosbag2 Lyrical's plugin reported `libmcap 2.1.3`), Rust crate `mcap` 0.26.0, Go `go/mcap/v1.10.0`,
-TypeScript `@mcap/core` 2.4.0. Spec: https://mcap.dev/spec, registry of encodings and profiles:
-https://mcap.dev/spec/registry. License MIT.
+Python `mcap` **1.7.0** and `mcap-ros2-support` 0.7.0 (2 Dec 2026, PyPI; conda-forge `mcap` is still 1.6.0, so use
+`pixi add --pypi "mcap==1.7.0"`), `mcap-protobuf-support` 0.6.0, C++ `releases/cpp/v2.2.0` (21 Oct 2026; rosbag2
+Lyrical's plugin reported `libmcap 2.1.3`), Rust crate `mcap` 0.26.0, Go `go/mcap/v1.10.0`, TypeScript `@mcap/core`
+2.4.0. Spec: https://mcap.dev/spec, registry of encodings and profiles: https://mcap.dev/spec/registry. License MIT.
+Python 1.7.0 rewrote the reader and writer (§8: reads 5–6× and writes ~2× faster, same files); a truncated chunk now
+raises `EndOfFile` instead of yielding a partial last message, and `RecordBuilder.end()` returns a `bytearray`.
+`mcap-ros2-support` 0.7.0 decodes ~6× faster, reads `char` as `uint8` (`char[]` → `bytes`) and raises `struct.error`
+on payloads that end early.
 
 The CLI is a single binary (no conda package): download `mcap-linux-amd64` / `-arm64` / `mcap-macos-arm64` from the
 CLI release and `chmod +x`. **v0.4.0 is a rewrite with new flags** (`mcap version` no longer exists, use `mcap --version`;
@@ -63,14 +68,20 @@ mcap du rec.mcap; mcap add attachment|metadata …; mcap get attachment|metadata
 Inputs can be `http(s)://`, `s3://`, `gs://`, `az://` (indexed reads; whole-file scans need `--allow-remote-scan`).
 `--time-format rfc3339|seconds|nanoseconds` controls printed times.
 
-### Recovery (tested on a 110-message file)
+### Recovery (tested: a 110-message file on 13 Nov; 2000 messages in 7 zstd chunks on 4 Dec)
 
 - Truncated at 2/3 of a chunked file: `doctor` → `MCAP file ended in the middle of a record`, `File does not contain a
-  Footer record`, exit 1; `info` → `Bad magic number`; `recover` → **all 110 messages**, exit 0 (the data was in one
-  complete chunk; index and summary rebuilt).
+  DataEnd record`, `File does not contain a Footer record`, exit 1; `info` → `Bad magic number`; `recover` rebuilds
+  index and summary from every complete chunk: all 110 messages, exit 0, when the data sat in one complete chunk;
+  1487/2000 and `Recovery was lossy: stopped early (input truncated)`, exit 3, when the cut fell inside a chunk.
 - Truncated mid-record in an unchunked file: `recover` → 12 messages, `Recovery was lossy: stopped early`, exit 3.
 - So: data in complete chunks survives; the open chunk at a crash is lost. Smaller chunks lose less but compress worse.
-  The Python reader also reads summary-less files sequentially (`make_reader` falls back to a stream reader).
+- Python (1.6.0 and 1.7.0, tested): `make_reader` on a file reads the footer first, so a crashed (footer-less) file
+  yields **nothing** and raises `EndOfFile` or `RecordLengthLimitExceeded`. Only a file whose footer is intact but has
+  no summary falls back to a sequential scan. For crashed files use `NonSeekingReader(f).iter_messages(
+  log_time_order=False)`: it yields every complete message up to the cut, then raises (catch `McapError` and
+  `struct.error`). With the default `log_time_order=True` it sorts everything first and yields nothing. Or run `mcap
+  recover` first.
 
 ## 3. ROS 2: `ros2 bag record -s mcap` (rosbag2 0.33 in Lyrical, tested)
 
@@ -90,7 +101,7 @@ Other recorder options: `-e/--regex`, `--exclude-regex`, `--exclude-topics`, `--
 Works with any RMW (tested with `rmw_zenoh_cpp`). `ros2 bag info`/`play` also accept MCAP files written by other
 tools if they use the `ros2` profile (tested with the Zenoh recorder below; `ROS Distro: unknown` is shown).
 
-## 4. Python (`mcap` 1.6.0, `mcap-ros2-support` 0.6.0; tested)
+## 4. Python (`mcap` 1.7.0, `mcap-ros2-support` 0.7.0; tested, same results with 1.6.0 / 0.6.0)
 
 ```python
 from mcap.reader import make_reader
@@ -102,7 +113,8 @@ with open("rec.mcap", "rb") as f:
     for schema, channel, message, ros_msg in reader.iter_decoded_messages(topics=["/cmd_vel"]):
         print(channel.topic, message.log_time, ros_msg.linear.x)
     # reader.iter_messages(...) gives raw (schema, channel, message) for any encoding
-    # start_time/end_time (ns), log_time_order, reverse are keyword arguments
+    # keyword-only starting_at/starting_after/ending_at/ending_before (ns; start_time/end_time deprecated since 1.6),
+    # log_time_order, reverse
 ```
 
 Writing (generic API; any encoding):
@@ -135,7 +147,10 @@ Tested recorder (`zenoh_to_mcap.py`, 80 lines): subscribe to `0/**` on the rmw_z
 `message_encoding="cdr"`; write the payload **as received** (CDR, no re-serialization), `log_time` = receive time,
 `publish_time` and `sequence` from the rmw_zenoh attachment (`<qqB` + GID). Result: 110 messages on 4 topics
 (`/imu`, `/cmd_vel`, `/rosout`, `/chatter`), zstd ratio 85 %, `mcap doctor` clean, decoded by `mcap_ros2`, and
-`ros2 bag play` republished all 50 `/cmd_vel` messages. Key parts:
+`ros2 bag play` republished all 50 `/cmd_vel` messages (13 Nov; rebuilt from this section and rerun on 4 Dec with
+mcap 1.7.0, mcap-ros2-support 0.7.0 and RoboStack Lyrical rmw_zenoh 0.10.6: the same 110 messages, 85 %, `ros2 bag
+info` reads it). dora dataflows have their own exporter: `dora recording export run.drec -o run.mcap` (see **dora**
+§6; schemaless `arrow-ipc` channels). Key parts:
 
 ```python
 def on_sample(s):                                     # key: 0/<topic>/<pkg>::msg::dds_::<T>_/RIHS01_<hash>
@@ -164,7 +179,8 @@ the Rust crate or C++ writer, and do the file I/O off the Zenoh callback thread 
   `<mcap/reader.hpp>`; needs lz4 and zstd unless `MCAP_COMPRESSION_NO_LZ4` / `MCAP_COMPRESSION_NO_ZSTD`; Conan or vcpkg
   `mcap`): `mcap::McapWriter w; w.open("out.mcap", mcap::McapWriterOptions("ros2"));` → `addSchema`, `addChannel`,
   `write(mcap::Message)`, `close()`. Reader: `mcap::McapReader r; r.open("in.mcap"); for (auto& m : r.readMessages()) …`.
-  The `cpp/examples` folder at the tag has ROS 2 and protobuf examples. (Not compiled in this validation.)
+  The `cpp/examples` folder at the tag has ROS 2 and protobuf examples. (Not compiled in this validation.) Read the
+  C++ API at `releases/cpp/v2.2.0` (`mcap-cpp-source`): the Python release tags already carry unreleased C++ changes.
 - Rust: crate `mcap` (https://docs.rs/mcap/0.26.0/mcap/): `Writer`, `MessageStream` (iterate messages of a
   memory-mapped file, the documented pattern), `read::LinearReader`, `Summary`. (Not compiled here.)
 
@@ -187,3 +203,7 @@ Live data: `foxglove_bridge` (ROS 2) or the Foxglove SDK WebSocket server, not M
 - For reading one topic out of a huge file, `mcap filter --order topic` groups each channel contiguously.
 - Message `log_time` must be monotonic per file for efficient time queries; `mcap sort` fixes out-of-order files
   (`doctor --strict-message-order` makes decreasing times an error).
+- Python `mcap` speed (upstream `benchmarking/python_bench`, 1M × 100-byte messages, 768 KiB chunks, 3 interleaved
+  runs, 4 Dec), 1.6.0 → 1.7.0 in s: read uncompressed chunks 3.8–4.5 → 0.67–0.76 (M2 Max) and 2.7 → 0.46 (Core
+  Ultra 9 285K); read zstd 4.7 → 0.92 and 2.7 → 0.55; write uncompressed 1.7–2.0 → 0.84–0.97 and 1.3 → 0.56; write
+  zstd 2.5 → 1.42 and 1.5 → 0.82. Same file bytes. Upgrade before moving a Python recorder to C++/Rust.

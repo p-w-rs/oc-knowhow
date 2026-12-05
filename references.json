@@ -1913,12 +1913,12 @@
     },
     {
       "id": "odin-source",
-      "title": "Odin core, base and vendor packages (source, dev-2026-11a)",
+      "title": "Odin core, base and vendor packages (source, dev-2026-12)",
       "authors": "Ginger Bill and Odin contributors",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/odin-lang/Odin/tar.gz/refs/tags/dev-2026-11a",
-      "version": "dev-2026-11a",
+      "url": "https://codeload.github.com/odin-lang/Odin/tar.gz/refs/tags/dev-2026-12",
+      "version": "dev-2026-12",
       "paths": [
         "core",
         "base",
@@ -2106,12 +2106,12 @@
     },
     {
       "id": "sdl3-source",
-      "title": "SDL 3 headers, docs and examples (release-3.4.20)",
+      "title": "SDL 3 headers, docs and examples (release-3.4.22)",
       "authors": "SDL contributors",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/libsdl-org/SDL/tar.gz/refs/tags/release-3.4.20",
-      "version": "release-3.4.20",
+      "url": "https://codeload.github.com/libsdl-org/SDL/tar.gz/refs/tags/release-3.4.22",
+      "version": "release-3.4.22",
       "paths": [
         "include/SDL3",
         "docs",
@@ -2235,12 +2235,12 @@
     },
     {
       "id": "enet-zpl-source",
-      "title": "ENet, zpl-c fork (v2.7.2, single header)",
+      "title": "ENet, zpl-c fork (v2.7.3, single header)",
       "authors": "zpl-c, after Lee Salzman",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/zpl-c/enet/tar.gz/refs/tags/v2.7.2",
-      "version": "v2.7.2",
+      "url": "https://codeload.github.com/zpl-c/enet/tar.gz/refs/tags/v2.7.3",
+      "version": "v2.7.3",
       "paths": [
         "include",
         "README.md",
@@ -2506,18 +2506,16 @@
     },
     {
       "id": "mcap-source",
-      "title": "MCAP spec and libraries (python v1.6.0 release tag)",
+      "title": "MCAP spec and Python libraries (python v1.7.0 release tag)",
       "authors": "Foxglove",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/foxglove/mcap/tar.gz/refs/tags/releases/python/mcap/v1.6.0",
-      "version": "python-v1.6.0",
+      "url": "https://codeload.github.com/foxglove/mcap/tar.gz/refs/tags/releases/python/mcap/v1.7.0",
+      "version": "python-v1.7.0",
       "paths": [
         "website/docs/spec",
         "python/mcap",
         "python/mcap-ros2-support",
-        "cpp/mcap/include",
-        "cpp/examples",
         "README.md",
         "LICENSE",
         "python/mcap-protobuf-support"
@@ -2529,12 +2527,38 @@
         "source"
       ],
       "status": "current",
-      "useFor": "the MCAP format spec and well-known encodings registry; Python and C++ reader/writer APIs",
+      "useFor": "the MCAP format spec and well-known encodings registry; Python reader/writer APIs (mcap, mcap-ros2-support, mcap-protobuf-support)",
       "extensions": [
-        ".py",
+        ".py"
+      ]
+    },
+    {
+      "id": "mcap-cpp-source",
+      "title": "MCAP C++ library (cpp v2.2.0 release tag)",
+      "authors": "Foxglove",
+      "year": 2026,
+      "kind": "source-tree",
+      "url": "https://codeload.github.com/foxglove/mcap/tar.gz/refs/tags/releases/cpp/v2.2.0",
+      "version": "cpp-v2.2.0",
+      "paths": [
+        "cpp/mcap/include",
+        "cpp/examples",
+        "cpp/README.md",
+        "LICENSE"
+      ],
+      "license": "MIT",
+      "fields": [
+        "mcap",
+        "robotics",
+        "source"
+      ],
+      "status": "current",
+      "useFor": "the header-only C++ reader/writer API (McapWriter, McapReader, options, MCAP_IMPLEMENTATION) and the ROS 2 and protobuf examples, at the released C++ version (the Python release tags carry unreleased C++ changes)",
+      "extensions": [
         ".hpp",
         ".h",
-        ".inl"
+        ".inl",
+        ".cpp"
       ]
     },
     {
@@ -2599,12 +2623,12 @@
     },
     {
       "id": "rerun-python-source",
-      "title": "Rerun 0.44.0: Python SDK, docs and snippets",
+      "title": "Rerun 0.45.0: Python SDK, docs and snippets",
       "authors": "Rerun",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/rerun-io/rerun/tar.gz/refs/tags/0.44.0",
-      "version": "0.44.0",
+      "url": "https://codeload.github.com/rerun-io/rerun/tar.gz/refs/tags/0.45.0",
+      "version": "0.45.0",
       "paths": [
         "rerun_py/rerun_sdk/rerun",
         "docs/content",
@@ -2749,12 +2773,12 @@
     },
     {
       "id": "foxglove-schemas-source",
-      "title": "Foxglove SDK schemas (sdk/v0.31.0)",
+      "title": "Foxglove SDK schemas (sdk/v0.32.1)",
       "authors": "Foxglove",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/foxglove/foxglove-sdk/tar.gz/refs/tags/sdk/v0.31.0",
-      "version": "sdk/v0.31.0",
+      "url": "https://codeload.github.com/foxglove/foxglove-sdk/tar.gz/refs/tags/sdk/v0.32.1",
+      "version": "sdk/v0.32.1",
       "paths": [
         "schemas/README.md",
         "schemas/proto",
@@ -3265,12 +3289,12 @@
     },
     {
       "id": "ufbx-source",
-      "title": "ufbx v0.23.1",
+      "title": "ufbx v0.23.2",
       "authors": "Samuli Raivio",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/ufbx/ufbx/tar.gz/refs/tags/v0.23.1",
-      "version": "v0.23.1",
+      "url": "https://codeload.github.com/ufbx/ufbx/tar.gz/refs/tags/v0.23.2",
+      "version": "v0.23.2",
       "paths": [
         "ufbx.h",
         "README.md",
@@ -3340,12 +3364,12 @@
     },
     {
       "id": "mimalloc-source",
-      "title": "mimalloc v3.7.1",
+      "title": "mimalloc v3.7.2",
       "authors": "Microsoft",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/microsoft/mimalloc/tar.gz/refs/tags/v3.7.1",
-      "version": "v3.7.1",
+      "url": "https://codeload.github.com/microsoft/mimalloc/tar.gz/refs/tags/v3.7.2",
+      "version": "v3.7.2",
       "paths": [
         "include/mimalloc.h",
         "readme.md",
@@ -3581,12 +3605,12 @@
     },
     {
       "id": "dora-source",
-      "title": "dora-rs v1.1.0 (docs and node APIs)",
+      "title": "dora-rs v1.2.0 (docs and node APIs)",
       "authors": "dora-rs",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/dora-rs/dora/tar.gz/refs/tags/v1.1.0",
-      "version": "v1.1.0",
+      "url": "https://codeload.github.com/dora-rs/dora/tar.gz/refs/tags/v1.2.0",
+      "version": "v1.2.0",
       "paths": [
         "README.md",
         "Changelog.md",
@@ -3600,6 +3624,7 @@
         "examples",
         "dora-schema.json",
         "libraries/core/src/topics.rs",
+        "binaries/cli/src/command/recording",
         "LICENSE"
       ],
       "license": "Apache-2.0",
@@ -3609,9 +3634,22 @@
         "source"
       ],
       "status": "current",
-      "useFor": "dataflow YAML spec, CLI, Python/Rust/C node APIs, multi-machine, ROS 2 bridge, performance",
+      "useFor": "dataflow YAML spec, CLI, Python/Rust/C node APIs, multi-machine, ROS 2 bridge, recording export to MCAP (exact rules), performance",
       "exclude": [
-        "target"
+        "target",
+        "docs/plan-*",
+        "docs/sprint-plan-*",
+        "docs/roadmap-*",
+        "docs/qa-*",
+        "docs/*-qa-*",
+        "docs/audit-*",
+        "docs/*-audit-*",
+        "docs/*-report*",
+        "docs/*-assessment-*",
+        "docs/*-verification-*",
+        "docs/superpowers",
+        "docs/cli-command-coverage.md",
+        "docs/website-blog.md"
       ]
     },
     {
@@ -3835,19 +3873,20 @@
     },
     {
       "id": "mujoco-source",
-      "title": "MuJoCo 4.0.1 (manual, headers, Python bindings)",
+      "title": "MuJoCo 4.1.0 (manual, headers, Python bindings, MJX)",
       "authors": "Google DeepMind",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/google-deepmind/mujoco/tar.gz/refs/tags/4.0.1",
-      "version": "4.0.1",
+      "url": "https://codeload.github.com/google-deepmind/mujoco/tar.gz/refs/tags/4.1.0",
+      "version": "4.1.0",
       "paths": [
         "doc",
         "include/mujoco",
         "python/mujoco",
         "sample",
         "README.md",
-        "LICENSE"
+        "LICENSE",
+        "mjx/mujoco/mjx"
       ],
       "license": "Apache-2.0",
       "fields": [
@@ -3856,9 +3895,10 @@
         "source"
       ],
       "status": "current",
-      "useFor": "XML attributes (XMLreference.rst), C signatures, batch/rollout/MjSpec, MJX and Warp chapters, changelog",
+      "useFor": "XML attributes (XMLreference.rst), C signatures, batch/rollout/MjSpec, MJX and Warp chapters, MJX sources (JAX and Warp backends, `_impl` fields such as warn_overflow), changelog",
       "exclude": [
-        "doc/images"
+        "doc/images",
+        "mjx/mujoco/mjx/third_party"
       ],
       "extensions": [
         ".h",
@@ -3869,12 +3909,12 @@
     },
     {
       "id": "mujoco-warp-source",
-      "title": "MuJoCo Warp v4.0.1",
+      "title": "MuJoCo Warp v4.1.0",
       "authors": "Google DeepMind",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/google-deepmind/mujoco_warp/tar.gz/refs/tags/v4.0.1",
-      "version": "v4.0.1",
+      "url": "https://codeload.github.com/google-deepmind/mujoco_warp/tar.gz/refs/tags/v4.1.0",
+      "version": "v4.1.0",
       "paths": [
         "mujoco_warp",
         "README.md",
@@ -6499,12 +6539,12 @@
     },
     {
       "id": "itensorbase-source",
-      "title": "ITensorBase.jl v0.16.4 (the ITensor rewrite)",
+      "title": "ITensorBase.jl v0.16.10 (the ITensor rewrite)",
       "authors": "ITensor developers",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/ITensor/ITensorBase.jl/tar.gz/refs/tags/v0.16.4",
-      "version": "v0.16.4",
+      "url": "https://codeload.github.com/ITensor/ITensorBase.jl/tar.gz/refs/tags/v0.16.10",
+      "version": "v0.16.10",
       "paths": [
         "README.md",
         "LICENSE",
@@ -6526,16 +6566,16 @@
       ],
       "status": "current",
       "useFor": "the rewrite's core: an ITensor built on NamedDimsArrays, TensorAlgebra contractions and factorizations, graded (symmetric) arrays; docs on the developer interface and symmetries",
-      "note": "Experimental: published in the ITensor registry (not Julia's General registry) and released weekly; the rewrite packages' latest tags are not all installable together. test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
+      "note": "Experimental: published in the ITensor registry (not Julia's General registry), with new patch tags almost daily (Dec 2026); the rewrite packages' latest tags are not all installable together. test/ is kept on disk for grep in the oc-knowhow data folder but not indexed."
     },
     {
       "id": "tensoralgebra-source",
-      "title": "TensorAlgebra.jl v0.23.3",
+      "title": "TensorAlgebra.jl v0.23.17",
       "authors": "ITensor developers",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/ITensor/TensorAlgebra.jl/tar.gz/refs/tags/v0.23.3",
-      "version": "v0.23.3",
+      "url": "https://codeload.github.com/ITensor/TensorAlgebra.jl/tar.gz/refs/tags/v0.23.17",
+      "version": "v0.23.17",
       "paths": [
         "README.md",
         "LICENSE",
@@ -6561,12 +6601,12 @@
     },
     {
       "id": "gradedarrays-source",
-      "title": "GradedArrays.jl v0.17.9",
+      "title": "GradedArrays.jl v0.17.24",
       "authors": "ITensor developers",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/ITensor/GradedArrays.jl/tar.gz/refs/tags/v0.17.9",
-      "version": "v0.17.9",
+      "url": "https://codeload.github.com/ITensor/GradedArrays.jl/tar.gz/refs/tags/v0.17.24",
+      "version": "v0.17.24",
       "paths": [
         "README.md",
         "LICENSE",
@@ -6849,12 +6889,12 @@
     },
     {
       "id": "tensoroperations-source",
-      "title": "TensorOperations.jl v5.8.4",
+      "title": "TensorOperations.jl v5.8.5",
       "authors": "L. Devos, M. Van Damme, J. Haegeman",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/QuantumKitHub/TensorOperations.jl/tar.gz/refs/tags/v5.8.4",
-      "version": "v5.8.4",
+      "url": "https://codeload.github.com/QuantumKitHub/TensorOperations.jl/tar.gz/refs/tags/v5.8.5",
+      "version": "v5.8.5",
       "paths": [
         "README.md",
         "LICENSE.md",

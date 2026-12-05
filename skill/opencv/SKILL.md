@@ -233,7 +233,8 @@ target_link_libraries(app PRIVATE ${OpenCV_LIBS})
   wrap caller buffers with `cv::Mat(h, w, CV_8UC1, ptr, stride)` without copying; catch all exceptions), build it as a
   shared library in the same CMake project, and `foreign import cvw "libcvwrap.dylib"` with
   `@(default_calling_convention = "c")` (validated: Odin dev-2026-11a detected 40 ChArUco corners through it; add
-  `-extra-linker-flags:"-Wl,-rpath,<dir>"`). Prefer doing heavy vision in C++/Python and exchanging results over Zenoh.
+  `-extra-linker-flags:"-Wl,-rpath,<dir>"`; dev-2026-12 links a `.dylib` the same way, checked with a small C library,
+  not with OpenCV). Prefer doing heavy vision in C++/Python and exchanging results over Zenoh.
 
 ## 11. Robotics glue
 

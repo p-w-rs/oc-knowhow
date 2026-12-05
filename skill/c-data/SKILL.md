@@ -165,29 +165,40 @@ size_t o = out_cap, i = fc; LZ4F_decompress(dx, out, &o, fdst, &i, NULL);   /* l
 
 - Odin core has **`core:encoding/json`** (parse, marshal/unmarshal, JSON5/SJSON specs), **`core:hash/xxhash`**
   (XXH32/64/XXH3, pure Odin), **`core:compress/lz4`** (clean-room block + frame, compress levels 1–12, dictionaries),
-  `core:compress/zlib`/`gzip`/`deflate`/`shoco`, and **`vendor:compress/lz4`** (binds lz4 **1.10** block + HC API,
-  `system:lz4`, buffers are `[^]u8`) and `vendor:zlib`. **No zstd or yyjson bindings**: use `foreign import`.
-- Validated (dev-2026-11a, Mac and Linux):
+  `core:compress/zlib`/`gzip`/`deflate`/`shoco` (dev-2026-12 adds `bzip2`, `lzma`, `xz`, `ppmd`), and
+  **`vendor:compress/lz4`** (dev-2026-12 binds lz4 **1.11.1**: block + HC + the frame API `LZ4F_*` in `lz4frame.odin`;
+  dev-2026-11a bound 1.10 block + HC; `system:lz4`, buffers are `[^]u8`) and `vendor:zlib`. **No zstd or yyjson
+  bindings**: use `foreign import`.
+- Validated with dev-2026-12 and dev-2026-11a side by side (4 Dec 2026, Mac and Linux; same results unless noted):
   - `xxhash.XXH3_64(data)`, `XXH3_128(data)` (`u128` = `high64 << 64 | low64` of the C struct), seeded variants ==
-    libxxhash; ~13–14 GB/s, same as the C library through FFI on this data. **Bug: core streaming XXH3
-    (`XXH3_64_update`/`_digest`) gave wrong digests in 7 of 90 (length, chunk) combinations** (e.g. 10 000 bytes in one
-    update, 65 537 bytes in 1000-byte chunks) on both arm64 and x86_64; the one-shot functions were always right. Use
-    one-shot or libxxhash for streaming until fixed.
+    libxxhash. One pass over the 24 MB file: core 12–13 GB/s vs libxxhash 0.8.3 28–38 GB/s (M2 Max), 22 vs 16 GB/s
+    (285K). **Streaming XXH3 (`XXH3_64_update`/`_digest`) is fixed in dev-2026-12**: 0 of 90 (length, chunk)
+    combinations wrong; dev-2026-11a got 7 of 90 wrong (e.g. 65 537 bytes in 1000-byte chunks) on arm64 and x86_64,
+    so on older releases use the one-shot functions or libxxhash for streaming.
   - `lz4.compress_frame(&out, data)` (core) is read by liblz4 `LZ4F_decompress`, and `lz4.decompress_frame(&out,
-    frame)` reads liblz4 frames with content checksums; ratio 3.79 vs 3.81, 679–790 MB/s (≈ liblz4 frame speed).
-    `vendor:compress/lz4.compress_default(raw_data(src), raw_data(dst), n, cap)` → `core:compress/lz4.decompress_block`.
+    frame)` reads liblz4 frames with content checksums; ratio 3.79 vs 3.81, 675–860 MB/s (≈ liblz4 frame speed).
+    `vendor:compress/lz4.compress_default(raw_data(src), raw_data(dst), n, cap)` → `core:compress/lz4.decompress_block`;
+    dev-2026-12's `vlz4.compressFrame` / `createDecompressionContext(&dctx, vlz4.FRAME_VERSION)` / `vlz4.decompress`
+    round-trip, and core reads that frame. dev-2026-12 makes `expected_output_size` exact: any mismatch is
+    `.Size_Mismatch` (11a: a smaller value gave `.Output_Too_Short`, a larger one was accepted); one-shots take
+    `options: compress.Options` (`max_output_size`, `max_memory`, `progress`), and `compress.which(data)` names the
+    format (`.LZ4_Frame`).
   - zstd: `foreign import zstd "system:zstd"` + `@(default_calling_convention="c", link_prefix="ZSTD_") foreign zstd {
     compress :: proc(dst: rawptr, cap: c.size_t, src: rawptr, size: c.size_t, level: c.int) -> c.size_t --- … }`
     (also `decompress`, `compressBound`, `getFrameContentSize`, `isError`, `getErrorName`); same ratio and speed as C.
   - yyjson: accessors are `static inline`, so compile a tiny C shim exporting what you need (`yy_read`, `yy_root`,
     `yy_ptr`, `yy_str`, …) into `libyyjson_shim.a` with `yyjson.c` and `foreign import yy "libyyjson_shim.a"`.
-    1.68 GB/s vs `json.parse` 0.24 GB/s (Mac; 0.89 vs 0.14 on the 285K), and `json.destroy_value` alone took 59–79 ms:
-    parse into an arena (`context.allocator = virtual.arena_allocator(&a)`, see odin-performance) and free it at once.
+    1.74 GB/s vs `json.parse` 0.26 GB/s (Mac; 1.03 vs 0.18 on the 285K, 4 Dec, unchanged by dev-2026-12), and
+    `json.destroy_value` alone took 48–52 ms: parse into an arena (`context.allocator = virtual.arena_allocator(&a)`,
+    see odin-performance) and free it at once. dev-2026-12's `json.parse(data, .JSON)` is strict (trailing comma,
+    `//` comment, `01`, trailing data → error); the default spec is still `.JSON5`.
 - Linking pitfall (macOS): Odin passes `-L/usr/local/lib -L/opt/local/lib` **before** `-extra-linker-flags`, so
-  `system:lz4`/`system:zstd` picked MacPorts' lz4 1.10.0 and zstd 1.5.7 over Pixi's 1.11.1/1.6.0 (`otool -L`). Check
-  with `-print-linker-flags` and `otool -L`/`ldd`. Absolute `foreign import` paths are rejected ("Invalid import path");
-  use a collection: `foreign import zstd "pixi:libzstd.dylib"` + `-collection:pixi=$CONDA_PREFIX/lib` (and the rpath
-  flag) linked Pixi's 1.6.0. On Linux `system:` used the Pixi libraries
+  `system:lz4`/`system:zstd` pick a MacPorts copy over Pixi's (`otool -L`; 27 Nov that was lz4 1.10.0 / zstd 1.5.7;
+  4 Dec MacPorts had caught up, but `vendor:compress/lz4`'s `system:lz4` still loaded the MacPorts `liblz4` next to
+  Pixi's copy linked through a collection, both releases). Check with `-print-linker-flags` and `otool -L`/`ldd`.
+  Absolute `foreign import` paths are rejected ("Invalid import path", also in dev-2026-12); use a collection:
+  `foreign import zstd "pixi:libzstd.dylib"` + `-collection:pixi=$CONDA_PREFIX/lib` (and the rpath flag) linked
+  Pixi's 1.6.0. On Linux `system:` used the Pixi libraries
   (`-extra-linker-flags:"-L$CONDA_PREFIX/lib -Wl,-rpath,$CONDA_PREFIX/lib"`).
 
 ## Pitfalls

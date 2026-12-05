@@ -7,9 +7,13 @@ description: Real-time game/simulation networking and utilities in C (and from O
 
 ## Ground truth first
 
-- Versions as of 27 Nov 2026 (verify with `git ls-remote --tags`): **zpl-c/enet v2.7.2** (2026-11-24, `ENET_VERSION_PATCH 2`;
-  2.7.1 fixed macOS hosts bound to one IPv4 address, below, and undefined-behaviour shifts in the timeout check and CRC;
-  2.7.2 only touches CMake/CI), upstream **lsalzman/enet v1.3.18**, **librg v7.4.1** (2026-11-20; security fix for an
+- Versions as of 4 Dec 2026 (verify with `git ls-remote --tags`): **zpl-c/enet v2.7.3** (2026-12-01,
+  `ENET_VERSION_PATCH 3`; 2.7.3 only fixes the iOS build: 2.7.2 compiled its macOS 10.11 `clock_gettime` stand-in for
+  iOS too, and with the iphoneos SDK failed with "'CLOCK_MONOTONIC' macro redefined" and "conflicting types for
+  'clock_gettime'"; 2.7.3 compiles (both checked, arm64); 2.7.1 fixed macOS hosts bound to one IPv4 address, below, and
+  undefined-behaviour shifts in the timeout check and CRC; 2.7.2 only touched CMake/CI). Re-run 4 Dec: the two-process
+  echo (100 reliable + 100 unsequenced, four bind/connect cases) and the upstream unit tests pass with 2.7.2 and 2.7.3
+  on macOS and Linux. Upstream **lsalzman/enet v1.3.18**, **librg v7.4.1** (2026-11-20; security fix for an
   out-of-bounds read in `librg_world_read`, GHSA-phfx-f87r-6j2c — **update from 7.4.0** if you read packets from peers), **zpl 19.5.0**
   (2024-08; tag `19.5.0` — note `git ls-remote --tags | sort -V` lists the old `v9.8.5` last because of the `v` prefix; take the single header from GitHub Releases). Use the release assets:
   `https://github.com/zpl-c/{enet,librg,zpl}/releases/download/<tag>/{enet,librg,zpl}.h`. In the zpl repo,
@@ -157,7 +161,9 @@ description: Real-time game/simulation networking and utilities in C (and from O
   `.lib` on Windows). Build upstream with CMake (`cmake -S enet -B b -G Ninja && cmake --build b` → `libenet.a`) and
   link with `odin build . -extra-linker-flags:"-L<dir with libenet.a>"`. IPv4 only (`Address{host: u32, port: u16}`),
   flags are a bit_set (`enet.packet_create(ptr, len, {.RELIABLE})`), events `.CONNECT/.RECEIVE/.DISCONNECT` (no
-  `DISCONNECT_TIMEOUT`). Validated echo with 50 reliable + 50 unsequenced packets, and against a zpl-fork C server.
+  `DISCONNECT_TIMEOUT`). Validated echo with 50 reliable + 50 unsequenced packets, and against a zpl-fork C server
+  (re-run 4 Dec with Odin dev-2026-12 and dev-2026-11a against the 2.7.3 server, macOS and Linux: 50/50 + 50/50;
+  `vendor:ENet` is unchanged in dev-2026-12).
 - librg/zpl: no bindings. Compile a C file with the implementation into a static library
   (`cc -c -O2 librg_impl.c && ar rcs liblibrg.a librg_impl.o`) and declare only the procs you need:
   `foreign import librg "liblibrg.a"` + `@(default_calling_convention="c") foreign librg { librg_world_create ::

@@ -256,7 +256,7 @@ r = small_gicp.align(tgt, src, tree, init_T_target_source=guess, num_threads=8)
   intervals (**stats-inference**). CLI: `kiss_icp_pipeline <data_dir>` (KITTI/rosbag/mcap/ply readers, `--visualize`
   needs a display), `kiss_icp_dump_config` writes the YAML.
 
-## 7. Odin equivalents (`core:math/linalg`, tested dev-2026-11a, x86_64 and aarch64)
+## 7. Odin equivalents (`core:math/linalg`; dev-2026-11a: x86_64, aarch64; dev-2026-12: macOS arm64, Linux x86_64)
 
 ```odin
 import "core:math/linalg"
@@ -270,7 +270,8 @@ Hamilton convention. `m[row, col]` indexing, column-major memory (so the flat `[
 matched Eigen to all 9 printed digits (quaternion, composition, inverse, slerp, R[0,1]) on both machines. There are no Lie
 exp/log, SE(3) Jacobians or solvers in core: write `exp`/`log` yourself (Rodrigues; `V(ω)` for SE(3)) or call C. On aarch64 Linux
 without clang, `ODIN_CLANG_PATH=gcc odin build …` linked fine. Pitfall: `(transmute([16]f64)T)[0:4]` fails ("value is not
-addressable"); assign it to a variable first.
+addressable"); assign it to a variable first. Re-run 4 Dec with dev-2026-12 against Eigen 5.0.1: same digits. From
+dev-2026-12, `linalg.normalize` of a zero vector returns 0 instead of NaN (`normalize0` is deprecated).
 
 ## 8. Checklist
 

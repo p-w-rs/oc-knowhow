@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "4056973a5f31476f6724e796c9721e5c81daa980"
+project_hash = "bdd573767a88d05d6b8d8e6cbc6672f16d5268b8"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -1183,10 +1183,10 @@ version = "1.10.0"
 
 [[deps.TensorOperations]]
 deps = ["LRUCache", "LinearAlgebra", "PackageExtensionCompat", "PrecompileTools", "Preferences", "PtrArrays", "Strided", "StridedViews", "TupleTools", "VectorInterface"]
-git-tree-sha1 = "5d66a9c446f46d8ab7bd8db88c0a7d3179f2ae42"
+git-tree-sha1 = "8ebecdeacbaae886863949d56c8e5bb92a18a3ba"
 registries = "General"
 uuid = "6aa20fa7-93e2-5fca-9bc0-fbd0db3c71a2"
-version = "5.8.4"
+version = "5.8.5"
 
     [deps.TensorOperations.extensions]
     TensorOperationsAMDGPUExt = "AMDGPU"

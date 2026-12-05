@@ -7,8 +7,10 @@ description: Build windowed, rendering, input and audio programs in C (and from 
 
 ## Ground truth first
 
-- Versions as of Nov 2026 (verify: `git ls-remote --tags https://github.com/libsdl-org/SDL.git | tail`): **SDL 3.4.20**
-  (`release-3.4.20`), SDL_image 3.4.8, SDL_ttf 3.2.2, SDL_mixer 3.2.4. **sokol** has no release tags: pin a commit of
+- Versions as of 4 Dec 2026 (verify: `git ls-remote --tags https://github.com/libsdl-org/SDL.git | tail`):
+  **SDL 3.4.22** (`release-3.4.22`, 2026-12-01, a bug-fix release; the public headers differ from 3.4.20 only in
+  comments and the version macros), SDL_image 3.4.10, SDL_ttf 3.2.2, SDL_mixer 3.2.6. **sokol** has no release
+  tags: pin a commit of
   `master` (validated 09558a1, 2026-11-21, with sokol-odin 4669f2b and sokol-tools-bin 4f5b279) and read
   `CHANGELOG.md` before updating; it breaks APIs (Oct 2026: `sg_image_desc.data` became one `sg_range`; Linux
   sokol_audio switched to PulseAudio) and adds features (21 Nov: indirect draw/dispatch, below). **clay**: last release
@@ -34,12 +36,12 @@ Odin language details: odin, odin-targets.
 
 ## Getting them
 
-- **Pixi (conda-forge)**: `pixi add sdl3` (3.4.20; also linux-64/aarch64/osx/win), plus `c-compiler cmake ninja
+- **Pixi (conda-forge)**: `pixi add sdl3` (3.4.22; also linux-64/aarch64/osx/win), plus `c-compiler cmake ninja
   pkg-config`. No conda-forge `sdl3-ttf`/`sdl3-image` packages (Nov 2026): build those from source with CMake.
   `pkg-config --cflags --libs sdl3`; add `-Wl,-rpath,$CONDA_PREFIX/lib` or the binary won't find `libSDL3` outside
   `pixi run`. Linux headless extras: `xorg-xvfb-server` (not `xorg-xvfb`), `mesalib` (llvmpipe), `libgl-devel`,
   `xorg-libx11 xorg-libxi xorg-libxcursor`, `pulseaudio-client`.
-- **Vendored source**: SDL: `git clone -b release-3.4.20 --depth 1` then `cmake -S SDL -B b -G Ninja
+- **Vendored source**: SDL: `git clone -b release-3.4.22 --depth 1` then `cmake -S SDL -B b -G Ninja
   -DCMAKE_BUILD_TYPE=Release && cmake --build b` (or `add_subdirectory(SDL)` + `target_link_libraries(app SDL3::SDL3)`).
   sokol/clay: copy the headers; one `.c` file defines the implementation.
 - **sokol-shdc** (shader compiler): prebuilt binaries in https://github.com/floooh/sokol-tools-bin `bin/{osx_arm64,osx,
@@ -58,14 +60,18 @@ Odin language details: odin, odin-targets.
   with the built-in 8×8 font, `SDL_SetRenderScale`) vs **SDL_GPU** (`SDL_CreateGPUDevice`, command buffers,
   render/compute passes; Vulkan/Metal/D3D12; shaders as SPIR-V/MSL/DXIL — use SDL_shadercross to convert). Use the
   renderer for 2D/UI, SDL_GPU for real 3D.
-- Testing/headless: `SDL_VIDEO_DRIVER=dummy` → software renderer everywhere (validated on macOS);
+- Testing/headless: `SDL_VIDEO_DRIVER=dummy` → software renderer everywhere (validated on macOS and Linux);
   `SDL_VIDEO_DRIVER=offscreen` → EGL/OpenGL, works on Linux with Mesa, **fails on macOS** ("Could not initialize
   OpenGL / GLES library"). Readback: `SDL_Surface *s = SDL_RenderReadPixels(ren, NULL)` **before**
   `SDL_RenderPresent`, then `SDL_SavePNG(s, "out.png")` (built in since 3.4, no SDL_image needed).
 - Audio: `SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, callback, userdata)` +
   `SDL_ResumeAudioStreamDevice`; push with `SDL_PutAudioStreamData`. High DPI: windows are in points;
   `SDL_GetWindowPixelDensity`, `SDL_GetRenderOutputSize` for pixels; `SDL_WINDOW_HIGH_PIXEL_DENSITY` flag.
-- Validated build: `cc -O2 app.c $(pkg-config --cflags --libs sdl3) -Wl,-rpath,$CONDA_PREFIX/lib`.
+- Validated build: `cc -O2 app.c $(pkg-config --cflags --libs sdl3) -Wl,-rpath,$CONDA_PREFIX/lib`. Re-run 4 Dec with
+  conda-forge 3.4.20 and 3.4.22: the 10-frame readback PNG is byte-identical between them (dummy driver on macOS and
+  Linux; `offscreen` → OpenGL/Mesa on Linux). conda-forge's `sdl3.pc` already adds `-Wl,-rpath,<env>/lib` to `--libs`
+  (both versions; on Linux with `--enable-new-dtags`), so with Pixi the extra flag only makes macOS `ld` warn
+  `duplicate -rpath … ignored`.
 
 ## sokol
 
@@ -154,12 +160,15 @@ Odin language details: odin, odin-targets.
   the prefix (`sdl.CreateWindowAndRenderer`, `sdl.RenderReadPixels`, `sdl.SavePNG`), flags are bit_sets
   (`sdl.Init({.VIDEO})`), results enums (`.CONTINUE`). Callbacks main without the C macro:
   `sdl.EnterAppMainCallbacks(0, nil, app_init, app_iterate, app_event, app_quit)` with `proc "c"` callbacks that set
-  `context = runtime.default_context()`. Validated with Odin dev-2026-11a.
+  `context = runtime.default_context()`. Validated with Odin dev-2026-12 (bindings for SDL 3.4.20, image 3.4.10,
+  mixer 3.2.6, ttf 3.2.2; dev-2026-11a bound 3.4.18) and dev-2026-11a against conda-forge SDL 3.4.20 and 3.4.22, on
+  macOS and Linux: same readback PNG as the C program.
 - **sokol-odin** (https://github.com/floooh/sokol-odin): copy `sokol/`, build the C libs once
   (`cd sokol && ./build_clibs_macos.sh` / `build_clibs_linux.sh`, `build_clibs_wasm.sh`), generate shaders with
   `sokol-shdc … -f sokol_odin`, then `odin run examples/triangle`. Callbacks are `proc "c"`; packages
   `sokol/{app,gfx,glue,log,cmdbuf,…}`; default backend Metal on macOS, D3D11 on Windows, GL on Linux (`-define:SOKOL_USE_GL=true`).
-  Validated at 4669f2b (Mac): `triangle` (`-vet -strict-style`), `instancing-compute` (fails `-vet`: unused
+  Validated at 4669f2b (Mac; rebuilt 4 Dec with Odin dev-2026-12, same results): `triangle`
+  (`-vet -strict-style`), `instancing-compute` (fails `-vet`: unused
   `import "core:c"` upstream), and an own test drawing with `sg.draw_indirect(buf, 0)` from a
   `sg.make_buffer({usage = {indirect_buffer = true}, data = …})` holding `sg.Draw_Indirect_Args`, directly and via
   `scb.draw_indirect` + `scb.submit` (`import scb "sokol/cmdbuf"`).

@@ -7,9 +7,9 @@ description: Game and simulation building blocks in C (and from Odin) — flecs 
 
 ## Ground truth first
 
-- Versions as of Nov 2026 (verify with `git ls-remote --tags`; sort with `sort -V`): **flecs v4.2.0** (2026-11-04),
+- Versions as of 4 Dec 2026 (verify with `git ls-remote --tags`; sort with `sort -V`): **flecs v4.2.0** (2026-11-04),
   **JoltPhysics v5.6.0** (2026-07), **JoltC** (SecondHalfGames, untagged; commit 429235de wraps Jolt 5.6.0 as a git
-  submodule). **Jolt v5.7.0** (2026-11-14) exists, but JoltC had not moved to it as of 27 Nov 2026 (`main` is still
+  submodule). **Jolt v5.7.0** (2026-11-14) exists, but JoltC had not moved to it as of 4 Dec 2026 (`main` is still
   429235de of 9 Nov, right after 87f129e9 "Update to Jolt Physics 5.6.0"; its submodule is e77f1755 = tag v5.6.0),
   so this skill and its references stay on 5.6.0: pin the Jolt
   submodule to the commit JoltC records, since its C structs mirror that version. 5.7 changes to expect
@@ -17,7 +17,10 @@ description: Game and simulation building blocks in C (and from Odin) — flecs 
   `ObjectLayer`, `JPH_USE_STD_VECTOR` removed, `JPH_NO_DEBUG` replaced by `JPH_DEBUG`, new virtual
   `JobSystem::CreateJobs` (custom job systems must implement it), `EstimateCollisionResponse` signature changes,
   `ConvexHullShape`/vehicle `SaveBinaryState` format changes, and job-system race/`EINTR` fixes.
-  Also **meshoptimizer v1.3** (2026-09, `MESHOPTIMIZER_VERSION 1030`), **ufbx v0.23.1**, **cgltf v1.15**
+  Also **meshoptimizer v1.3** (2026-09, `MESHOPTIMIZER_VERSION 1030`), **ufbx v0.23.2** (tag of 2026-12-04, no
+  GitHub release object; besides formatting and CI the change is that DOM `value_str` is set for valid UTF-8 raw
+  strings, below),
+  **cgltf v1.15**
   (2025-02; Odin's `vendor/cgltf/src/cgltf.h` is identical). All MIT (ufbx: MIT or Unlicense; JoltC: MIT or Apache-2.0).
 - The reference library holds them at these tags (`flecs-source`, `jolt-source`, `joltc-source`,
   `meshoptimizer-source`, `ufbx-source`, `cgltf-source`): `library_search query="ecs_system_desc_t"
@@ -194,7 +197,8 @@ description: Game and simulation building blocks in C (and from Odin) — flecs 
   ```
   Quantized positions then come back in integer units; the dequantization is in the node transform. Draco
   (`has_draco_mesh_compression`) needs the Draco library.
-- **Odin `vendor:cgltf`** (validated, dev-2026-11a): only `lib/cgltf_wasm.o` ships for macOS/Linux, so first run
+- **Odin `vendor:cgltf`** (validated with dev-2026-11a, re-run 4 Dec with dev-2026-12 on macOS and Linux: same
+  numbers; the bundled `cgltf.h` is unchanged): only `lib/cgltf_wasm.o` ships for macOS/Linux, so first run
   `sh $(odin root)/vendor/cgltf/src/build_cgltf.sh` (macOS: fat x86_64+arm64 `lib/darwin/cgltf.a`; Linux:
   `lib/cgltf.a`). Without it, the build stops with a `#panic` that tells you so.
   ```odin
@@ -230,12 +234,20 @@ description: Game and simulation building blocks in C (and from Odin) — flecs 
   ufbx_baked_anim *bake = ufbx_bake_anim(s, st->anim, &(ufbx_bake_opts){0}, &err);  /* keyframes for runtime playback */
   ufbx_free_scene(ev); ufbx_free_baked_anim(bake); ufbx_free_scene(s);
   ```
-- Results on files from ufbx's own `data/` test corpus: `maya_kenney_character_7700_binary.fbx` (FBX 7700, unit 0.01 m
-  converted to metres): 1 mesh, 826 faces → 1604 triangles, a skin with 45 clusters and at most 4 weights per vertex,
-  animation "Take 001" lasting 0.833 s. The skinned mid-animation bbox differs from the bind pose ((-1.81..1.81) →
-  (-0.67..0.75) in x), and `ufbx_bake_anim` gave 59 baked nodes. `blender_293_barbarian_7400_binary.fbx`: 34 meshes,
-  27 materials, 2 skins, 2 blend deformers, 3165 triangles. OBJ files load through the same call
-  (`file_format` 2; material parts).
+- Results on files from ufbx's own `data/` test corpus (v0.23.1 and v0.23.2 give identical output, 4 Dec, macOS and
+  Linux): `maya_kenney_character_7700_binary.fbx` (FBX 7700, unit 0.01 m): 1 mesh, 826 faces → 1604 triangles, a
+  skin with 45 clusters and at most 4 weights per vertex, animation "Take 001" lasting 0.833 s. The skinned
+  mid-animation bbox differs from the bind pose ((-1.81..1.81) → (-0.67..0.75) in x), and `ufbx_bake_anim` gave 59
+  baked nodes. `blender_293_barbarian_7400_binary.fbx`: 34 meshes, 27 materials, 2 skins, 2 blend deformers, 3165
+  triangles. OBJ files load through the same call (`file_format` 2; material parts).
+- **Units**: `target_unit_meters = 1` with the default `space_conversion = UFBX_SPACE_CONVERSION_TRANSFORM_ROOT` only
+  scales the root node (kenney: root scale 0.01); `vertex_position` stays in file units (x -1.81..1.81) and
+  `settings.unit_meters` still reads 0.01. Use the node transforms (`node->geometry_to_world`) or set
+  `UFBX_SPACE_CONVERSION_MODIFY_GEOMETRY` to get metres in the vertex data (x -0.02..0.02); world positions are the same
+  in all three modes (validated).
+- v0.23.2 fills DOM `value_str` (`retain_dom = true`) for valid UTF-8 strings stored as raw bytes: in the 387 ASCII
+  FBX files of the corpus that load (9 more fail in both versions), string values with an empty `value_str` but a
+  non-empty `value_blob` dropped from 27,139 (v0.23.1) to 16.
 - Skinning for the GPU: per vertex up to `skin->max_weights_per_vertex` weights from `skin->vertices`/`skin->weights`,
   bone matrices = `cluster->geometry_to_bone` × node world transform at time t (`ufbx_get_skin_vertex_matrix` for the
   CPU path). Use `mesh->material_parts` for one draw per material. Feed the result to meshoptimizer the same way as

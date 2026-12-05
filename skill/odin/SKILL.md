@@ -8,8 +8,9 @@ description: Write, build, test and debug Odin programs at expert level — inst
 ## Ground truth first
 
 - Odin ships monthly **dev-YYYY-MM** tags (hotfix suffix `a`, `b`…), no semver, and the language and `core:` still
-  change between them (breaking-change list at the top of every release note). Validated here: **dev-2026-11a**
-  (2026-11-03; `odin version` prints `dev-2026-11-nightly:9a69916`; `odin report` shows the LLVM backend, 20.1.8).
+  change between them (breaking-change list at the top of every release note). Validated here: **dev-2026-12**
+  (2026-12-01; `odin version` prints `dev-2026-12-nightly:709b1cf`; LLVM backend 20.1.8) on macOS arm64 and Linux
+  x86_64 on 4 Dec 2026, side by side with dev-2026-11a (13 Nov; also on a Jetson AGX Orin, not re-run).
   Verify; don't trust these. Check `odin version`, then read the release notes
   (https://github.com/odin-lang/Odin/releases) for every tag between the code's tag and yours.
 - **The source is the documentation.** Signatures, defaults and doc comments live in `$(odin root)/core`, `base`,
@@ -19,10 +20,21 @@ description: Write, build, test and debug Odin programs at expert level — inst
 - Your memory of Odin is probably stale: e.g. `core:os/os2` became `core:os` (the old API is gone), `-lld` was replaced
   by `-linker:lld`, the attribute is `@(enable_target_feature="avx2")` (singular; the help text says plural, the
   compiler rejects it), `mem.Dynamic_Pool` is `mem.Dynamic_Arena`.
+- **dev-2026-12 broke** (each checked against dev-2026-11a): `Type_Info.variant` holds pointers (`case
+  ^runtime.Type_Info_Struct:`; the value form still compiles with a deprecation warning); `#soa[]`/`#soa[dynamic]`
+  columns are slices (`ps.x` is `[]f32`, was `[^]f32`); `slice.sort*` are stable and `sort_by` is a procedure group;
+  `linalg.normalize` of a zero vector gives 0 (was NaN); `json.parse(…, .JSON)` rejects trailing commas, comments and
+  trailing data, and `01` in JSON5 too; a `using`-derived value in a `[N]Base{…}`/`[]Base{…}` literal is an error
+  (plain assignment and `^Base` still work); `-define` is parsed by the `#config` default's type (below);
+  `os.read_entire_file` of a directory gives `General_Error.Is_Dir`; `vmem.Arena.total_used` lags (call
+  `vmem.arena_total_used`); `core:compress` one-shots are `compress_*`/`decompress_*` with `options:
+  compress.Options` (read in the source). New: `#soa_split`, `#soa[dynamic; N]T`, `#no_alias`, groups that pick the
+  `$` overload for a constant argument, `T(3)` defaults on polymorphic parameters (all run); `core:archive`
+  (zip/tar/7z), `core:compress/{bzip2,lzma,xz,ppmd}`, `core:crypto/tls` (TLS 1.3 client) + `cert_store` (not run).
 
 ## Install (no conda-forge package; use the official release)
 
-- conda-forge has **no Odin** (Nov 2026). Download the archive from GitHub releases: `odin-linux-amd64-<tag>.tar.gz`,
+- conda-forge has **no Odin** (Dec 2026). Download the archive from GitHub releases: `odin-linux-amd64-<tag>.tar.gz`,
   `odin-linux-arm64-…`, `odin-macos-arm64-…` (macOS amd64 builds stopped after dev-2026-09), `odin-windows-amd64-….zip`.
   Unpack anywhere; the directory with `odin`, `base/`, `core/`, `vendor/`, `shared/` is `ODIN_ROOT` (`odin root`).
   LLVM is bundled (`libs/libLLVM*`), nothing else to install for codegen.
@@ -52,12 +64,13 @@ libraries), `test` (runs `@(test)` procs of the initial package; `-all-packages`
 `-doc-format` → `.odin-doc` binary for tools), `strip-semicolon`, `bundle android`, `version`, `report` (OS/CPU/LLVM
 for bug reports), `root`. Per-command help: `odin build -help` — read it for the installed version.
 
-## Flags that matter (dev-2026-11a; accept/reject checked on macOS arm64 and Linux)
+## Flags that matter (dev-2026-12; accept/reject checked on macOS arm64 and Linux x86_64, as for dev-2026-11a)
 
 - **Optimization**: `-o:none|minimal|size|speed|aggressive` (default `minimal`; `-debug` makes it `none`).
   `-o:speed`/`size` build one LLVM module (`-use-single-module`); none/minimal build per-package modules in parallel
   (`-use-separate-modules`). `-lto:thin|thin-files` (needs lld; worked on Linux, failed with Apple's toolchain).
-  `-microarch:native` (or a name; `-microarch:"?"` lists), `-target-features:"avx2,fma"` (`"?"` lists).
+  `-microarch:native` (or a name; `-microarch:"?"` lists), `-target-features:"avx2,fma"` (`"?"` lists). Before
+  dev-2026-12, `native` on Apple arm64 lacked `neon` (`simd.HAS_HARDWARE_SIMD` read false; true now, verified).
 - **Debug/safety**: `-debug` (DWARF/PDB, `ODIN_DEBUG=true`), `-no-bounds-check` (whole program; prefer
   `#no_bounds_check` on the hot proc/block), `-disable-assert`, `-no-type-assert`,
   `-sanitize:address|thread|memory` (memory: Linux/FreeBSD only). ASan on macOS failed to link with Apple clang 21
@@ -69,12 +82,19 @@ for bug reports), `root`. Per-command help: `odin build -help` — read it for t
   `-strict-style` (1TBS, trailing commas, no semicolons, case alignment), `-warnings-as-errors`. CI: `odin check .
   -vet -strict-style -warnings-as-errors`. The checker also errors on things like a `defer` made unreachable by
   `os.exit` (move the work into a nested proc).
-- **Build modes**: `-build-mode:exe|dll|lib|obj|asm|llvm-ir` (llvm-ir needs `-out:` to be a directory, one `.ll`
-  per package). `-out:path`, `-no-entry-point`, `-reloc-mode:pic|static`, `-print-linker-flags`,
-  `-show-system-calls` (prints the exact clang/lld/nasm/wasm-ld command: first thing to look at on link errors),
-  `-extra-linker-flags:"…"`, `-extra-assembler-flags:`, `-keep-temp-files`.
-- **Config**: `-define:NAME=value` read with `NAME :: #config(NAME, default)` (bool/int/string/enum);
-  `-show-defineables`, `-export-defineables:f.csv`. `-collection:name=dir`.
+- **Build modes**: `-build-mode:exe|dll|lib|obj|asm|llvm-ir` (llvm-ir needs `-out:` to be an existing directory,
+  one `.ll` per package). `-build-mode:obj` at the default `-o:minimal` writes one object per package and file
+  (15 `.o` files for a 20-line library, named after `-out`; both releases): add `-o:size|speed` or
+  `-use-single-module` to get the single `out.o`. `-out:path`, `-no-entry-point`, `-reloc-mode:pic|static`,
+  `-print-linker-flags` (prints the link command and builds no binary), `-show-system-calls` (prints the exact
+  clang/lld/nasm/wasm-ld command: first thing to look at on link errors), `-extra-linker-flags:"…"`,
+  `-extra-assembler-flags:`, `-keep-temp-files`.
+- **Config**: `-define:NAME=value` read with `NAME :: #config(NAME, default)`. dev-2026-12 parses the value by the
+  default's type: a string takes the text verbatim (`-define:V=1.0`, `=true`, and `-define:V=` for ""; dev-2026-11a
+  rejected all three), a number is an Odin literal (`0x10`, `1_000`, `-5`), an enum takes a field name, and quote
+  characters that reach the compiler stay in the value (`'-define:S="x"'` gives `"x"` with the quotes, both
+  releases). `-show-defineables`,
+  `-export-defineables:f.csv`. `-collection:name=dir`.
 - **Runtime/CRT**: `-no-crt` (requires `-default-to-nil-allocator` or `-default-to-panic-allocator` AND
   `-no-thread-local` on Unix; `core:fmt`'s OS output and `core:c/libc` can't be used; write via `core:sys/linux`),
   `-default-to-nil-allocator`, `-default-to-panic-allocator`, `-no-thread-local`, `-no-rtti` (freestanding/`-bedrock`
@@ -82,11 +102,15 @@ for bug reports), `root`. Per-command help: `odin build -help` — read it for t
   `-integer-division-by-zero:trap|zero|self|all-bits`, `-source-code-locations:normal|obfuscated|filename|none`.
 - **Linker**: `-linker:default|lld|mold|radlink` (mold Linux, radlink Windows). Cross-OS linking from macOS is not
   supported ("Linking for cross compilation for this platform is not yet supported"; exit 0, no binary!) — build
-  `-build-mode:obj` and link with the target toolchain, or build on the target. Windows targets need
+  `-build-mode:obj` and link with the target toolchain, or build on the target. On Linux x86_64,
+  `-target:linux_arm64` runs the host linker and fails (`Relocations in generic ELF (EM: 183)`). Windows targets need
   `-windows-sdk-root:` + `-linker:lld`.
 - **Diagnostics/compile speed**: `-error-pos-style:unix` (file:line:col for editors/CI), `-json-errors`,
   `-terse-errors`, `-max-error-count:`, `-show-timings`/`-show-more-timings` (+`-export-timings:json
   -export-timings-file:`), `-thread-count:N`, `-export-dependencies:make|json`.
+- New in dev-2026-12 (both accepted): `-sandbox-root:<dir>` (the main package, plain `import`/`foreign import`
+  paths and `#load` must stay inside; collections may lie outside; repeatable) and `-path-prefix-map:<old>=<new>`
+  (rewrites `#file`, `#directory`, source locations, debug info, `ODIN_ROOT` for reproducible builds).
 - Gone/never existed: `-lld` (→ `-linker:lld`), `-insert-semicolon`. `-subtarget:` (android, iphone,
   iphonesimulator, playdate) must come after `-target:`.
 
@@ -102,6 +126,9 @@ for bug reports), `root`. Per-command help: `odin build -help` — read it for t
   `context = runtime.default_context()` inside callbacks from C/JS/interrupts before calling Odin-convention procs.
 - **Procedure groups** `to_str :: proc{to_str_int, to_str_f64}` instead of overloading; parametric polymorphism
   `proc(x: $T) where intrinsics.type_is_numeric(T)`, `$N: int` compile-time params, `#caller_location` defaults.
+  dev-2026-12: a group with `f_rt(x, k: int)` and `f_ct(x: int, $K: int)` calls `f_ct` for a constant argument,
+  and polymorphic parameters take defaults/conversions like `x := T(3)` (11a: "A polymorphic type cannot be used in a
+  type conversion"). Groups such as `slice.sort_by` can't be assigned to a variable (`f := slice.sort_by` errors).
 - **Types**: `distinct` (`Meters :: distinct f64`), `enum` + `bit_set[Flag; u8]` (`.A in s`, `card(s)`),
   `bit_field u16 { kind: u8 | 4, count: u16 | 12 }` (packed bits, C-like), `#soa[]T` / `#soa[dynamic]T`
   (struct-of-arrays, still `ps[i].x`), fixed arrays with swizzles (`[3]f32` supports `v.xy`, arithmetic),
@@ -128,8 +155,10 @@ for bug reports), `root`. Per-command help: `odin build -help` — read it for t
   atomics `sync.atomic_add`…; `sync/chan`), `core:nbio` (non-blocking/async IO), `core:net`.
 - Math/SIMD: `core:math`, `core:math/linalg` (+ `glsl`/`hlsl` aliases), `core:math/rand`, `core:simd` (+ `simd/x86`,
   `simd/arm`), `core:math/big`. Data: `core:encoding/{json, cbor, csv, ini, xml, base64, hex, uuid, varint, endian}`,
-  `core:compress` (deflate/inflate rewritten in dev-2026-11), `core:hash`, `core:crypto` (constant-time,
-  audited-style primitives), `core:image/{png, qoi, …}`, `core:text/{regex, match, scanner, table, edit, i18n}`, `core:mem` /
+  `core:compress/{deflate, zlib, gzip, lz4, bzip2, lzma, xz, ppmd, …}` (`compress.which` sniffs the format),
+  `core:archive` (zip/tar/7z, dev-2026-12), `core:hash`, `core:crypto` (constant-time primitives; dev-2026-12 adds a
+  TLS 1.3 client `crypto/tls` + `crypto/cert_store`), `core:image/{png, qoi, …}`,
+  `core:text/{regex, match, scanner, table, edit, i18n}`, `core:mem` /
   `core:mem/virtual` / `core:mem/tlsf`, `core:prof/spall`, `core:debug/trace`, `core:testing`, `core:reflect`,
   `core:dynlib`, `core:c` + `core:c/libc`, `core:sys/{linux, posix, windows, darwin, wasm/js, wasm/wasi, info, llvm}`.
 - `vendor:` bindings with prebuilt libs where needed: `raylib` (+raygui, rlgl), `sdl2`, `sdl3` (+image, mixer, ttf,
@@ -156,7 +185,12 @@ foreign libc { @(link_name = "printf") c_printf :: proc "c" (fmt: cstring, #c_va
   (stdcall on Win32), `"std"`, `"fastcall"`, `"naked"`. Exports: `@(export, link_name = "name") f :: proc "c" ()`.
   Build a C-callable library with `-build-mode:dll|lib|obj` (+ `-no-entry-point`).
 - Generate bindings with `odin-c-bindgen` (Karl Zylinski) or the `foreign` blocks in `vendor:` as a model.
-- Validated: static lib + `system:c` printf varargs, callbacks into C (qsort), struct by value, temp cstrings.
+- Validated (dev-2026-11a and dev-2026-12, macOS arm64 and Linux x86_64): static lib + `system:c` printf varargs,
+  callbacks into C (qsort), struct by value, temp cstrings, a shared library by relative path. dev-2026-12 passes a
+  Linux `.so` as `-L<dir> -l:"libfoo.so"`, so the binary's `NEEDED` is the bare name (11a stored the full path); keep
+  the library next to the binary (`RUNPATH $ORIGIN`) or add `-Wl,-rpath`. macOS still links the `.dylib` by path
+  (`@rpath/…` from its install name). Absolute paths in `foreign import` are rejected ("Invalid import path"):
+  use a collection (`foreign import z "lib:libzstd.dylib"` + `-collection:lib=<dir>`) or `system:`.
 
 ## Testing
 
@@ -174,8 +208,11 @@ my_test :: proc(t: ^testing.T) {
   `ODIN_TEST_NAMES=pkg.test_a,pkg.test_b`, `ODIN_TEST_RANDOM_SEED=n` (seed printed every run; `context.random_generator`
   is seeded), `ODIN_TEST_TRACK_MEMORY=false`, `ODIN_TEST_ALWAYS_REPORT_MEMORY`, `ODIN_TEST_LOG_LEVEL`,
   `ODIN_TEST_FANCY=false` (plain output for CI logs), `ODIN_TEST_SHORT_LOGS`, `ODIN_TEST_LOG_STATE_CHANGES`,
-  `ODIN_TEST_GO_TO_ERROR`. `ODIN_TEST_JSON_REPORT=file` **does not compile in dev-2026-11a** (core/testing/runner.odin
-  passes `&{pretty=true}` to a by-value param); check later tags.
+  `ODIN_TEST_GO_TO_ERROR`, `ODIN_TEST_INLINE=true` (dev-2026-12: one test at a time on the main thread; the default
+  where threads are unsupported). `ODIN_TEST_JSON_REPORT=file` works from dev-2026-12 (`{total, success, duration,
+  packages: {pkg: [{success, name, start_time, end_time, runtime, fail_reason}]}}`, times in ns; dev-2026-11a failed
+  to compile it). A package without `@(test)` procs: dev-2026-12 errors ("Cannot test package; no procedures with
+  @(test) attribute found", exit 1 on macOS); dev-2026-11a printed "No tests to run." and exited 0.
 - `testing.set_fail_timeout(t, time.Second)`, `testing.cleanup(t, proc, data)`, `testing.fail_now`. Tests live
   in the package (or a `tests/` package importing it); `-all-packages` runs the tests of imported packages.
 

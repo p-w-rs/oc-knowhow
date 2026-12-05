@@ -7,9 +7,10 @@ description: Profiling and memory allocators for C, C++ and Odin programs — Tr
 
 ## Ground truth first
 
-- Versions as of 27 Nov 2026 (verify): **Tracy v0.15.0** (2026-11-05), **mimalloc v3.7.1** (2026-11-24; v2 line at
-  v2.5.4), **rpmalloc 2.0.1** (2026-07), **oskarnp/odin-tracy** at 307845d (written for Tracy 0.14.1). conda-forge has
-  `mimalloc 3.7.1` and `tracy-profiler 0.14.1` (GUI) but **not 0.15**, and no rpmalloc. Client and server must be the
+- Versions as of 4 Dec 2026 (verify): **Tracy v0.15.0** (2026-11-05, still the latest tag), **mimalloc v3.7.2**
+  (2026-12-01; v2 line at v2.5.5, v1 at v1.15.5), **rpmalloc 2.0.1** (2026-07), **oskarnp/odin-tracy** at 307845d
+  (written for Tracy 0.14.1; upstream 33738e0 of 1 Dec moved to Tracy 0.15). conda-forge has `mimalloc 3.7.2` and
+  `tracy-profiler 0.14.1` (GUI) but **not 0.15**, and no rpmalloc. Client and server must be the
   **same Tracy version** (the protocol changes; NEWS says breakages aren't listed), so build the capture tools from the
   same tag as `TracyClient.cpp`.
 - Reference library: `tracy-source` (public/ client headers, manual/tracy.tex, NEWS), `mimalloc-source` (include/,
@@ -106,9 +107,11 @@ description: Profiling and memory allocators for C, C++ and Odin programs — Tr
   `worker job`, `update`, `render` with full Odin source paths. Zones allocate a source location at runtime per call
   (`___tracy_alloc_srcloc_name`), which is a bit more overhead than C's static ones.
 - Pitfalls: Odin executables get `LC_RPATH @loader_path`, so put `tracy.dylib` next to the executable or set
-  `DYLD_LIBRARY_PATH` (else `dyld: Library not loaded: @rpath/tracy.dylib`). The bindings still declare the 0.14
-  `___tracy_after_unlock_*_lockable_ctx` procs: unused foreign procs aren't linked, so it builds, but calling them
-  against 0.15 gives an undefined symbol (0.15 has `___tracy_before_unlock_*`). Fix the binding before using locks.
+  `DYLD_LIBRARY_PATH` (else `dyld: Library not loaded: @rpath/tracy.dylib`). The bindings at 307845d still declare
+  the 0.14 `___tracy_after_unlock_*_lockable_ctx` procs: unused foreign procs aren't linked, so it builds, but calling
+  them against 0.15 gives an undefined symbol (0.15 has `___tracy_before_unlock_*`). Upstream 33738e0 (1 Dec)
+  declares the `before_unlock` names; both commits build with Odin dev-2026-12 against a 0.15.0 client dylib and the
+  demo starts (4 Dec, Mac; not captured).
   Without the bindings, `foreign import` a static `TracyClient.o` archive (+ `system:c++`) and declare the
   `___tracy_*` C functions from TracyC.h yourself.
 
@@ -120,16 +123,21 @@ description: Profiling and memory allocators for C, C++ and Odin programs — Tr
   system binaries ignore it). conda-forge `mimalloc` gives the shared library for preload; cmake from source:
   `cmake -S mimalloc -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DMI_BUILD_TESTS=OFF` → `libmimalloc.{a,so|dylib}`
   (`-DMI_BUILD_SHARED=OFF -DMI_OVERRIDE=OFF` for an API-only static lib, as used in the benchmarks below). Version check
-  `mi_version()` → 30701 (`MI_MALLOC_VERSION`).
-- Env options (`MIMALLOC_<OPTION>`, or `mi_option_set` in code): `MIMALLOC_VERBOSE=1` (prints `v3.7.1, release` and
+  `mi_version()` → 30702 (`MI_MALLOC_VERSION`). 3.7.2 build options: `-DMI_OVERRIDE_CXX=OFF` keeps your own
+  `new`/`delete`, `-DMI_ENV_PREFIX=MYAPP` (below); the compile definition `MI_PROCESS_INIT_HOOK=fn` (a C define, e.g.
+  through `CMAKE_C_FLAGS`, not a CMake option) calls `fn()` at process init.
+- Env options (`MIMALLOC_<OPTION>`, or `mi_option_set` in code): `MIMALLOC_VERBOSE=1` (prints `v3.7.2, release` and
   every option at startup, a quick way to confirm the preload took effect), `MIMALLOC_SHOW_STATS=1` (stats at exit:
   per-size-bin table plus `process: user, system, faults, peak rss, peak commit`), `MIMALLOC_SHOW_ERRORS`,
   `MIMALLOC_PURGE_DELAY` (ms, **default 1000** in v3; 0 = return memory immediately, -1 = never), `MIMALLOC_ALLOW_LARGE_OS_PAGES`,
   `MIMALLOC_RESERVE_HUGE_OS_PAGES=N` (1 GiB pages), `MIMALLOC_ARENA_EAGER_COMMIT`. Env vars do nothing if the process
   doesn't actually load mimalloc. 3.7: a misspelled `MIMALLOC_*` prints "mimalloc: warning: … unknown environment
   option(s) are ignored: MIMALLOC_FOO" on Linux, but only together with `MIMALLOC_VERBOSE=1` or `MIMALLOC_SHOW_ERRORS=1`
-  (warnings are silent otherwise; nothing on macOS even then). Secure builds (`-DMI_SECURE=…`, `MI_MTE`, `MI_PAC`)
-  accept only show_stats/verbose/show_errors/allow_thp from the env (`MI_SECURE_ENV`; show_errors added in 3.7.1), and
+  (warnings are silent otherwise; nothing on macOS even then; same in 3.7.2). 3.7.2: a library built with
+  `-DMI_ENV_PREFIX=MYAPP` reads `MYAPP_MIMALLOC_<OPTION>` and ignores plain `MIMALLOC_*` (validated with `VERBOSE` on
+  macOS and Linux), so two mimalloc copies in one process can be configured apart. Secure builds (`-DMI_SECURE=…`,
+  `MI_MTE`, `MI_PAC`) accept only show_stats/verbose/show_errors/allow_thp from the env (`MI_SECURE_ENV`; show_errors
+  added in 3.7.1; options unchanged in 3.7.2), and
   every build ignores env options in elevated (setuid) processes (3.7.1 also detects file capabilities on Linux).
   In code: `mi_stats_print(NULL)`, `mi_collect(true)`, `mi_process_info(…)`. 3.7 also adds experimental arm64 memory
   tagging (`-DMI_MTE=PREFER|ON`) and pointer authentication (`-DMI_PAC`). `-DMI_SECURE=BASIC` (3.7.1; `MINIMAL` is now a
@@ -139,12 +147,21 @@ description: Profiling and memory allocators for C, C++ and Odin programs — Tr
 - Heaps (validated): `mi_heap_t *h = mi_heap_new(); p = mi_heap_malloc(h, n);` (also `_zalloc`, `_malloc_aligned`) →
   `mi_heap_destroy(h)` frees **all** its blocks at once (arena-like, per level/request) or `mi_heap_delete(h)`
   moves live blocks to the main heap. `mi_free` works on blocks from any heap and from any thread. v3 adds **theaps**
-  (`mi_heap_theap`, `mi_theap_set_default`, `mi_theap_malloc`): thread-local heaps that are a little faster and can be
-  made the default for plain `malloc` on that thread. Aligned API: `mi_malloc_aligned`, `mi_zalloc_aligned`,
+  (`mi_heap_get_theap(h)`, `mi_theap_set_default`, `mi_theap_malloc`): thread-local heaps that are a little faster
+  and can be made the default for plain `malloc` on that thread. 3.7.2 renamed `mi_heap_theap` to
+  `mi_heap_get_theap` (old name deprecated), added `mi_theap_get_heap(theap)` (validated: returns the heap) and
+  `mi_theap_set_default(NULL)` (back to the main theap). Aligned API: `mi_malloc_aligned`, `mi_zalloc_aligned`,
   `mi_realloc_aligned`, `mi_usable_size` (210 B request → 224 usable). 3.7.1: `mi_umalloc(n, &usable)` and the other
   `mi_u*` calls report the **usable** size (3.7.0: the block size), new `mi_allocated_size(p)` gives the block size,
   plus `mi_uzalloc`, `mi_urealloc_aligned`. Identical in a release build; with padding (`-DMI_PADDING=ON`, implied by
   debug, `MI_SECURE=ON|FULL` and Valgrind/ASan builds) 210 B → usable 210, block 224 (3.7.0 reported 224).
+- **3.7.2 API changes** (validated on macOS and Linux): `mi_rezalloc`/`mi_recalloc` (and `_aligned`, `mi_heap_*`,
+  `mi_theap_*`) take the old size: `mi_rezalloc(p, oldsize, newsize)` is a macro for `mi_rezalloc_sized` and zeroes
+  everything past `oldsize`, so it is right for any block (a `mi_malloc(100)` block filled with 0xAB, grown to 5000:
+  0 non-zero bytes after byte 100; 3.7.1's `mi_rezalloc(p, 5000)` left 12, the bytes up to the usable size 112). The
+  exported plain symbols keep the old ABI (deprecated), so C code written for 3.7.1 must add the old size, and FFI
+  bindings must name `mi_rezalloc_sized`/`mi_rezalloc_aligned_sized` to get the new behaviour (checked from Odin).
+  `mi_free_size(_aligned)` became `mi_free_sized(_aligned)` (old names kept).
 
 ## rpmalloc (2.0)
 
@@ -193,33 +210,43 @@ cross-thread. Median of 3 runs, M ops/s in total (peak RSS).
   8 thr 519 vs 503, 12 thr 504 vs 501 M/s; Linux 8 thr 624 vs 677, 24 thr 982 vs 993 M/s, RSS 259 vs 261 MiB);
   ranking unchanged. 3.7.1 also fixes a v3 regression in transparent-huge-page use on Linux (`allow_thp`, default 2:
   OS allocations get THP advice again "the same as v2").
+- **mimalloc 3.7.2** (4 Dec 2026), 3.7.1 and 3.7.2 interleaved run by run, median of 3: same speed and RSS within
+  noise (Mac 8 thr 577 vs 580, 12 thr 520 vs 521 M/s, RSS 142 vs 139 MiB; Linux 8 thr 685 vs 679, 24 thr 991 vs
+  998 M/s, RSS 261 both; preload the same); ranking unchanged (Mac load average 2–4 from other sessions).
 
 ## Measured: Odin allocators
 
-`odin_alloc/main.odin` (dev-2026-11a, `-o:speed`): per thread, 60 frames × 50k `mem.alloc_bytes_non_zeroed`
+`odin_alloc/main.odin` (Odin dev-2026-12, mimalloc 3.7.2 API lib, `-o:speed`, 4 Dec 2026; dev-2026-11a was built
+from the same source and run interleaved): per thread, 60 frames × 50k `mem.alloc_bytes_non_zeroed`
 (16–1024 B, 1% up to 16 KiB) plus a growing `[dynamic]int`; then free every block (Heap, Mi) or `free_all` (others).
 Best of 3, M allocs/s (alloc + free included).
 
 | allocator | Mac 1 thr | Mac 8 | Mac 12 | Linux 1 | Linux 8 | Linux 24 |
 |---|---|---|---|---|---|---|
-| `runtime.heap_allocator` (libc malloc + align header) | 16.4 | 34.5 | 37.1 | 4.7 | 21.6 | 32.2 |
-| mimalloc as `mem.Allocator` (below) | 43.1 | 132.8 | 140.2 | 29.3 | 124.8 | 142.6 |
-| mimalloc heap per thread, `free_all` = destroy + new | 50.7 | 152.3 | 149.7 | 32.2 | 155.4 | 198.8 |
-| `vmem.arena_init_growing` (1 MiB first block) | 15.7 | 49.5 | 48.2 | 5.3 | 10.1 | 11.0 |
-| `vmem` growing with 64 MiB first block | 28.2 | 93.4 | 105.2 | 16.7 | 61.4 | 69.6 |
-| `vmem.arena_init_static` (1 GiB reserve) | 29.5 | 92.9 | 105.6 | 16.3 | 60.9 | 70.8 |
-| `mem.Arena` over `make([]byte, 64 MiB)` | **73.4** | **306.1** | **304.1** | 34.1 | 143.6 | **203.7** |
+| `runtime.heap_allocator` (libc malloc + align header) | 18.4 | 39.1 | 38.7 | 5.7 | 21.9 | 34.5 |
+| mimalloc as `mem.Allocator` (below) | 52.1 | 174.1 | 182.3 | 33.2 | 131.0 | 147.7 |
+| mimalloc heap per thread, `free_all` = destroy + new | 63.7 | 225.4 | 234.8 | 37.2 | 163.4 | 201.8 |
+| `vmem.arena_init_growing` (1 MiB first block) | 24.2 | 82.6 | 72.6 | 6.1 | 10.6 | 11.3 |
+| `vmem` growing with 64 MiB first block | 58.8 | 145.9 | 167.9 | 17.4 | 65.7 | 71.4 |
+| `vmem.arena_init_static` (1 GiB reserve) | 53.0 | 148.2 | 174.2 | 16.8 | 64.5 | 72.4 |
+| `mem.Arena` over `make([]byte, 64 MiB)` | **108.5** | **333.3** | **360.9** | 36.9 | 152.2 | **210.2** |
 
-- Why the vmem arenas lose (from `core/mem/virtual/arena.odin`): every `arena_alloc` takes a mutex, and `free_all`
-  **zeroes the used memory** (growing: first block; static: `arena_static_reset_to`). On top of that, a growing arena
-  frees all blocks but the first, so a frame larger than the first block means mmap/munmap every frame, which
-  collapses under threads on Linux (10 M/s). `mem.Arena.free_all` is just `offset = 0`. For per-frame scratch: a
+- dev-2026-11a in the same session matched every row within ±7% (noise) except vmem: 64 MiB/static 32.0/29.3 →
+  58.8/53.0 (1 thr), 95–112 → 146–174 (8/12 thr) on the M2 Max, +0–16% on the 285K; growing 1 MiB +6–30% (Mac), ±4%
+  (Linux). The 13 Nov table (dev-2026-11a, mimalloc 3.6.1) was up to 36% lower on the Mac (machine load) and within
+  ~16% on Linux.
+- Why the vmem arenas still lose (from `core/mem/virtual/arena.odin`): dev-2026-11a took a mutex in every
+  `arena_alloc`; dev-2026-12 bumps lock-free (the likely cause of the Mac gain), but `free_all` still **zeroes the
+  used memory** (growing: first block; static: `arena_static_reset_to`). On top of that, a growing arena frees all
+  blocks but the first, so a frame larger than the first block means mmap/munmap every frame, which collapses under
+  threads on Linux (11 M/s with either release). `mem.Arena.free_all` is just `offset = 0`. For per-frame scratch: a
   `mem.Arena` over a buffer sized for the worst frame, or a vmem arena whose first block covers the frame, or a
   mimalloc heap when individual frees are also needed.
-- Linux heap at 1 thread (171–211 ns/alloc) is glibc returning memory to the OS after each frame's frees:
-  `GLIBC_TUNABLES=glibc.malloc.trim_threshold=1073741824:glibc.malloc.mmap_threshold=1048576` → 49 ns; `LD_PRELOAD`
-  mimalloc under Odin's unchanged heap allocator → 26.6 M/s (1 thread) and 102 M/s (8 threads, vs 21.6).
-- The mimalloc allocator proc (validated, `-vet -strict-style`):
+- Linux heap at 1 thread (171–211 ns/alloc; 175 ns on 4 Dec) is glibc returning memory to the OS after each frame's
+  frees: `GLIBC_TUNABLES=glibc.malloc.trim_threshold=1073741824:glibc.malloc.mmap_threshold=1048576` → 49 ns;
+  `LD_PRELOAD` mimalloc under Odin's unchanged heap allocator → 26.6 M/s (1 thread) and 102 M/s (8 threads, vs 21.6)
+  (both 13 Nov, not re-run).
+- The mimalloc allocator proc (validated, `-vet -strict-style`; re-run 4 Dec with dev-2026-12 and mimalloc 3.7.2):
   ```odin
   foreign import mimalloc "libmimalloc.a"          // API-only build; on Linux also "system:pthread"
   @(default_calling_convention = "c") foreign mimalloc {
@@ -248,7 +275,9 @@ Best of 3, M allocs/s (alloc + free included).
       return nil, nil
   }
   ```
-  Don't use `mi_rezalloc_aligned` for `.Resize`: it only zeroes correctly for blocks that were zero-allocated. The
+  Don't bind the plain `mi_rezalloc_aligned` symbol for `.Resize`: it zeroes only past the usable size, so it is
+  right only for blocks that were zero-allocated (3.7.2's `mi_rezalloc_aligned_sized(p, old_size, size, align)`
+  zeroes past `old_size`; the proc above also works with 3.7.1). The
   heap variant stores `^mi_heap_t` in `data`, uses `mi_heap_zalloc_aligned`/`mi_heap_malloc_aligned`, implements
   `.Free_All` as `mi_heap_destroy` + `mi_heap_new`, and `.Resize` via `mem.default_resize_bytes_align`.
 

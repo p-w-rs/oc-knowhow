@@ -2,7 +2,7 @@
 # project: next
 # expect-contains: OK
 # timeout: 400
-# Shows: the ITensor rewrite (ITensorBase 0.16.4 on TensorAlgebra 0.23.3, GradedArrays 0.17.9, MatrixAlgebraKit), which
+# Shows: the ITensor rewrite (ITensorBase 0.16.10, TensorAlgebra 0.23.17, GradedArrays 0.17.24, MatrixAlgebraKit), which
 # lives only in the ITensor registry. An Index is a named unit range whose name (IndexName) is a 128-bit UUID + key=>value
 # tags + prime level; an ITensor is a NamedTensor wrapping any array. Element access, + and * align by name; contraction
 # maps names to Int labels and calls TensorAlgebra.contract (matricize + mul!, i.e. TTGT). Factorizations are
