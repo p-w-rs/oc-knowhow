@@ -7,6 +7,7 @@
 //   pixi exec --spec nodejs=24 node scripts/sel4-examples.mjs                    every example on this computer
 //   … --skill sel4-microkit --filter hello --config qemu_virt_aarch64,qemu_virt_riscv64
 //   … --remote <ssh-host> --ssh-config "$OCM_SSH_CONFIG" [--kit name]           (remote dir ~/oc-validate/sel4/<kit>)
+//     the results stay there, in <kit>/run; --work <dir> also keeps a copy of the output on this computer
 //   … --list
 //   pixi run sel4-examples -- …                                                  (in this repository)
 // Your own systems belong in <copy>/mine/<name>/: each run replaces the copy's example folders, never mine/.
@@ -151,8 +152,14 @@ if (remote) {
   const command = `cd ~/${kit} && PIXI=$(command -v pixi || echo ~/.pixi/bin/pixi) && PIXI_EXE="$PIXI" "$PIXI" exec --spec nodejs=24 node sel4-examples.mjs --root examples --work ~/${kit}/run ${forwarded.map(a => `'${a.replace(/'/g, "'\\''")}'`).join(" ")}`
   const result = spawnSync("ssh", [...ssh, "-x", remote, command], { stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
   process.stdout.write(result.stdout ?? "")
-  mkdirSync(work, { recursive: true })
-  writeFileSync(join(work, `results-${remote}${skillFilter ? `-${skillFilter}` : ""}.txt`), result.stdout ?? "")
+  // The results stay with the kit on the remote machine; only --work keeps a copy of this output on this computer.
+  if (/\d+ ok, \d+ failed, \d+ skipped/.test(result.stdout ?? "")) console.log(`Results are kept on ${remote} in ~/${kit}/run.`)
+  if (option("work") && !flag("list")) {
+    const copy = join(work, `results-${remote}${skillFilter ? `-${skillFilter}` : ""}.txt`)
+    mkdirSync(work, { recursive: true })
+    writeFileSync(copy, result.stdout ?? "")
+    console.log(`A copy of this output: ${copy}`)
+  }
   process.exit(result.status ?? 1)
 }
 

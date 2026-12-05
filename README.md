@@ -1,7 +1,7 @@
 # oc-knowhow
 
 Expert know-how for OpenCode agents, plus a reference library they can search and cite. Skills load only when a
-task needs them; nothing changes how OpenCode itself works. macOS and Linux; the current OpenCode (2.4.3) and Pixi.
+task needs them; nothing changes how OpenCode itself works. macOS and Linux; the current OpenCode (2.4.5) and Pixi.
 
 | Area | Skills | What agents get |
 |---|---|---|
@@ -70,7 +70,7 @@ as in the desktop app; the agent only learns that they are set. The desktop app 
 
 ## Install
 
-Requires the current [OpenCode](https://opencode.ai) (2.4.3; CLI or Desktop) and [Pixi](https://pixi.sh); macOS or Linux.
+Requires the current [OpenCode](https://opencode.ai) (2.4.5; CLI or Desktop) and [Pixi](https://pixi.sh); macOS or Linux.
 
 ```sh
 pixi exec git clone https://github.com/p-w-rs/oc-knowhow.git && cd oc-knowhow   # git from conda-forge
@@ -111,6 +111,9 @@ pixi run jails-query -- def main.jai print         # go to definition (also symb
 pixi run versions                                  # pins with newer releases, and the installed Jai vs the validated one
 ```
 
+With `--remote`, the examples are copied to `~/oc-validate/jai/<kit>` on that machine (`--kit <name>`; default `kit`)
+and run there; the results stay there, in `<kit>/run` (`--work <dir>` also keeps a copy of the output on this computer).
+
 OpenCode 2 does not run language servers, so Jails is used from the shell (`jails-query`); agents learn this in the
 `jai` skill. `jai -version` and `jai -help` print only to a terminal.
 Examples that open a window (marked `NEEDS-DISPLAY`) use the macOS session; on Linux they are built and run inside a
@@ -132,6 +135,10 @@ pixi run compiler-examples                                      # every example 
 pixi run compiler-examples -- --skill tvm-tensorir              # one skill; --filter <name>, --list
 pixi run compiler-examples -- --remote <ssh-host>               # on another machine (for example one with an NVIDIA GPU)
 ```
+
+With `--remote`, the examples are copied to `~/oc-validate/compilers/<kit>` on that machine (`--kit <name>`; default
+`kit`) and run there with its Pixi; the results stay there, in `<kit>/run` (`--work <dir>` also keeps a copy of the
+output on this computer).
 
 Examples that need a Metal GPU, an NVIDIA GPU or clang say so in their first lines and are skipped elsewhere. They are
 tested on an Apple silicon Mac (CPU and Metal) and on Linux x86-64 and aarch64 with NVIDIA GPUs from sm_87 to sm_120;
@@ -155,6 +162,10 @@ pixi run sel4-examples                                   # every example on this
 pixi run sel4-examples -- --skill sel4-microkit          # one skill; --filter <name>, --config <configuration>, --list
 pixi run sel4-examples -- --remote <ssh-host>            # on another machine
 ```
+
+With `--remote`, the examples are copied to `~/oc-validate/sel4/<kit>` on that machine (`--kit <name>`; default `kit`)
+and run there with its Pixi; the results stay there, in `<kit>/run` (`--work <dir>` also keeps a copy of the output on
+this computer).
 
 They are tested on an Apple silicon Mac (macOS), an x86-64 PC (Linux) and a Jetson AGX Orin (Linux aarch64): all 79 runs
 pass on the x86-64 PC, 76 on the Mac and 75 on the Jetson. The others are skipped, with the reason shown, because QEMU

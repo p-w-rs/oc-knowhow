@@ -5,6 +5,7 @@
 //   pixi run compiler-examples                                   every example on this computer
 //   pixi run compiler-examples -- --skill tvm-relax --filter metal
 //   pixi run compiler-examples -- --remote <ssh-host> --ssh-config "$OCM_SSH_CONFIG" [--kit name]   (remote dir ~/oc-validate/compilers/<kit>)
+//     the results stay there, in <kit>/run; --work <dir> also keeps a copy of the output on this computer
 //   pixi run compiler-examples -- --list
 //   pixi exec --spec nodejs=24 node scripts/compiler-examples.mjs …   (the same without this repository's Pixi task)
 // Header directives: comment lines at the top of the example (before its first line of code), one per line:
@@ -151,8 +152,14 @@ if (remote) {
   const command = `cd ~/${kit} && PIXI=$(command -v pixi || echo ~/.pixi/bin/pixi) && PIXI_EXE="$PIXI" "$PIXI" exec --spec nodejs=24 node compiler-examples.mjs --root examples --work ~/${kit}/run ${forwarded.map(a => `'${a.replace(/'/g, "'\\''")}'`).join(" ")}`
   const result = spawnSync("ssh", [...ssh, "-x", remote, command], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
   process.stdout.write(result.stdout ?? ""); process.stderr.write(result.stderr ?? "")
-  mkdirSync(work, { recursive: true })
-  writeFileSync(join(work, `results-${remote}${skillFilter ? `-${skillFilter}` : ""}.txt`), result.stdout ?? "")
+  // The results stay with the kit on the remote machine; only --work keeps a copy of this output on this computer.
+  if (/\d+ ok, \d+ failed, \d+ skipped/.test(result.stdout ?? "")) console.log(`Results are kept on ${remote} in ~/${kit}/run.`)
+  if (option("work") && !flag("list")) {
+    const copy = join(work, `results-${remote}${skillFilter ? `-${skillFilter}` : ""}.txt`)
+    mkdirSync(work, { recursive: true })
+    writeFileSync(copy, result.stdout ?? "")
+    console.log(`A copy of this output: ${copy}`)
+  }
   process.exit(result.status ?? 1)
 }
 
