@@ -16,7 +16,7 @@ description: Fast data handling in C (and from Odin) with yyjson (read/write, in
   lz4-c 1.11.1, xxhash **0.8.3** (one behind). `lz4` and `zstandard` on conda-forge are the Python bindings; there is no
   yyjson package (`r-yyjsonr` is R): vendor `src/yyjson.{c,h}` (two files). xxHash is header-only with
   `#define XXH_INLINE_ALL` before `#include "xxhash.h"` (no library to link, best speed for small inputs).
-- Proposed library references: `yyjson-source` (`src/yyjson.h` doc comments, `doc/API.md`, `doc/DataStructure.md`,
+- Library references: `yyjson-source` (`src/yyjson.h` doc comments, `doc/API.md`, `doc/DataStructure.md`,
   `CHANGELOG.md`), `xxhash-source` (`xxhash.h`, `README.md`, `doc/xxhash_spec.md`), `zstd-source` (`lib/zstd.h`,
   `lib/zdict.h`, `doc/zstd_compression_format.md`, `programs/zstd.1.md`, `README.md`), `lz4-source` (`lib/lz4.h`,
   `lib/lz4hc.h`, `lib/lz4frame.h`, `doc/lz4_Block_format.md`, `doc/lz4_Frame_format.md`). `library_search` them for exact

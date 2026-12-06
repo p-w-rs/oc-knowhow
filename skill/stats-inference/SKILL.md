@@ -18,8 +18,10 @@ Related: **experiment-design** (ML comparisons, seeds, splits), **ml-metrics**, 
 3. **Plot the data** (per-group distributions, pairing lines, outliers, missingness); render a PNG and look at it.
 4. **Fix the analysis before seeing outcomes** when it matters (pre-registration or a dated plan: estimand, outcome,
    model, covariates, exclusions, SESOI, multiplicity). Record deviations.
-5. **Library**: `library_search` the method and cite it. Key sources: `asa-pvalue-2016`, `asa-beyond-005-pdf`,
-   `greenland-2016-misinterpretations`, `ros`, `bda3`, `what-if`, `riley-2020-pdf`. `biostat-handbook` is `dated`.
+5. **Library**: `library_search` the method and cite it. Key free sources: `asa-pvalue-2016`, `ros`, `bda3`,
+   `what-if`; `biostat-handbook` is `dated`. Also cite, when the user's library has them: Wasserstein, Schirm & Lazar
+   2019 ("Moving to a World Beyond p < 0.05"), Greenland et al. 2016 (P values and confidence intervals: a guide to
+   misinterpretations), Riley et al. 2020 (BMJ: sample size for developing a clinical prediction model).
 
 ## Report effect sizes with intervals, not verdicts
 
@@ -112,7 +114,7 @@ factors are prior-sensitive: only with justified priors (`pingouin.bayesfactor_t
 
 ## Measurement uncertainty (physical measurements)
 
-GUM (JCGM 100:2008, plus **Amendment 1:2026 on nonlinear models**, `jcgm-100-amd1-2026`): list sources, Type A
+GUM (JCGM 100:2008, `jcgm-gum`, plus **Amendment 1:2026 on nonlinear models**): list sources, Type A
 (statistical) and Type B (other knowledge), propagate (linearization; Monte Carlo per JCGM 101 when nonlinear or
 asymmetric), report u_c and U = k·u_c with k and coverage; 1–2 significant digits on the uncertainty, value to match.
 Python: `uncertainties` (linear propagation with correlations), NumPy Monte Carlo.
@@ -128,7 +130,7 @@ Python: `uncertainties` (linear propagation with correlations), NumPy Monte Carl
   ANCOVA; baseline significance tests in RCTs.
 - Post-hoc power; one-sided tests chosen after the fact; pseudo-replication; ignoring clustering; LOCF/mean imputation;
   mean ± SD for very skewed data.
-- `scipy.odr` (deprecated in SciPy 1.17, removed in 1.19): use `odrpack`. Spreadsheet/point-and-click analyses.
+- `scipy.odr` (deprecated in SciPy 1.17, to be removed in 1.19): use `odrpack`. Spreadsheet/point-and-click analyses.
 
 ## How to run it (Python through Pixi)
 

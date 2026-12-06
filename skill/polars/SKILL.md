@@ -7,7 +7,7 @@ description: Polars 2.x for fast dataframes in Python (and the Rust crate) — e
 
 Polars is a Rust dataframe engine on the Arrow memory format (**arrow** skill: buffers, Parquet, IPC, zero-copy).
 Python only through **pixi** (`pixi add polars`). Robotics logs: **mcap**; plots: **gnuplot**; statistics on the
-results: **stats-inference**; training data: **ml-data**. Reference library (proposed): `polars-guide-source`
+results: **stats-inference**; training data: **ml-data**. Reference library: `polars-guide-source`
 (user guide + upgrade notes at `py-2.2.0`): `library_search query="join_asof tolerance" sources=["polars-guide-source"]`.
 API reference: https://docs.pola.rs/api/python/stable/ (Rust: https://docs.rs/polars).
 

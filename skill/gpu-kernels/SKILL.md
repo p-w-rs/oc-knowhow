@@ -16,8 +16,8 @@ description: Write, port and tune custom GPU kernels for NVIDIA and AMD — Trit
   `python/tutorials/`), https://docs.nvidia.com/cuda/, https://rocm.docs.amd.com/ (HIP, HIPIFY, rocprofiler-sdk),
   https://docs.pytorch.org/docs/stable/library.html. As of November 2026: Triton 3.9 (NVIDIA cc 8.0+, AMD ROCm 6.2+),
   CUDA 13.5, ROCm 10.1, PyTorch 2.15, CUTLASS 4.8 (`nvidia-cutlass-dsl` for the Python DSL). Verify; don't trust these.
-  conda-forge lags: `pytorch-gpu` 2.14.1 comes with `triton` 3.7.1 (Nov 2026); everything below was run with that on
-  Blackwell sm_120 (RTX PRO 6000), including tensor descriptors.
+  conda-forge's `pytorch-gpu` reached 2.15.0 at the end of November 2026; everything below was run with 2.14.1 and its
+  `triton` 3.7.1 on Blackwell sm_120 (RTX PRO 6000), including tensor descriptors.
 
 ## Which tool
 

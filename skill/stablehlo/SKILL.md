@@ -184,6 +184,13 @@ Python module, and its objects cannot be mixed with jaxlib's. Exchange text or b
   **WEEK_4 = 1.22.0** (verified), `calling_convention_version` 10 (supported 9…10), `in_avals`/`out_avals` (with
   symbolic dims), `platforms`, `nr_devices`, `uses_global_constants`; `.mlir_module()` gives text,
   `.serialize()` / `jax.export.deserialize()` wrap it in a FlatBuffer. `in_shardings_hlo` is unused since March 2026.
+- **JAX's own promise** for a serialized `Exported` (jax-source `docs/export/export.md`, "Compatibility guarantees"):
+  `.deserialize` and `.call` work on a JAX up to **6 months newer** than the exporting one ("6 months backward
+  compatibility", for archives) and up to **3 weeks older** ("3 weeks forward compatibility", for consumers deployed
+  before the export). The 3 weeks are how long JAX waits before lowering to a new custom-call target
+  (`--jax_export_ignore_forward_compatibility=1` skips the wait); calling-convention versions older than 6 months may
+  be dropped. The portable artifact's 5-year/2-year window does not extend this: custom calls and the calling
+  convention are outside StableHLO's guarantee.
 - JAX serializes through **XLA's** `SerializeUsingVersionedStablehlo` (`xla/pjrt/mlir_to_hlo.cc`; target =
   min(requested, current)): complex-math expander → `stablehlo-ext-chlo-preserve-high-level-ops` (CHLO acos, acosh,
   asin, asinh, atanh, cosh, sinh, erf, erfc, mulhi, ragged_dot, top_k, scan become `stablehlo.composite "chlo.<op>"`

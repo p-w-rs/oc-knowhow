@@ -48,8 +48,9 @@ isaacsim = { version = "==6.2.0.0", extras = ["all", "extscache"] }             
 OMNI_KIT_ACCEPT_EULA = "YES"             # otherwise an interactive EULA prompt on first import
 ```
 `pip install "isaacsim[all,extscache]==6.2.0.0" --extra-index-url https://pypi.nvidia.com` is NVIDIA's form. The
-`isaacsim` package pins its own `mujoco` 3.12.0, `newton` 1.6.1, `warp-lang` 1.19.0 and USD converters: give it its own
-environment, never mix with your MuJoCo/Genesis env. CLI: `isaacsim` (full app), `isaacsim isaacsim.exp.full.streaming
+`isaacsim` package pins its own `mujoco` 3.12.0, `newton` 1.6.1 and USD converters, and pulls in `warp-lang` (1.20.0
+resolved on 6 Dec 2026; Isaac Lab 3.0.0 pins 1.17.0): give it its own environment, never mix with your MuJoCo/Genesis
+env. CLI: `isaacsim` (full app), `isaacsim isaacsim.exp.full.streaming
 --no-window` (headless WebRTC), `isaacsim isaacsim.exp.compatibility_check`. Alternatives: the standalone zip
 (`./python.sh script.py`, `./isaac-sim.sh`), containers `nvcr.io/nvidia/isaac-sim:<ver>` (NVIDIA Container Toolkit,
 `--gpus all`, mount cache dirs to keep shader caches), cloud images (AWS/Azure/GCP marketplace, Brev).

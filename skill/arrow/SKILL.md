@@ -8,7 +8,7 @@ description: Apache Arrow done right — the columnar format and memory model (b
 Arrow is a language-independent **in-memory** columnar format plus a toolbox (IPC, Parquet, compute, Flight, C ABI).
 Dataframes on top of it: **polars**. Environments: **pixi** (Python only through Pixi). Robotics logs: **mcap**;
 transport: **zenoh**, **zenoh-ros2**; training data layout: **ml-data**; plots: **gnuplot**.
-Reference library (proposed ids): `arrow-format-source` (spec: `docs/source/format/*.rst`, `format/*.fbs`,
+Reference library: `arrow-format-source` (spec: `docs/source/format/*.rst`, `format/*.fbs`,
 `Flight.proto`), `arrow-python-docs` (`docs/source/python/*.rst`), `nanoarrow-source` (headers + docs). Use
 `library_search query="ArrowArrayViewSetArray" sources=["nanoarrow-source"]` for exact signatures. Online:
 https://arrow.apache.org/docs/, https://arrow.apache.org/nanoarrow/, https://docs.rs/arrow.

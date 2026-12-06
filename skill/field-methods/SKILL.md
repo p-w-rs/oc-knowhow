@@ -51,7 +51,8 @@ via Pixi; PyPI-only packages (`rdrobust`, `csdid`, `dcurves`, `samplics`, `semop
 - GUM (JCGM 100 + Amendment 1:2026 for nonlinear models; JCGM 101 Monte Carlo): uncertainty budget, Type A/B,
   correlations, expanded U with k (`uncertainties`).
 - Fits with known errors: `scipy.optimize.curve_fit(..., sigma=s, absolute_sigma=True)`, reduced χ², pull plots;
-  errors in x and y → ODR (`odrpack`; `scipy.odr` is removed in SciPy 1.19). Systematics listed separately.
+  errors in x and y → ODR (`odrpack`; `scipy.odr` is deprecated, to be removed in SciPy 1.19). Systematics listed
+  separately.
 - Particle/astro: blind analysis, look-elsewhere effect (local vs global significance), 5σ discovery convention.
 - Engineering/quality: designed experiments (factorial, fractional, response surface; `pyDOE3`), gauge R&R
   (variance components), control charts, censored life data (Weibull; `reliability`, `lifelines`).

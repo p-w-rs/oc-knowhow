@@ -1,12 +1,12 @@
 {
   "name": "oc-knowhow",
-  "version": "1.11.2",
+  "version": "1.11.3",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "oc-knowhow",
-      "version": "1.11.2",
+      "version": "1.11.3",
       "license": "UNLICENSED",
       "os": [
         "darwin",

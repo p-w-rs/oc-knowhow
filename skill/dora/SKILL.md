@@ -238,7 +238,11 @@ exit. Recording drops are reported per topic (`INCOMPLETE`).
 - Coordinator machine: `dora coordinator --interface <LAN-IP>`, plus `dora daemon --coordinator-addr <IP> --machine-id
   workstation`. Other machines: `dora daemon --coordinator-addr <IP> --machine-id robot`. Nodes go to machines with
   `deploy: {machine: robot}` (`labels`, `working_dir`, `distribute`). A node without `deploy` goes to the unnamed
-  daemon (the one `dora up` starts). `dora up --interface 0.0.0.0` makes the daemon listen on loopback only.
+  daemon (the one `dora up` starts). `dora up` binds the coordinator to loopback unless given `--interface <IP>`
+  (`DORA_COORDINATOR_INTERFACE`). With `--interface 0.0.0.0` remote daemons can reach the coordinator, but the local
+  daemon's Zenoh listener stays on loopback (dora prints a note), so other machines reach its nodes only through the
+  daemon-forwarded path: give this machine's address instead (`--interface <LAN-IP>`), and export
+  `DORA_COORDINATOR_ADDR=<LAN-IP>` for `list`, `logs`, `stop` and `down`, which look on loopback by default.
   `distribute: scp|http` never transferred binaries; since 1.2.0 they behave like `local` and the CLI says so (tested:
   ``warning: deploy.distribute values `scp` and `http` do not transfer binaries; ensure the target machine has the
   executable or a build step to produce it``). Put the executable on every machine or give the node a `build:` step.
@@ -328,8 +332,8 @@ version. To **inject** data into a dora graph from outside, use a dynamic node (
   into a `dora-ros2-bridge-node` process; messages become Arrow `StructArray`s and rcl is never linked. That binary is
   not in the pip wheel, the CLI tarball or crates.io: build it from the git tag. Two transports: **DDS** (default; a
   pure-Rust stack, since 1.2.0 dora's forks `dora-ros2-client` 0.12.2 / `dora-rustdds` 0.15.2, which don't mix types
-  with upstream `ros2-client`/`rustdds`) or **native Zenoh** talking to `rmw_zenoh_cpp` peers directly (the earlier
-  "DDS only" in this skill was wrong; the examples have it since 1.1.0):
+  with upstream `ros2-client`/`rustdds`) or **native Zenoh** talking to `rmw_zenoh_cpp` peers directly (in the
+  examples since 1.1.0):
   `ros2: {transport: {kind: zenoh, compatibility: humble|rep2016, config_uri: x.json5}, topic: …}` (`rep2016` =
   Iron and later with type hashes; start `rmw_zenohd`, same `ROS_DOMAIN_ID`; see
   `examples/ros2-bridge/*/dataflow-zenoh.yml`). Python has `dora.Ros2Context` for imperative ROS 2.

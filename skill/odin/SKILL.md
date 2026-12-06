@@ -14,8 +14,9 @@ description: Write, build, test and debug Odin programs at expert level — inst
   Verify; don't trust these. Check `odin version`, then read the release notes
   (https://github.com/odin-lang/Odin/releases) for every tag between the code's tag and yours.
 - **The source is the documentation.** Signatures, defaults and doc comments live in `$(odin root)/core`, `base`,
-  `vendor`. The reference library holds the core/vendor sources at the pinned tag: `library_search` for a proc
-  name or concept, or `grep -rn "^name ::" $(odin root)/core/<pkg>` for the exact signature before calling anything.
+  `vendor`. The reference library holds the core/vendor sources at the pinned tag as `odin-source`: `library_search`
+  with `sources=["odin-source"]` for a proc name or concept, or `grep -rn "^name ::" $(odin root)/core/<pkg>` for the
+  exact signature before calling anything.
   https://pkg.odin-lang.org is the rendered version (latest only). Never guess a proc name or parameter order.
 - Your memory of Odin is probably stale: e.g. `core:os/os2` became `core:os` (the old API is gone), `-lld` was replaced
   by `-linker:lld`, the attribute is `@(enable_target_feature="avx2")` (singular; the help text says plural, the

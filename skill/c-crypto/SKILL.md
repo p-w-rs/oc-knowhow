@@ -12,7 +12,7 @@ description: Practical cryptography in C (and from Odin) with Monocypher (single
   X-Wing `crypto_kem_*` and SHA-3). conda-forge has `libsodium` 1.0.22 (`pixi add libsodium`, then
   `pkg-config --cflags --libs libsodium`). Monocypher has no conda-forge package: vendor `src/monocypher.{c,h}` (and
   `src/optional/monocypher-ed25519.{c,h}` for Ed25519/SHA-512).
-- Proposed library references: `monocypher-source` (`src/`, `doc/*.3monocypher` man pages with examples) and
+- Library references: `monocypher-source` (`src/`, `doc/*.3monocypher` man pages with examples) and
   `libsodium-source` (`src/libsodium/include/sodium/*.h`). `library_search` them for exact signatures and sizes
   (e.g. `query="crypto_aead_unlock" sources=["monocypher-source"]`). Docs: https://monocypher.org/manual/,
   https://doc.libsodium.org/. The headers are the truth: the API changed between Monocypher 3 and 4

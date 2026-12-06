@@ -127,10 +127,11 @@ mod = from_exported_program(ep, keep_params_as_input=False, unwrap_unit_return_t
 - `relax.frontend.nn` (MLC-LLM's PyTorch-like API): subclass `nn.Module` (`nn.Linear/Embedding/RMSNorm/KVCache`,
   `nn.op.*`), then `mod, params = model.export_tvm({"forward": {"x": nn.spec.Tensor(["seq_len", 4096],
   "float16")}})`.
-- StableHLO: `relax.frontend.stablehlo.from_stablehlo(module_or_text, input_info)` maps 21 `stablehlo.*` names (add,
-  broadcast_in_dim, constant, convolution, cosine, cosh, divide, dot_general, exponential, maximum, minimum, multiply,
+- StableHLO: `relax.frontend.stablehlo.from_stablehlo(module_or_text, input_info)` converts 20 StableHLO ops (add,
+  broadcast_in_dim, constant, convolution, cosine, divide, dot_general, exponential, maximum, minimum, multiply,
   reshape, reduce (sum only), reduce_window (max only), round_nearest_afz, rsqrt, sine, sqrt, subtract, return),
-  `chlo.sinh` and `func.return`; one output (`stablehlo_translator.py`). JAX lowers cosh to the unmapped `chlo.cosh`.
+  `chlo.sinh` and `func.return`; one output (`stablehlo_translator.py`). Its table also lists `stablehlo.cosh`, which
+  is not a StableHLO op: JAX lowers cosh to `chlo.cosh`, which the importer does not map.
   Needs `jax` + `jaxlib` (not in the examples' `tvm` env): for small graphs, not a general JAX import path.
 
 ## Compile, run, deploy (verified)

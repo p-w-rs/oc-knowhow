@@ -95,6 +95,12 @@ jax = { version = "==0.12.1", extras = ["cuda13"] }
   `solmix` was removed). Floor friction 1 against a box at 0.25 gave contact friction 1.0/0.5/0.25, and
   `solmix="series"` (the softer surface dominates) turned solref time constants 0.02 and 0.005 into 0.0146 instead
   of 0.0125 (tested). MJX honours both; the PyPI MuJoCo Warp 4.1.0 ignores them silently (§5).
+- The 4.1 manual's "Tuning defaults" table (mujoco-source `doc/modeling.rst`) recommends overriding legacy defaults
+  in new models, once in `<option>` and the top-level `<default>`: `integrator="implicitfast"` (`"discrete"` for flex
+  elasticity or stiff springs/servos), `cone="elliptic"` with `impratio="10"`, `solref` time constant 0.004–0.01
+  (default 0.02), `solmix="series"`, `fricmix="geometric"` (or `"min"`: a slick object on a `friction="1"` floor
+  keeps its low friction), `condim` 4 or 6 on grasp pads and rolling props, nonzero joint `armature` and light
+  `damping`, and position actuators with `dampratio="1"` and a `forcerange`.
 - Actuators: `motor` (torque, ctrl = force), `position` (kp, `dampratio` or kv), `velocity`, `general`, `muscle`,
   `dcmotor`. **Menagerie quadrupeds like Go2 use `<motor>`**: the keyframe ctrl is 0 and the robot collapses
   (z 0.27 → 0.08) unless you run a PD loop (`ctrl = kp*(q_des-q) - kd*qd`; kp 60, kd 3 held it at 0.255).

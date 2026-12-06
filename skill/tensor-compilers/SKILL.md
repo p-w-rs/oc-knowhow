@@ -60,7 +60,7 @@ with `sources=[...]`): `tvm-source`, `tvm-ffi-source`, `tinygrad-source`, `stabl
 
 | Stage | TVM 0.27 | tinygrad | XLA (via JAX) | IREE |
 |---|---|---|---|---|
-| input | PyTorch ExportedProgram, ONNX, TFLite, `relax.frontend.nn`, a 21-op StableHLO importer, TVMScript, TE | its own Tensor API (+ ONNX, GGUF, safetensors loaders) | StableHLO from JAX (also PyTorch/XLA, TensorFlow) through PJRT | StableHLO (JAX), PyTorch (iree-turbine), ONNX, TOSA |
+| input | PyTorch ExportedProgram, ONNX, TFLite, `relax.frontend.nn`, a small StableHLO importer (about 20 ops), TVMScript, TE | its own Tensor API (+ ONNX, GGUF, safetensors loaders) | StableHLO from JAX (also PyTorch/XLA, TensorFlow) through PJRT | StableHLO (JAX), PyTorch (iree-turbine), ONNX, TOSA |
 | graph IR | Relax (an IRModule mixing Relax functions and PrimFuncs) | the lazy, hash-consed UOp graph | HLO (XLA's own C++ graph IR) | MLIR: `util`/`flow`/`stream` around `linalg` |
 | fusion | FuseOps (post-dominator analysis on op-pattern kinds) + FuseTIR; BYOC patterns for libraries | rangeify: a node with one consumer inherits its ranges and fuses; `remove_stage` recomputes cheap stages (counts buffers, not FLOPs) | CPU: CpuInstructionFusion + YNNPACK library fusions; GPU: GemmFusion (Triton GEMMs), PriorityFusion with a cost model, MultiOutputFusion | FormDispatchRegions: roots take producers and consumers; aggressive fusion from O2 |
 | kernel IR | TensorIR (blocks) → TIRx (loops, buffers, threads) | a kernel AST of UOps (RANGE/INDEX/LOAD/STORE/REDUCE) | fused computations → MLIR emitters with indexing maps, Triton, cuDNN | linalg in `flow.dispatch.workgroups` → codegen dialects → vector → LLVM/SPIR-V |
