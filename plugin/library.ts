@@ -1263,6 +1263,10 @@ interface Entry { readonly item: StoredInfo; readonly stamp: number; readonly of
 
 const EMPTY_INDEX: LoadedIndex = { id: "", keys: [], sectionSource: new Uint32Array(), sectionUnit: new Uint32Array(), lengths: new Uint32Array(), average: 0, terms: new Map(), termOffsets: new Uint32Array(), termCounts: new Uint32Array(), postings: new Uint32Array() }
 const CHUNK = 1 << 22
+/** Without named sources, the best-matching source may give this many sections; every other source gives 2. */
+const BEST_SOURCE_SECTIONS = 4
+/** The factor by which a field's sources rank higher in library_search (the others are not hidden). */
+const FIELD_BOOST = 1.5
 
 /**
  * Library instances shared within this process, one per data folder and copy of this file. OpenCode evaluates the
@@ -1747,9 +1751,13 @@ export class Library {
     const index = await this.#loadIndex()
     const stored = new Map((await this.stored()).map(item => [Library.key(item.library, item.meta.id), item]))
     const fields = options.fields?.map(field => field.toLowerCase())
-    const okSource = (item: StoredInfo | undefined) => !!item && (!options.sources?.length || options.sources.includes(item.meta.id)) && (!fields?.length || (item.meta.fields ?? []).some(field => fields.includes(field.toLowerCase())))
+    const okSource = (item: StoredInfo | undefined) => !!item && (!options.sources?.length || options.sources.includes(item.meta.id))
     const sourceOk = index.keys.map(key => okSource(stored.get(key)))
     const allowed = (position: number) => sourceOk[index.sectionSource[position]!] === true
+    // A field is a preference, not a filter: agents often pick a broad or wrong field, and a filter then hides the
+    // source with the answer (skill-uptake evaluation, Dec 2026). Sections of the field's sources score higher (below).
+    const fieldOk = fields?.length ? index.keys.map(key => (stored.get(key)?.meta.fields ?? []).some(field => fields.includes(field.toLowerCase()))) : undefined
+    const preferred = (position: number) => fieldOk?.[index.sectionSource[position]!] === true
     const limit = options.limit ?? 8
     const pool = Math.max(limit * 8, 60)
     const rankings: number[][] = []
@@ -1766,25 +1774,32 @@ export class Library {
             return names
           })()
           const hits = await colgrep(runtime, this.mirror, query, pool * (options.sources?.length || fields?.length ? 4 : 1), options.signal)
-          rankings.push(hits.flatMap(hit => { const position = byName.get(basename(hit.file)); return position !== undefined && allowed(position) ? [position] : [] }))
+          const positions = hits.flatMap(hit => { const position = byName.get(basename(hit.file)); return position !== undefined && allowed(position) ? [position] : [] })
+          // With a field (and no named sources) only an unfiltered search's depth is ranked: the field re-ranks, it
+          // adds no candidates of its own.
+          rankings.push(fields?.length && !options.sources?.length ? positions.slice(0, pool) : positions)
           mode = rankings.length > 1 ? "hybrid" : "semantic"
         } catch (error) { if (options.signal?.aborted) throw error; note = `Meaning-based search failed (${error instanceof Error ? error.message : String(error)}); keyword ranking was used.`; mode = "keyword" }
       }
     }
     const fused = new Map<number, number>()
     for (const ranking of rankings) ranking.forEach((position, rank) => fused.set(position, (fused.get(position) ?? 0) + 1 / (60 + rank + 1)))
+    if (fieldOk) for (const [position, score] of fused) if (preferred(position)) fused.set(position, score * FIELD_BOOST)
     // Spread results over sources, unless the caller asked for particular sources (then depth within them is wanted).
-    const perSourceCap = options.sources?.length ? limit : 2
+    // The best-matching source may give more: the answer is often in a section next to its best one.
+    let best: string | undefined
+    const capOf = (key: string) => options.sources?.length ? limit : key === best ? BEST_SOURCE_SECTIONS : 2
     const perSource = new Map<string, number>()
     const hits: SearchHit[] = []
     for (const [position, score] of [...fused].sort((a, b) => b[1] - a[1])) {
       const key = index.keys[index.sectionSource[position]!]!
       const item = stored.get(key)
       if (!item) continue
-      if ((perSource.get(key) ?? 0) >= perSourceCap) continue
+      if ((perSource.get(key) ?? 0) >= capOf(key)) continue
       const unit = (await this.#sections(key, index.sectionUnit[position]!))[0]
       if (!unit) continue
       perSource.set(key, (perSource.get(key) ?? 0) + 1)
+      best ??= key
       hits.push({
         ref: `${key}#${unit.id}`, source: item.meta.id, title: item.meta.title, status: item.meta.status ?? "unknown",
         where: where(unit), excerpt: excerpt(unit.text, query), score: Number(score.toFixed(5)),

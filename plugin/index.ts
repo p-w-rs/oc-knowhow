@@ -263,7 +263,7 @@ export function createPlugin(): Plugin.Plugin {
               properties: {
                 query: { type: "string", minLength: 2, maxLength: 1000, description: "What you need, in plain words (e.g. 'paired comparison of classifiers across datasets', 'gnuplot parallel axes plot')" },
                 sources: { type: "array", maxItems: 20, items: { type: "string" }, description: "Only these source ids (from library_catalog)" },
-                field: { type: "string", maxLength: 60 },
+                field: { type: "string", maxLength: 60, description: "Rank sources of this field (as library_catalog lists them) first; other sources still come. To search only certain sources, use sources" },
                 limit: { type: "integer", minimum: 1, maximum: 20 },
                 mode: { enum: ["auto", "semantic", "keyword"] },
               },

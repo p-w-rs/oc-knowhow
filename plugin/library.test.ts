@@ -74,7 +74,8 @@ test("a folder becomes sources described by its catalog; search cites, flags dat
   assert.equal(old.hits[0]!.status, "dated")
   assert.match(old.hits[0]!.note!, /stepwise selection is outdated/)
   assert.match(old.hits[0]!.where, /p\. 1/)
-  assert.equal((await library.search("stepwise", { mode: "keyword", fields: ["biology"] })).hits.length, 0)
+  // A field ranks its sources first; it hides nothing (a wrong field used to hide the answer).
+  assert.equal((await library.search("stepwise", { mode: "keyword", fields: ["biology"] })).hits[0]?.title, "Old Statistics Book")
 
   const section = await library.read(welch.hits[0]!.ref, { neighbors: 1 })
   assert.match(section!.text, /Paired designs/)
@@ -815,15 +816,24 @@ test("updates run one at a time; a waiting update reads its libraries when it st
 })
 
 test("search spreads results over sources, but goes deep when sources are named", async () => {
-  const folder = await scratch()
-  for (let i = 0; i < 6; i++) await writeFile(join(folder, `part${i}.md`), `# Allocators ${i}\n\n${"Temporary storage is reset every frame by the allocator. ".repeat(3)}`)
-  await writeFile(join(folder, "catalog.json"), JSON.stringify({ sources: [] }))
-  const one = await scratch()
-  await writeFile(join(one, "book.md"), Array.from({ length: 6 }, (_, i) => `# Chapter ${i}\n\n${"Temporary storage is reset every frame by the allocator. ".repeat(3)}`).join("\n\n"))
+  const chapters = Array.from({ length: 6 }, (_, i) => `# Chapter ${i}\n\n${"Temporary storage is reset every frame by the allocator. ".repeat(3)}`).join("\n\n")
+  const one = await scratch(), two = await scratch()
+  await writeFile(join(one, "book.md"), chapters)
+  await writeFile(join(one, "catalog.json"), JSON.stringify({ sources: [{ file: "book.md", fields: ["games"] }] }))
+  await writeFile(join(two, "guide.md"), chapters)
+  await writeFile(join(two, "catalog.json"), JSON.stringify({ sources: [{ file: "guide.md", fields: ["engines"] }] }))
   const library = new Library(await scratch(), async () => undefined)
-  await library.sync([{ id: "a", name: "A", sources: await folderSources(one) }])
-  assert.equal((await library.search("temporary storage allocator", { mode: "keyword" })).hits.length, 2, "two per source by default")
+  await library.sync([{ id: "a", name: "A", sources: [...await folderSources(one), ...await folderSources(two)] }])
+  const perSource = (hits: { source: string }[]) => hits.reduce((map, hit) => map.set(hit.source, (map.get(hit.source) ?? 0) + 1), new Map<string, number>())
+  const plain = (await library.search("temporary storage allocator", { mode: "keyword" })).hits
+  assert.deepEqual([...perSource(plain).values()].sort(), [2, 4], "the best-matching source gives up to 4 sections, the others 2")
   assert.equal((await library.search("temporary storage allocator", { mode: "keyword", sources: ["book"], limit: 5 })).hits.length, 5, "all requested depth from a named source")
+  // A field ranks its sources first and makes them the best source; the others still come.
+  for (const [field, first] of [["engines", "guide"], ["games", "book"]] as const) {
+    const hits = (await library.search("temporary storage allocator", { mode: "keyword", fields: [field] })).hits
+    assert.equal(hits[0]!.source, first, `field ${field}`)
+    assert.deepEqual(Object.fromEntries(perSource(hits)), { [first]: 4, [first === "book" ? "guide" : "book"]: 2 }, `field ${field}`)
+  }
 })
 
 test("a catalog entry can make a sub-folder one source-tree source; edits inside it are noticed", async () => {
