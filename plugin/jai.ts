@@ -8,8 +8,8 @@ import { join } from "node:path"
 import type { SourceInput } from "./library.js"
 
 /** The compiler version the Jai skills and examples were validated with. */
-export const VALIDATED_JAI = "beta 0.2.032"
-export const VALIDATED_JAI_DATE = "26 November 2026"
+export const VALIDATED_JAI = "beta 0.3.003"
+export const VALIDATED_JAI_DATE = "13 December 2026"
 export const JAI_LIBRARY = "jai-local"
 export const JAI_SKILLS = ["jai", "jai-metaprogramming", "jai-systems", "jai-modules"] as const
 

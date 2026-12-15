@@ -1,16 +1,18 @@
 ---
 name: jai-metaprogramming
-description: Jai compile-time execution and metaprogramming at expert level — #run (constants, side effects and ordering, what may cross into the executable, #no_reset, #compile_time, is_constant), #assert, #if/#ifx, polymorphism ($T, $ and $$ bakes, #bake_arguments, #procedure_of_call, $T/Base, $T/interface and type-list restrictions, #modify), type variants and tagged unions, #symmetric, #this, code as data (#code, Code nodes, #insert, #insert -> string, compiler_get_nodes/compiler_get_code, #caller_code, code_of, #placeholder), macros (#expand, backticks, `return, `defer, hygiene), for_expansion iterators, ,, context changes, reflection (type_info, Type_Info structs, notes, enums, Any, serializers), build metaprograms (workspaces, Build_Options, compiler_begin_intercept message loop, TYPECHECKED inspection, compiler_report checks, add_build_string code generation, compiler_modify_procedure, module parameters, - user arguments, metaprogram plugins with +Name, custom default metaprogram), reading and updating old metaprogramming code, and when not to generate code. Load before writing compile-time code, generics, macros, reflection or a build.jai in Jai.
+description: Jai compile-time execution and metaprogramming at expert level — #run (constants, side effects and ordering, what may cross into the executable, #no_reset, #compile_time, is_constant), #assert, #if/#ifx, polymorphism ($T, $ and $$ bakes, #bake_arguments, #procedure_of_call, $T/Base, $T/interface and type-list restrictions, #modify), type variants and tagged unions, #symmetric, #this, code as data (#code, Code nodes, #insert, #insert -> string, compiler_get_nodes/compiler_get_code, #caller_code, code_of, #placeholder), macros (#expand, first-class Scope values: #scope_caller, defer,scope, return,invoker, return,macro_constant, using a Scope, #scope_make/#scope_bind, #insert,scope, hygiene; backticks removed/deprecated in 0.3), for_expansion iterators (iterators/body_scope), ,, context changes, reflection (type_info, Type_Info structs, notes, enums, Any, serializers), build metaprograms (workspaces, Build_Options, compiler_begin_intercept message loop, TYPECHECKED inspection, compiler_report checks, add_build_string code generation, compiler_modify_procedure, module parameters, - user arguments, metaprogram plugins with +Name, custom default metaprogram), reading and updating old metaprogramming code, and when not to generate code. Load before writing compile-time code, generics, macros, reflection or a build.jai in Jai.
 ---
 
 # Jai metaprogramming: compile-time code, generics, macros, reflection, build metaprograms
 
 ## Ground truth first
 
-- Validated with Jai **beta 0.2.032** (26 Nov 2026) on macOS arm64 and Linux x86-64 (Arch-based and Ubuntu 26.10).
+- Validated with Jai **beta 0.3.003** (13 Dec 2026) on macOS arm64 and Linux x86-64 (first written for 0.2.032;
+  0.3.001–0.3.003 replaced backticks with first-class scopes, see "Macros").
   Every snippet here comes from one of the 45 examples in `examples/jai/jai-metaprogramming/` (numbers in parentheses,
-  e.g. (21)), and all of them pass on the three machines. Jai is a closed beta that changes monthly, and what you
-  remember from 2015–2022 talks or old forum code is often wrong (see "Reading older code").
+  e.g. (21)); all pass on 0.3.003 on the Mac and powerslabs (and passed on 0.2.032 on all three). Jai is a closed
+  beta that changes monthly, and what you remember from 2015–2022 talks or old forum code is often wrong (see "Reading
+  older code").
 - Installed version: `head -1 ~/jai/current/CHANGELOG.txt`. `jai -version` only prints to a terminal
   (`script -q /dev/null ~/jai/current/bin/jai-macos -version`). From code, with Compiler imported:
   `#run { v: Version_Info; print("%\n", compiler_get_version_info(*v)); }` (also returns major/minor/micro).
@@ -68,10 +70,12 @@ description: Jai compile-time execution and metaprogramming at expert level — 
 | `#type,distinct X`, `#type,isa X`, `union kind: E { .A ,, a: T; }` | type variants, tagged unions (17, 08) |
 | `#symmetric`, `#this`, `#procedure_name()`, `#location(x)`, `#caller_location`, `#file`, `#line`, `#filepath` | swapped-argument match, self and location constants (19) |
 | `#code`, `#code,typed`, `#code,null`, `Code`, `code_of(e)`, `#caller_code` | code as a value (20–22) |
-| `#insert x`, `#insert,scope() x`, `#insert -> string { }`, `#insert (break = …) body` | paste code (20, 21, 26) |
+| `#insert x`, `#insert,scope() x`, `#insert,scope(s) x`, `#insert -> string { }`, `#insert (break = …) body` | paste code (20, 21, 26) |
+| `Scope`, `#scope_caller`, `#scope_current`, `#scope_ident(x)`, `#scope_parent()`, `#scope_make(p)`, `#scope_bind(s)(a, b)`, `using s` | first-class scopes (0.3.001+; 20–24, 26) |
+| `defer,scope(s)`, `return,invoker`, `return,macro_constant`, `push_context,defer_pop(s)` | defer into, return from, constant result for, context into the caller (0.3.001/0.3.002; 24) |
 | `#placeholder N;`, `#exists(N)` | promised declaration, existence test (23) |
 | `#poke_name M N;` | puts the program's `N` into module `M`'s scope, filling its `#placeholder N` (Iprof uses it; checked on both backends) |
-| `#expand`, `` `name ``, `for_expansion`, `For_Flags` | macros, caller-scope access, custom `for` (24, 26) |
+| `#expand`, `for_expansion`, `For_Flags` | macros, custom `for` (24, 26); `` `name `` is deprecated (0.3.003 warning) |
 | `#add_context f: T;`, `#Context`, `f(x,, field = v)`, `push_context` | context extension and per-call changes (28) |
 | `@Note`, `@"text"` | notes for reflection and metaprograms (29, 35) |
 | `#type_info_none`, `#type_info_procedures_are_void_pointers`, `#type_info_no_size_complaint`, `#dump` | type-info reduction, bytecode dump (32) |
@@ -89,8 +93,8 @@ WROTE  :: #run write_version();                           // side effects allowe
 - **What crosses into the executable** (01, 03): numbers, bools, strings, Types, enums, fixed arrays and structs of
   those. `[]`/`[..]` results become fixed `[N]` constants. A pointer into compile-time heap memory produces the warning
   "Returned a pointer literal from compile-time execution that could not be mapped" and crashes if used. **Unions,
-  including tagged ones, do not survive**: you get a warning, and in 0.2.032 a tagged union built as `{INT, 42}` arrived
-  as `{INT, 0}` (03).
+  including tagged ones, do not survive**: you get a warning, and in 0.2.032–0.3.003 a tagged union built as
+  `{INT, 42}` arrived as `{INT, 0}` (03).
 - `print` in #run goes to the compiler's output. The working directory is the first file's folder; `#filepath` is
   the current file's folder (with a trailing slash), so embed files with `tprint("%data.txt", #filepath)` (02, 44).
 - Globals set by #run are **reset** when the executable is written. `#no_reset x: T;` keeps them, for plain data only:
@@ -134,7 +138,7 @@ p1 :: #procedure_of_call largest(int.[1]);   // the polymorph a call would use, 
 - Structs (12): `Small_Buffer :: struct (T: Type = float, Capacity: int = 8) {...}` takes defaults and named arguments,
   and parameters are members (`b.T`). In a header, the bare `Small_Buffer` matches every instance. `*#this` means a
   pointer to this instance type. Reflection: `specified_parameters`, `polymorph_source_struct.parameters`.
-  `Type_Info_Struct.alignment` is **-1 for polymorphic instances** (0.2.032).
+  `Type_Info_Struct.alignment` is **-1 for polymorphic instances** (0.2.032–0.3.003).
 - Restrictions (13, 14): `$T/Entity` (Entity or `#as using` it), `$T/interface Has_Size` (duck typing by member names and
   types), `$T/.[string, u8]` (a type list; anything else fails with "did not match any of the possible target types of
   a type restriction"). Restriction targets must be structs or type lists. A failed interface reports "The given type
@@ -175,25 +179,49 @@ expr :: #code (a + b) * 2;   r := #insert expr;  // Code: unevaluated syntax, re
 ## Macros, for_expansion, `,,` (deep dive: reference/macros-and-for-expansions.md)
 
 ```jai
-make_counter :: () #expand { `counter := 0; }                 // declares in the caller
-scope_trace  :: (name: string) #expand { print("enter %\n", name); `defer print("leave %\n", name); }
-return_if    :: (failed: bool, v: int) #expand { if failed `return v; }   // returns from the CALLER
-timed        :: (n: int, body: Code) #expand { for 1..n #insert body; }
-timed(3, #code runs += 1);                                    // no ';' before ')' inside a call
+bump        :: (cs := #scope_caller) #expand { cs.counter += 1; }        // the caller's variable
+scope_trace :: (name: string, cs := #scope_caller) #expand {
+    print("enter %\n", name);
+    defer,scope(cs) print("leave %\n", name);                            // fires when the CALLER's block ends
+}
+return_if   :: (failed: bool, v: int) #expand { if failed  return,invoker v; }   // returns from the CALLER
+make_limits :: () -> Scope #expand {                                     // exports names: `using make_limits();`
+    lo, hi := 1, 9;
+    s :: #scope_make(#scope_parent());  #scope_bind(s)(lo, hi);
+    return,macro_constant s;
+}
+timed       :: (n: int, body: Code) #expand { for 1..n #insert body; }
+timed(3, #code runs += 1);                                               // no ';' before ')' inside a call
 ```
-- Macros are always inlined and **hygienic** (24, 25). Without a backtick you get "Undeclared identifier 'total'" plus
-  "While expanding macro…". Arguments are evaluated once. Inside a macro, `#procedure_name()` and `#this` refer to the
-  caller.
-- A backticked declaration goes to the caller's scope whatever braces surround it, so emitting `` `i := … `` per
-  unrolled copy gives "Redeclaration of 'i'." Declare once and assign per copy (20).
-- for_expansion (26): `for_expansion :: (c: *Box, body: Code, flags: For_Flags) #expand`. It must declare `` `it `` and
-  `` `it_index ``, then `#insert body;`. Flags `.REVERSE`/`.POINTER` are constants (`for <=REVERSE i: 0..n-1`); reject
-  unsupported ones with `#assert` (27). Named iterators look like `for :evens c`, and loop control is rewritten with
-  `#insert (break = break outer, remove = {…}, continue = {…}) body;`. Use `-debug_for` to step into expansions.
+- **Scopes replaced backticks (0.3.001–0.3.003).** `Scope` is a compile-time value; `cs.name` looks `name` up from
+  that scope outward. Get one with `#scope_caller` (default argument of a macro), `#scope_current`, `#scope_ident(x)`,
+  `#scope_parent()`/`#scope_parent(x)`, `#scope_body(f)`, `#scope_arguments(f)`, `#scope_returns(f)`,
+  `#scope_constants(f)`; make one with `#scope_make(parent)` and fill it with `#scope_bind(s)(a, b)` (only scopes you
+  made). `#insert,scope(s) code` pastes code into a scope; `using` a Scope brings its names in;
+  `return,macro_constant v` (the macro's only return) makes the result a constant at the call site (24, verified).
+- In 0.3.003 `` `defer ``, `` `return `` and `` `push_context `` are **errors** ("Backticked defer has been removed
+  from the language. Please use defer,scope(s) instead. …"); backticked identifiers and declarations still compile
+  with a warning ("Backticked identifiers are deprecated. Please use Scopes …", "Backticked declarations are
+  deprecated. Please use a 'using' on a Scope …") and will be removed. Write the scope forms (41 shows the errors).
+- `defer,scope(s)` only fires if execution reached it (a hidden flag), unlike plain `defer` (verified).
+- Macros are always inlined and **hygienic** (24, 25). Using a caller variable without its scope gives "Undeclared
+  identifier 'total'" plus "While expanding macro…"; `cs.total` where the caller has none gives "'total' is not a
+  member of (unnamed)". Arguments are evaluated once. Inside a macro, `#procedure_name()` and `#this` refer to
+  the caller.
+- Unrolling (20): declare `i` once, bind it into a scope made from `#scope_parent(body)`, and paste each copy with
+  `#insert,scope(visible) body` after assigning `i`.
+- for_expansion (26), 0.3.001+: `for_expansion :: (c: *Box, body: Code, flags: For_Flags, iterators: Scope,
+  body_scope: Scope) #expand`. Declare `it`/`it_index` as plain locals, `#scope_bind(iterators)(it, it_index);`, then
+  `#insert,scope(body_scope) body;`. With the two Scope parameters but no bind: "Undeclared identifier 'it'". The old
+  3-parameter form with `` `it ``/`` `it_index `` still compiles in 0.3.003 (warnings), but mixing it with converted
+  expansions (Hash_Table and the other bundled ones) fails. Flags `.REVERSE`/`.POINTER` are constants
+  (`for <=REVERSE i: 0..n-1`); reject unsupported ones with `#assert` (27). Named iterators look like `for :evens c`,
+  and loop control is rewritten with `#insert,scope(body_scope) (break = break outer, remove = {…}) body;`. Use
+  `-debug_for` to step into expansions.
 - `,,` (28): `f(x,, allocator = temp)`, `f(x,, temp)`, `log(…,, logger = my_logger)`, and your own
   `#add_context depth: int;`. It is sugar for `push_context`. The context type is `#Context` (bare `Context` is gone
   since 0.2.002); take `Context_Base` for just the base fields.
-- Prefer a procedure unless you need the caller's scope, `` `return ``/`` `defer ``, Code arguments, or constants
+- Prefer a procedure unless you need the caller's scope, `return,invoker`/`defer,scope`, Code arguments, or constants
   propagated from the call.
 
 ## Reflection (deep dive: reference/reflection.md)
@@ -250,7 +278,7 @@ Check :: #import "Check";
   include nested ones), `others`, `all`. Each entry is `{expression, subexpressions}`, with subexpressions flattened
   and typed (34). To keep only your own code, check `node.enclosing_load.enclosing_import.module_type == .MAIN_PROGRAM`.
   `.SKIP_EXPRESSIONS_WITHOUT_NOTES` delivers only noted items (35).
-- **Reporting** (36): `compiler_report(msg, make_location(node), mode)`. In 0.2.032, `.ERROR` (the default) stops
+- **Reporting** (36): `compiler_report(msg, make_location(node), mode)`. In 0.3.003, `.ERROR` (the default) stops
   immediately. `.ERROR_CONTINUABLE` prints "Error:" but the build still **exits 0 and writes the executable**. `.WARNING`
   and `.INFO` never fail. `compiler_set_workspace_status(.FAILED, w)` exits 1 but still writes the executable. Reliable
   pattern: report CONTINUABLE for each finding, then raise one `.ERROR` at PRE_WRITE_EXECUTABLE.
@@ -296,7 +324,7 @@ Check :: #import "Check";
   developer options). Then argument parsing (including mapping `-quiet` to `text_output_flags = 0`), naming, plugins
   and Check are your job.
 
-## Reading older code (all verified to fail on 0.2.032 in 41 or 43)
+## Reading older code (all verified to fail on 0.3.003 in 41 or 43)
 
 | Old | Now | Since |
 |---|---|---|
@@ -315,6 +343,14 @@ Check :: #import "Check";
 | `-plug Name`, `jai f.jai -- args` | `+Name` last; `jai f.jai - args` | 0.2.012 / 0.1.048 |
 | `#import "Tagged_Union"` | `union kind: Kind {…}` | 0.2.025 |
 | `print("100%%")` in generated code | `"100\%"` (`%%` = two args since 0.2.022) | 0.2.022 |
+| `` `defer stmt `` in a macro | `defer,scope(cs) stmt` with `cs := #scope_caller` | error 0.3.003 (0.3.001) |
+| `` `return v `` | `return,invoker v` | error 0.3.003 (0.3.001) |
+| `` `push_context,defer_pop c `` | `push_context,defer_pop(cs) c` | error 0.3.003 (0.3.001) |
+| `` `x += 1 `` (caller variable) | `cs.x += 1` with `cs := #scope_caller` | warning 0.3.003 (0.3.001) |
+| `` `x := 0 `` (declare in caller) | return a Scope with `return,macro_constant`; caller writes `using M();` | warning 0.3.003 (0.3.002) |
+| for_expansion `(c, body, flags)` + `` `it ``/`` `it_index `` | add `iterators: Scope, body_scope: Scope`; `#scope_bind(iterators)(it, it_index); #insert,scope(body_scope) body;` | warning 0.3.003 (0.3.001) |
+| `Code_Directive_Scope`, `DIRECTIVE_SCOPE`, `STATEMENT_IS_DEFERRED` | `Code_Directive_Set_Scope`, `DIRECTIVE_SET_SCOPE`; (removed) | 0.3.001 |
+| `add_build_string(text, w, code)` (Code picks the scope) | `add_build_string(text, w, scope)` (a Scope; Code overload `#deprecated`) | 0.3.001 |
 
 ## Patterns and judgement (deep dive: reference/recipes.md)
 
@@ -339,11 +375,11 @@ Check :: #import "Check";
 - Print from #run and from the message loop; read `.build/.added_strings_w*.jai`; render Code with `print_expression`;
   use `#dump` and `-debugger`. Exit codes: 0 ok, 1 compile error, 3 compile-time crash. Never pipe the compiler into
   `head` when you need the executable (SIGPIPE killed it: exit 141).
-- To explain a feature: a few sentences, a runnable example, then an experiment that breaks it. Remove the backtick in
+- To explain a feature: a few sentences, a runnable example, then an experiment that breaks it. Drop the `cs.` in
   (24), move the `$` in (09), make the #modify in (15) reject, write `#assert(c, "m")` (05), delete the placeholder fill
   in (35), or drop the Check forwarding in (33) and pass a bad print. The quoted errors are what the user will see.
 
-## Pitfalls (each verified on 0.2.032)
+## Pitfalls (each verified on 0.3.003)
 
 - `#assert(cond, "msg")` (05); `#if` on a `:=` variable (07); `$n` given a variable (11); `#bake_constants` on a value
   parameter (41).

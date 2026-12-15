@@ -1,8 +1,8 @@
 # Recipes: choosing and combining the tools
 
-Validated on Jai beta 0.2.032. Each recipe names the example that implements it (numbers refer to
-`examples/jai/jai-metaprogramming/`) and, where one exists, a real-world project that does the same at scale
-(library ids). Read how_to/500 and how_to/999 for the bundle's own warnings against overuse.
+Validated on Jai beta 0.3.003 (13 Dec 2026; first written for 0.2.032). Each recipe names the example that implements
+it (numbers refer to `examples/jai/jai-metaprogramming/`) and, where one exists, a real-world project that does the
+same at scale (library ids). Read how_to/500 and how_to/999 for the bundle's own warnings against overuse.
 
 ## Decide first: does this need metaprogramming?
 
@@ -66,9 +66,10 @@ Validated on Jai beta 0.2.032. Each recipe names the example that implements it 
 
 - An assert or log macro that prints its own expression (`#caller_code`, 22); labelled value dumps (`$args: ..Code`,
   22; modules/Print_Vars `print_vars`); code transformations on a Code argument (21).
-- Error-propagation helpers: a macro with `` `return `` turns `x, ok := f(); if !ok return ...;` into one call (24).
-- Scope tracing and profiling: a macro with `` `defer `` and `#procedure_name()` (24); `#this` inside a macro is the
-  caller.
+- Error-propagation helpers: a macro with `return,invoker` (0.3.001; was `` `return ``) turns
+  `x, ok := f(); if !ok return ...;` into one call (24).
+- Scope tracing and profiling: a macro with `defer,scope(cs)` (`cs := #scope_caller`) and `#procedure_name()` (24);
+  `#this` inside a macro is the caller.
 
 ## Serialization, printing, editors
 

@@ -122,7 +122,7 @@ for dev in ("CUDA:PTX", "NV:PTX") if nv_works else ("CUDA:PTX",):
     continue
   assert code == 0 and ptx_head and maxerr and float(maxerr.split()[1]) < 1e-3, out[-2000:]
 
-# 5. HCQ: the CUDA kernel calls are batched into a host program compiled for HCQ_RUNTIME_DEV
+# 5. HCQ: the CUDA kernel calls are batched into a host program compiled for the CPU (host_of()) with its host renderer
 code, out = run("import numpy as np; from tinygrad import Tensor; (Tensor(np.ones(64, np.float32)) + 1).realize()",
                 DEV="CUDA", DEBUG=3)
 lines = [ansistrip(l) for l in out.splitlines()]

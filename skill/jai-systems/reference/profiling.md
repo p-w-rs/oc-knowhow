@@ -1,6 +1,7 @@
 # Profiling Jai programs (deep dive)
 
-Verified on Jai beta 0.2.032 (macOS arm64 M2 Max; Linux x86-64 powerslabs and ubuntu-laptop). Example:
+Verified on Jai beta 0.2.032 (examples rechecked on 0.3.003)
+(macOS arm64 M2 Max; Linux x86-64 powerslabs and ubuntu-laptop). Example:
 `examples/jai/jai-systems/40_iprof.jai`. Sources: `modules/Iprof/` (`module.jai`, `instrument.jai`, `options.jai`,
 `runtime.jai`, `reports.jai`), `modules/Performance_Report.jai`, `modules/System.jai` (`read_cpu_counter`),
 `modules/telemetry3/`. Library: `library_search query="Iprof min_size csv" sources=["jai-modules-src"]`.
@@ -145,16 +146,17 @@ Sort by top of stack, same collapsed (when >= 5):
 
 For a few zones, `current_time_monotonic()` before/after and `to_nanoseconds` are enough (Apollo_Time arithmetic).
 For per-frame statistics keep samples in a fixed array and report medians and percentiles; don't print inside the
-measured region. A tiny RAII-style zone is a macro with a backtick `defer`:
+measured region. A tiny RAII-style zone is a macro that defers into the caller's scope (0.3.001+; before 0.3 this
+was a backticked `defer`, an error since 0.3.003):
 
 ```jai
-Timed :: (label: string) #expand {
-    `__t0 := current_time_monotonic();
-    `defer print("% took % us\n", label, to_microseconds(current_time_monotonic() - `__t0));
+Timed :: (label: string, cs := #scope_caller) #expand {
+    t0 := current_time_monotonic();
+    defer,scope(cs) print("% took % us\n", label, to_microseconds(current_time_monotonic() - t0));
 }
 work :: () { Timed("work"); /* ... */ }
 ```
 
-(`to_microseconds` returns `(value, success)`; print shows the first.) Compiled and run on the Mac: "work took 3489
-us" for a debug-build loop of 1M additions. Basic's `auto_release_temp` and `push_allocator` use the same
-backtick-defer idea.
+(`to_microseconds` returns `(value, success)`; print shows the first.) Compiled and run on the Mac with 0.3.003:
+"work took 6530 us" for a debug-build loop of 1M additions (0.2.032's backtick version printed 3489 us; single
+runs, not a comparison). Basic's `auto_release_temp` and `push_allocator` use the same `defer,scope(caller)` idea.

@@ -1,8 +1,9 @@
-# Writing and using modules (beta 0.2.032)
+# Writing and using modules (beta 0.3.003)
 
-Everything here was compiled with 0.2.032 on macOS arm64 and Linux x64; the examples named in brackets are in
-`examples/jai/jai-modules/` and pass on all three test machines. Ground truth: `how_to/040_import_and_load`,
-`how_to/151_file_and_global_scopes`, `how_to/380_module_parameters`, `examples/import_replacement`
+Everything here was compiled with 0.2.032 (examples rechecked with 0.3.003) on macOS arm64 and Linux x64; the
+examples named in brackets are in `examples/jai/jai-modules/` and pass on all three test machines. Ground truth:
+`how_to/040_import_and_load`, `how_to/151_file_and_global_scopes`, `how_to/380_module_parameters`,
+`examples/import_replacement`
 (`library_search query="..." sources=["jai-how-to","jai-examples-src"]`).
 
 ## 1. What a module is
@@ -153,34 +154,42 @@ my_app/
 - Pin what you copied (commit hash in a README next to it). Keep the folder name the module's docs expect: modules
   import each other by name (e.g. jai-simplehttp expects to be `SimpleHTTP` and imports `uniform`).
 - Checked in scratch: rluba's **jaison** (MIT) vendored under `third_party/` with `-import_dir third_party`:
-  typed `json_parse_string(text, Config)` and `json_write_string` worked unchanged on 0.2.032; its own
-  `#import,dir "./unicode_utils"` keeps working after the copy because the path is relative to its file.
-- Expect breakage after a compiler upgrade, and fix the vendored copy: 0.2.032 renamed `New/NewArray`'s
-  `initialized` parameter to `initialize` (no deprecation), which broke rluba's uniform, jai-postgres and focus the
-  week it shipped. The error points into the vendored file: *"Argument name 'initialized' (number 3) is not found
+  typed `json_parse_string(text, Config)` and `json_write_string` worked unchanged on 0.2.032 (its tests also pass
+  on 0.3.003); its own `#import,dir "./unicode_utils"` keeps working after the copy because the path is relative to
+  its file.
+- Expect breakage after a compiler upgrade, and fix the vendored copy: 0.3.003 made backticked `defer`, `return` and
+  `push_context` errors (stubborn, Jails; fix with `#scope_caller` + `defer,scope`, see jai-metaprogramming), and
+  0.2.032 renamed `New/NewArray`'s `initialized` parameter to `initialize` (no deprecation), which broke rluba's
+  uniform, jai-postgres and focus the week it shipped. The error points into the vendored file: *"Argument name
+  'initialized' (number 3) is not found
   in the procedure being called."* [40]; checked on a vendored uniform: one-word fix, then it compiled and matched.
 - **Is it current?** Check, in this order: (1) last commit date vs the compiler's CHANGELOG
   (`library_search query="..." sources=["jai-changelog"]`); (2) compile its example/tests with your compiler;
-  (3) grep for stale forms: `<<` dereference, `#place`, `#must`, bare `Context`, `get_time`, `allocator =` arguments,
-  `make_vector2(`, `#foreign_library`, `.loose`, `Tagged_Union`, `value, found := table_find`, `initialized =`,
-  `for < n..0` (reverse ranges changed meaning), `x64 #asm` without `#if CPU == .X64` (fails on Apple Silicon).
+  (3) grep for stale forms: `<<` dereference, `#place`, `#must`, backticked `` `defer ``/`` `return `` in macros,
+  bare `Context`, `get_time`, `allocator =` arguments, `make_vector2(`, `#foreign_library`, `.loose`,
+  `Tagged_Union`, `value, found := table_find`, `initialized =`, `for < n..0` (reverse ranges changed meaning), `x64
+  #asm` without `#if CPU == .X64` (fails on Apple Silicon).
 - License: most are MIT/Apache-2.0; focus is GPL-3.0 (read it, don't paste it into permissive code); several have
   no license (private use only).
 
-## 9. Community modules (status on 0.2.032, from the sources scout, 27 Nov 2026)
+## 9. Community modules (status on 0.3.003, macOS arm64, 15 Dec 2026)
 
-| Project | What | Status on 0.2.032 | Library id |
+Newest upstream commits, built with beta 0.3.003. The usual 0.3 breakage is a backticked `defer` in a macro (an error
+since 0.3.003): give the macro a `caller := #scope_caller` parameter and write `defer,scope(caller) …`.
+
+| Project | What | Status on 0.3.003 | Library id |
 |---|---|---|---|
-| rluba/jaison | JSON (generic and typed via Type_Info, member notes for renaming) | compiles, tests pass | `jaison-source` |
-| rluba/uniform | Regular expressions (RE2-style NFA) | needs the one-word `initialize` fix, then 146 tests pass | `uniform-regex-source` |
-| rluba/stubborn | Compile-time test runner (`@Test` in `*.spec.jai`) | compiles (drives uniform's tests) | `stubborn-source` |
-| rluba/jai-csv | Typed CSV reader | not built separately | `jai-csv-source` |
-| rluba/hyperserve | HTTP server framework (author: unfinished) | not built | `hyperserve-source` |
-| smari/jai-xml | XML DOM parser | on Apple Silicon import with `(USE_SIMD_STRING_SEARCH = false)` (default uses x64 `#asm`) | `jai-xml-source` |
+| rluba/jaison | JSON (generic and typed via Type_Info, member notes for renaming) | compiles, tests pass, 0 leaks | `jaison-source` |
+| rluba/uniform | Regular expressions (RE2-style NFA) | 146 tests pass once stubborn is fixed (backticked-declaration warnings) | `uniform-regex-source` |
+| rluba/stubborn | Compile-time test runner (`@Test` in `*.spec.jai`) | **fails**: one backticked `defer` (module.jai); the 2-line `defer,scope` fix above makes it work | `stubborn-source` |
+| rluba/jai-csv | Typed CSV reader | imports cleanly | `jai-csv-source` |
+| rluba/hyperserve | HTTP server framework (author: unfinished) | updated for 0.3.001, needs rluba/wait_group; its example **fails** on 0.3.003 ("Identifier 'address' is used before its declaration.") | `hyperserve-source` |
+| smari/jai-xml | XML DOM parser | works; on Apple Silicon import with `(USE_SIMD_STRING_SEARCH = false)` (default uses x64 `#asm`) | `jai-xml-source` |
 | smari/jai-simplehttp | Small HTTP server on the bundled Socket module | compiles when placed as `modules/SimpleHTTP` with uniform available | `jai-simplehttp-source` |
-| valignatev/jai-on-linux | Generated X11/xcb/Wayland/xkb bindings, GDB pretty printers | Linux; xcb example builds | `jai-on-linux-source` |
-| focus-editor/focus | Large real program (text editor), GPL-3.0 | needs the `initialize` fix; builds `.app` | `focus-editor-source` |
-| SogoCZE/Jails | Language server (LSP) for editors | compiles, answers LSP | (see jai skill) |
+| valignatev/jai-on-linux | Generated X11/xcb/Wayland/xkb bindings, GDB pretty printers | Linux; checked on 0.2.032 | `jai-on-linux-source` |
+| focus-editor/focus | Large real program (text editor), GPL-3.0 | needs 0.3.001+ (`MIN_COMPILER_VERSION`); release build and `.dmg` work (hundreds of backtick warnings) | `focus-editor-source` |
+| gabrielmfern/forbear | GUI library (also a `+forbear` plugin in older commits) | `jai generate.jai`, then `jai tests.jai -output_path .build`: 38 tests pass | `forbear-source` |
+| SogoCZE/Jails | Language server (LSP) for editors | source **fails** on 0.3.003 (one backticked `defer`); a build made with 0.2.032 still serves 0.3 projects (see jai skill) | `jails-source` |
 
 Finding more: `awesome-jai` (link list, many entries abandoned), the Jai Community wiki's *References* page
 (`jai-community-wiki`, dated), `jai-encyclopedia-of-examples` (current, idiomatic). `the-way-to-jai` (Apache-2.0)

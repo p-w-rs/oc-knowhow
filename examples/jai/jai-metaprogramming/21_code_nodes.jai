@@ -34,9 +34,9 @@ plus_to_times :: (code: Code) -> Code {
     return compiler_get_code(root, code);     // second argument: take the scope from the original
 }
 
-times_instead :: (c: Code) #expand {
+times_instead :: (c: Code, cs := #scope_caller) #expand {
     REWRITTEN :: #run plus_to_times(c);
-    `result = #insert REWRITTEN;
+    cs.result = #insert REWRITTEN;          // the caller's `result` (before 0.3: a backticked result)
 }
 
 main :: () {

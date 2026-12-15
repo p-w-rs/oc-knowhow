@@ -1,4 +1,4 @@
-# Module map: the 133 bundled modules (beta 0.2.032)
+# Module map: the bundled modules (beta 0.3.003: 132; 0.2.032 had 133)
 
 Everything in `~/jai/current/modules/` with what it is for, its state and where it works. Descriptions are
 summaries written for this skill; for exact signatures read the module source (`library_search ...
@@ -106,7 +106,7 @@ Maturity labels: **core** = used by most programs, maintained; **solid** = maint
 | `stb_vorbis` | Decode Ogg Vorbis | all | bindings. |
 | `freetype` | FreeType 2 font rasterizer | all | bindings + prebuilt libs; `freetype-2.12.1` is a deprecated alias module. |
 | `freetype-2.12.1` | Old name, forwards to `freetype` with a deprecation | all | update imports to `freetype`. |
-| `nvtt` | NVIDIA Texture Tools bindings (texture compression) | all | bindings + libs. |
+| `nvtt` | NVIDIA Texture Tools bindings (texture compression) | all (0.2.032) | **removed in 0.3.003**; keep an old copy in your own `modules/` if you need it. |
 | `Ico_File.jai` | Build `.ico` files | none | imports Windows_Resources → Windows-only in practice. |
 | `pl_mpeg` | MPEG-1 video + MP2 audio decoder ported to Jai | all | pure Jai. |
 | `Sound_Player` | Mixing/streaming audio playback (backends in `os/`: CoreAudio, ALSA, DirectSound on Windows, AAudio) | all | solid; audio device needed at run time. |

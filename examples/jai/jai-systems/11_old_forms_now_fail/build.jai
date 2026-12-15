@@ -1,4 +1,4 @@
-// Old Jai you will meet in blog posts, old tutorials and third-party code, and what 0.2.032 says.
+// Old Jai you will meet in blog posts, old tutorials and third-party code, and what 0.3.003 says (as 0.2.032).
 // The compiler stops at the first error of a workspace, so this metaprogram compiles every old_*.jai
 // file in its own workspace: one run reports all of them. Each file names the current form.
 //

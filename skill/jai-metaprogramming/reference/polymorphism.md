@@ -1,7 +1,7 @@
 # Polymorphism in depth ($T, bakes, #modify, restrictions, variants)
 
-Validated on Jai beta 0.2.032. Examples 09–19 in `examples/jai/jai-metaprogramming/`. Lessons: how_to/100, 110,
-115, 120, 160, 170, 180, 050 (#this).
+Validated on Jai beta 0.3.003 (13 Dec 2026; first written for 0.2.032). Examples 09–19 in
+`examples/jai/jai-metaprogramming/`. Lessons: how_to/100, 110, 115, 120, 160, 170, 180, 050 (#this).
 
 ## How a polymorphic call is solved
 
@@ -73,8 +73,8 @@ push :: (b: *Small_Buffer, value: b.T) -> bool { ... }   // bare name: any insta
 - Reflection on instances (12): `type_info(Small_Buffer(int, 4))` has `specified_parameters` (T, Capacity; integer
   values are readable at `constant_storage.data + offset_into_constant_storage`), an empty `parameters`, and
   `polymorph_source_struct` pointing to the generic struct, whose `parameters` lists the unbound ones (0.2.012).
-  `Type_Info_Struct.alignment` (0.2.030) is **-1 for polymorphic instances** in 0.2.032, compile time and run time,
-  although the Preload comment promises at least 1 (plain structs report the real value, e.g. 8).
+  `Type_Info_Struct.alignment` (0.2.030) is **-1 for polymorphic instances** in 0.2.032–0.3.003, compile time and run
+  time, although the Preload comment promises at least 1 (plain structs report the real value, e.g. 8).
 - A struct can also have `#modify` (validate or normalize parameters, 16) and `#insert` in its body (generate members
   from parameters, as modules/Soa.jai does).
 - To keep code size down, split the struct into a non-polymorphic base (say `Buffer_Header` with the element Type

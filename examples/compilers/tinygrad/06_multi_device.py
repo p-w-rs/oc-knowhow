@@ -8,7 +8,6 @@ import io, contextlib
 import numpy as np
 from tinygrad import Tensor, Context, GlobalCounters
 from tinygrad.uop.ops import Ops
-from tinygrad.codegen import schedule_cache
 
 devs = ("CPU:0", "CPU:1")                          # "CPU:0" canonicalizes to "CPU"
 n = np.arange(32, dtype=np.float32).reshape(4, 8)
@@ -52,9 +51,10 @@ except RuntimeError as err: print("8 columns over 3 devices -> RuntimeError:", e
 big = np.random.default_rng(0).standard_normal((300_000, 4)).astype(np.float32)
 def allreduce(ndev:int, **ctx) -> tuple[str, int]:
   src = Tensor(big, device="CPU").shard(tuple(f"CPU:{i}" for i in range(ndev)), axis=1).realize()
-  schedule_cache.clear()                           # PITFALL: the schedule cache key ignores RING/ALL2ALL
   log = io.StringIO()
-  with Context(**ctx), contextlib.redirect_stdout(log):
+  # PITFALL: SCACHE=2 (the default) keeps schedules on disk across processes; a cache hit skips scheduling, and with it
+  # the DEBUG=2 allreduce line. SCACHE=1 keeps the in-memory cache only (its key includes RING/ALL2ALL)
+  with Context(SCACHE=1, **ctx), contextlib.redirect_stdout(log):
     GlobalCounters.reset()
     with Context(DEBUG=2): out = src.sum(axis=1).realize()
   np.testing.assert_allclose(out.numpy(), big.sum(1), rtol=1e-4, atol=1e-4)

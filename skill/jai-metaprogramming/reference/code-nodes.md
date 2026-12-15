@@ -1,9 +1,11 @@
 # Code as data in depth (#code, #insert, syntax-tree nodes)
 
-Validated on Jai beta 0.2.032. Examples 20–23, 31, 34–36 and 39 in `examples/jai/jai-metaprogramming/`. Lessons:
-how_to/600 (#insert), 630 (compiler_get_nodes), 497 (#caller_code). The node structs are declared in
-`modules/Compiler/Compiler.jai` (`library_search query="Code_Procedure_Call" sources=["jai-modules-src"]`); read
-the struct before touching a field, since the layout changes between betas.
+Validated on Jai beta 0.3.003 (13 Dec 2026; first written for 0.2.032). Examples 20–23, 31, 34–36 and 39 in
+`examples/jai/jai-metaprogramming/`. Lessons: how_to/600 (#insert), 630 (compiler_get_nodes), 497 (#caller_code).
+The node structs are declared in `modules/Compiler/Compiler.jai`
+(`library_search query="Code_Procedure_Call" sources=["jai-modules-src"]`); read the struct before touching a field,
+since the layout changes
+between betas.
 
 ## Code values
 
@@ -44,7 +46,8 @@ the struct before touching a field, since the layout changes between betas.
   `#string END ... END` a `\%` stays a backslash plus a format slot, and Check does not catch it when the format is a
   named constant (the run-time output was "Invalid % index 2 ..." and `100\ sure`); write `#string,\% END` to enable
   the escape (0.2.010). `%%` means two adjacent arguments since 0.2.022. All verified with print.
-- `#insert` text is parsed like source at that position, so backticks, `#if` and further `#insert`s work inside.
+- `#insert` text is parsed like source at that position, so `#if`, further `#insert`s and `#insert,scope(s)`
+  work inside (backticks too, with the 0.3.003 deprecation warning).
 
 ## From Code to nodes and back
 
@@ -103,7 +106,7 @@ location, `serial`). Cast after checking `kind`:
 | `#insert,scope() c` inside a macro | the macro body at the insertion point (macro locals visible, caller locals not) |
 | string insert, or Code from `compiler_get_code(root)` without a scope argument | the insertion point |
 | `compiler_get_code(root, original)` | the scope of `original` |
-| `add_build_string(text, w)` | the main program's file scope of workspace w (overloads take a Code or a Message to choose a scope; see bundle example `add_build_string_into_specific_scope`) |
+| `add_build_string(text, w)` | the main program's file scope of workspace w (overloads take a Scope (0.3.001; must be a top-level-ish data scope or one from `#scope_make`) or a Message to choose a scope; the Code overload is `#deprecated` since 0.3.001; see bundle example `add_build_string_into_specific_scope`) |
 
 ## Worked uses in the examples
 

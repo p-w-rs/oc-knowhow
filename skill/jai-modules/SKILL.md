@@ -1,21 +1,22 @@
 ---
 name: jai-modules
-description: Jai modules, libraries and platforms (beta 0.2.032) — #import forms (named import, #import,file/,dir/,string), module search order (-import_dir, local modules/ folder, import_path), #load vs #import, #scope_export/#scope_module/#scope_file, re-exporting, name collisions, #module_parameters and program parameters, a map of all 133 bundled modules with per-OS status, everyday modules (Basic print/FormatInt/String_Builder/arrays, String split/join/trim, File and File_Utilities, Hash_Table and the table_find order change, Command_Line, Process run_command, Random, Math, Unicode, Sort, hashing), C and C++ interop (#foreign, #library ,system ,no_dll, #elsewhere, #c_call callbacks, to_c_string, struct layout, varargs, rpath), BuildCpp, Bindings_Generator, Jai as a static or dynamic library (#program_export, generate_c_header), cross-compiling and the Linux ARM64 triple, WebAssembly, iOS/Android, Curl, vendoring third-party modules, small windowed graphics programs (Window_Creation, Input, Simp, GetRect; render targets and pixel read-back; Linux link and headless display via Pixi). Load before importing or writing Jai modules, using a bundled module, binding a C/C++ library, building Jai as a library, writing a windowed program, or targeting another platform.
+description: Jai modules, libraries and platforms (beta 0.3.003) — #import forms (named import, #import,file/,dir/,string), module search order (-import_dir, local modules/ folder, import_path), #load vs #import, #scope_export/#scope_module/#scope_file, re-exporting, name collisions, #module_parameters and program parameters, a map of all 133 bundled modules with per-OS status, everyday modules (Basic print/FormatInt/String_Builder/arrays, String split/join/trim, File and File_Utilities, Hash_Table and the table_find order change, Command_Line, Process run_command, Random, Math, Unicode, Sort, hashing), C and C++ interop (#foreign, #library ,system ,no_dll, #elsewhere, #c_call callbacks, to_c_string, struct layout, varargs, rpath), BuildCpp, Bindings_Generator, Jai as a static or dynamic library (#program_export, generate_c_header), cross-compiling and the Linux ARM64 triple, WebAssembly, iOS/Android, Curl, vendoring third-party modules, small windowed graphics programs (Window_Creation, Input, Simp, GetRect; render targets and pixel read-back; Linux link and headless display via Pixi). Load before importing or writing Jai modules, using a bundled module, binding a C/C++ library, building Jai as a library, writing a windowed program, or targeting another platform.
 ---
 
 # Jai modules, native libraries and platforms
 
 ## Ground truth first
 
-- Validated with **beta 0.2.032 (26 Nov 2026)** on macOS arm64 (`~/jai/current/bin/jai-macos`, Xcode `ld`), powerslabs
-  (Arch Linux x64, gcc 16 and clang) and ubuntu-laptop (Ubuntu 26.10 x64, gcc 15, **no clang**). The 41 examples in
-  `examples/jai/jai-modules/` pass on all three (41 opens a window: headless Xvfb on Linux); quoted messages are real
-  compiler output. No Windows or Linux ARM64 machine was used: those parts are object files only or documented from
+- Validated with **beta 0.3.003 (13 Dec 2026)** on macOS arm64 (`~/jai/current/bin/jai-macos`, Xcode `ld`), powerslabs
+  (Arch Linux x64, gcc 16 and clang) and ubuntu-laptop (Ubuntu 26.10 x64, gcc 15, **no clang**). The 41 examples
+  in `examples/jai/jai-modules/` pass on all three (on 0.3.003: Mac and powerslabs; 41 opens a window:
+  headless Xvfb on Linux); quoted messages are real compiler output. No Windows or Linux ARM64 machine was used: those
+  parts are object files only or documented from
   the bundle.
 - Check the version (prints only to a terminal): `script -q /dev/null ~/jai/current/bin/jai-macos -version` or
   `script -qc "~/jai/current/bin/jai-linux -version" /dev/null` (details in the jai skill).
-- **The module source is the documentation.** All 133 modules are plain source in `~/jai/current/modules/`.
-  Exact signatures: `library_search query="run_command" sources=["jai-modules-src"]`; lessons
+- **The module source is the documentation.** All 132 modules (0.3.003 removed nvtt) are plain source in
+  `~/jai/current/modules/`. Exact signatures: `library_search query="run_command" sources=["jai-modules-src"]`; lessons
   `sources=["jai-how-to"]` (040 import/load, 151 scopes, 380 module parameters, 950 cross-compiling); programs
   `["jai-examples-src"]` (dll, output_types, import_replacement, wasm, ios_library); "when did X change?"
   `["jai-changelog"]`; then `library_read`. Or grep: `grep -n "^table_find ::" ~/jai/current/modules/Hash_Table.jai`.
@@ -24,7 +25,7 @@ description: Jai modules, libraries and platforms (beta 0.2.032) — #import for
   projects, read, copy and adapt any of it freely (a patched module copy, a vendored module, code taken from an
   example). Never put its text or code anywhere public (public repositories, gists, posts, issues); check where a
   project is published (`git remote -v`, `gh repo view --json visibility`) before copying bundle code into it.
-- Deep dives (relative to this skill): `reference/module-map.md` (all 133 modules), `reference/writing-modules.md`,
+- Deep dives (relative to this skill): `reference/module-map.md` (all bundled modules), `reference/writing-modules.md`,
   `reference/everyday-modules.md`, `reference/c-interop.md`, `reference/bindings-generator.md`,
   `reference/platforms-and-cross-compiling.md`.
 
@@ -94,7 +95,8 @@ By_Two :: #import "Counter"(STEP = 2, LABEL = "by_two");
 
 ## The bundled modules (deep dive: reference/module-map.md)
 
-Import check of all 133 on the three machines: 100 compile everywhere; 4 need a `libGL.so` dev symlink (Simp, GL,
+Import check of all 133 on the three machines (0.2.032; rechecked on 0.3.003 on Mac and
+powerslabs: same results, minus the removed nvtt): 100 compile everywhere; 4 need a `libGL.so` dev symlink (Simp, GL,
 GetRect, GetRect_LeftHanded failed on Ubuntu; Pixi supplies one, see Small graphics programs); 6 Mac-only (Curl, Mail,
 ImGui, Metal, Objective_C, macOS); 5 Linux-only (Linux, X11, Vulkan, MojoShader, meshoptimizer: the last two ship
 x86_64-only dylibs); 18 none (Windows family, Android, `iOS` = `iOS/Toolchain` only, Runtime_Support, metaprogram
@@ -113,7 +115,7 @@ wrong-architecture native library breaks the import even if you never call it.
 
 ## Everyday modules (deep dive: reference/everyday-modules.md)
 
-| Need | Use (0.2.032) | Ex. |
+| Need | Use (0.3.003) | Ex. |
 |---|---|---|
 | format | `print("% %\n", a, b)`; `%2` positional; `\%` literal; `FormatInt.{value=x, base=16, minimum_digits=4}`, fixed decimals `FormatFloat.{value=f, trailing_width=2, zero_removal=.NO}` (without `.NO` trailing zeros become spaces: 2.5 → `2.5 `) | 15 |
 | build strings | `b: String_Builder; print_to_builder(*b, ...); s := builder_to_string(*b);` `sprint` (heap) / `tprint` (temp) | 16 |
@@ -264,16 +266,20 @@ reducer :: (acc: s32, v: s32, user: *void) -> s32 #c_call {           // callbac
   without a CPU guard). 0.2.032's `initialized` → `initialize` rename broke uniform (`uniform-regex-source`),
   jai-postgres and focus (`focus-editor-source`, GPL-3.0) the week it shipped: rename that argument in your copy
   (focus: 21 `New`/`NewArray` calls, then its release build works; forbear at 00d65b5: one call in forbear.jai).
-- Current on 0.2.032: jaison, stubborn (`stubborn-source`), jai-simplehttp (`jai-simplehttp-source`, needs uniform),
-  jai-xml (`jai-xml-source`; arm64 needs `(USE_SIMD_STRING_SEARCH = false)`), jai-csv (`jai-csv-source`), hyperserve
-  (`hyperserve-source`, unfinished), jai-on-linux (`jai-on-linux-source`, Linux bindings), forbear (`forbear-source`,
-  GUI; its release packages build unchanged, its source needs the `initialize` rename; its own tests then pass on
-  macOS: `jai generate.jai` builds the native libraries, then `jai tests.jai -output_path .build +forbear`;
-  Linux builds need the libEGL, libgbm and libxkbcommon development links). Find more: `awesome-jai`,
+  0.3.003 made a backticked `defer`/`return` in a macro an error: stubborn and Jails (newest commits) stop there;
+  fix with `caller := #scope_caller` and `defer,scope(caller)` (jai-metaprogramming).
+- On 0.3.003 (newest commits, macOS arm64, 15 Dec 2026): jaison, jai-simplehttp (`jai-simplehttp-source`, needs
+  uniform), jai-xml (`jai-xml-source`; arm64 needs `(USE_SIMD_STRING_SEARCH = false)`), jai-csv (`jai-csv-source`),
+  uniform (with a fixed stubborn), focus (needs 0.3.001+), forbear (`forbear-source`, GUI: `jai generate.jai` builds
+  the native libraries, then `jai tests.jai -output_path .build`, 38 tests pass; Linux builds need the libEGL, libgbm
+  and libxkbcommon development links). Broken: stubborn (`stubborn-source`, backticked defer), hyperserve
+  (`hyperserve-source`, unfinished; "Identifier 'address' is used before its declaration."). jai-on-linux
+  (`jai-on-linux-source`, Linux bindings) was last checked on 0.2.032. Status table: reference/writing-modules.md
+  §9. Find more: `awesome-jai`,
   `jai-community-wiki` (dated), `jai-encyclopedia-of-examples` (current); `the-way-to-jai` (Apache-2.0, dated
   after §8).
 
-## Reading older code in this area (each verified on 0.2.032)
+## Reading older code in this area (each verified on 0.3.003)
 
 | Old | Now | Since |
 |---|---|---|
@@ -289,6 +295,9 @@ reducer :: (acc: s32, v: s32, user: *void) -> s32 #c_call {           // callbac
 | `visit_files(..., follow_symlinks = b)` | `visit_symlinks`, `follow_directory_symlinks` | 0.1.090 |
 | `#import "Tagged_Union"`, `bubble_sort`, `Swap` | language tagged unions, `quick_sort`, `swap` | 0.2.025, 0.2.022 |
 | `-plug Name` | `+Name` (jai-metaprogramming) | 0.2.012 |
+| `` `defer `` / `` `return `` / `` `push_context `` in a module's macros | `defer,scope(caller)` etc. with `caller := #scope_caller` (stubborn, Jails fail here) | error 0.3.003 |
+| `#import "nvtt"` | removed from the bundle; keep an old copy in your own `modules/` | 0.3.003 |
+| `file_open(...)` silent on failure on Windows | `log_errors` defaults to true on Windows too (it already did elsewhere); pass `log_errors = false` to stay quiet | 0.3.003 |
 
 ## Pitfalls (all observed)
 

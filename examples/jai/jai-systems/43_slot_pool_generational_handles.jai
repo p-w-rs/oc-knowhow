@@ -114,15 +114,16 @@ pool_release :: (pool: *Slot_Pool) {
     pool.free_head, pool.used_slots, pool.live = -1, 0, 0;
 }
 
-for_expansion :: (pool: *Slot_Pool, body: Code, flags: For_Flags) #expand {
+for_expansion :: (pool: *Slot_Pool, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     #assert !(flags & .REVERSE) "Slot_Pool iterates forward only";
     for slot_index: 0..pool.used_slots-1 {
         slot := slot_at(pool, slot_index);
         if !(slot.generation & 1)  continue;                 // free slot
-        #if flags & .POINTER  `it := *slot.value;
-        else                  `it := slot.value;
-        `it_index := slot_index;
-        #insert (remove = { release_slot(pool, slot); }) body;
+        #if flags & .POINTER  it := *slot.value;
+        else                  it := slot.value;
+        it_index := slot_index;
+        #scope_bind(iterators)(it, it_index);              // 0.3.001+: no backticks
+        #insert,scope(body_scope) (remove = { release_slot(pool, slot); }) body;
     }
 }
 

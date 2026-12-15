@@ -6,7 +6,7 @@ description: Hub for deep-learning tensor compilers as they are in Nov 2026 — 
 # Tensor compilers: TVM, tinygrad, StableHLO/XLA, IREE
 
 This hub compares the systems and routes to the detailed skills. Pins (Nov 2026; every skill states its own):
-TVM **0.27.0.post1** with apache-tvm-ffi **0.1.14.post0**; tinygrad master **`20b7190`** (PyPI 0.14.0 is 1499
+TVM **0.27.0.post1** with apache-tvm-ffi **0.1.14.post0**; tinygrad master **`534569e`** (PyPI 0.14.0 is 1667
 commits older, and master still reports version 0.14.0: check the commit, not the version); JAX/jaxlib **0.12.1** =
 XLA `97b8433` + StableHLO **1.25.3** + Shardy `57fffc2`; IREE **3.15.0**. Library ids (cite them; `library_search`
 with `sources=[...]`): `tvm-source`, `tvm-ffi-source`, `tinygrad-source`, `stablehlo-source`, `xla-source`,
@@ -62,7 +62,7 @@ with `sources=[...]`): `tvm-source`, `tvm-ffi-source`, `tinygrad-source`, `stabl
 |---|---|---|---|---|
 | input | PyTorch ExportedProgram, ONNX, TFLite, `relax.frontend.nn`, a small StableHLO importer (about 20 ops), TVMScript, TE | its own Tensor API (+ ONNX, GGUF, safetensors loaders) | StableHLO from JAX (also PyTorch/XLA, TensorFlow) through PJRT | StableHLO (JAX), PyTorch (iree-turbine), ONNX, TOSA |
 | graph IR | Relax (an IRModule mixing Relax functions and PrimFuncs) | the lazy, hash-consed UOp graph | HLO (XLA's own C++ graph IR) | MLIR: `util`/`flow`/`stream` around `linalg` |
-| fusion | FuseOps (post-dominator analysis on op-pattern kinds) + FuseTIR; BYOC patterns for libraries | rangeify: a node with one consumer inherits its ranges and fuses; `remove_stage` recomputes cheap stages (counts buffers, not FLOPs) | CPU: CpuInstructionFusion + YNNPACK library fusions; GPU: GemmFusion (Triton GEMMs), PriorityFusion with a cost model, MultiOutputFusion | FormDispatchRegions: roots take producers and consumers; aggressive fusion from O2 |
+| fusion | FuseOps (post-dominator analysis on op-pattern kinds) + FuseTIR; BYOC patterns for libraries | rangeify: a node with one consumer inherits its ranges and fuses; removable stages are recomputed unless `count_buffers` finds > 3 buffers or a reduce (counts buffers, not FLOPs) | CPU: CpuInstructionFusion + YNNPACK library fusions; GPU: GemmFusion (Triton GEMMs), PriorityFusion with a cost model, MultiOutputFusion | FormDispatchRegions: roots take producers and consumers; aggressive fusion from O2 |
 | kernel IR | TensorIR (blocks) → TIRx (loops, buffers, threads) | a kernel AST of UOps (RANGE/INDEX/LOAD/STORE/REDUCE) | fused computations → MLIR emitters with indexing maps, Triton, cuDNN | linalg in `flow.dispatch.workgroups` → codegen dialects → vector → LLVM/SPIR-V |
 | scheduling | schedule primitives by hand, MetaSchedule search (evolutionary + XGBoost cost model), dlight rules; TIRx by hand | four OptOps (TC, SPLIT, PADTO, SWAP) from a heuristic (default) or BEAM search (opt-in) | emitter heuristics + autotuning (`config-assigner`: Triton tile configs, cuBLASLt algorithms) | a strategy per dispatch from KernelConfig heuristics; tuning specs (transform dialect) |
 | codegen | LLVM (CPU, NVPTX, AMDGPU), CUDA C++ via NVRTC, MSL, SPIR-V, OpenCL C, WGSL, C | its own renderers: C, LLVM IR, x86 machine code, MSL, CUDA C, PTX, HIP, AMD LLVM/assembly, OpenCL, WGSL, Mesa NIR | LLVM (CPU through ORC JIT; NVPTX → PTX → cubin; AMDGPU) | LLVM (CPU embedded ELF, CUDA PTX, ROCm HSACO), SPIR-V (Vulkan; Metal via SPIRV-Cross → MSL) |

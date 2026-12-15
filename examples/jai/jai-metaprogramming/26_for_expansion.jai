@@ -1,5 +1,7 @@
 // `for` over your own type: define a macro named for_expansion taking (container, body: Code,
-// flags: For_Flags). It must declare `it and `it_index in the caller and #insert the body.
+// flags: For_Flags, iterators: Scope, body_scope: Scope) (0.3.001+). Declare it and it_index as plain
+// locals, bind them with #scope_bind(iterators)(it, it_index) and paste the body with
+// #insert,scope(body_scope) body. (Before 0.3: `it/`it_index and a plain #insert; warns since 0.3.003.)
 // The user's names (`for v, i: x`) are mapped onto it/it_index automatically. For_Flags carries
 // .REVERSE (`for <`) and .POINTER (`for *`); `for <=cond` / `for *=cond` take constant flags.
 // Other macros with the same signature are named iterators: `for :name x`.
@@ -23,36 +25,38 @@ push :: (r: *Ring, v: r.T) {
     else              r.head = (r.head + 1) % r.N;
 }
 
-for_expansion :: (r: *Ring, body: Code, flags: For_Flags) #expand {
+for_expansion :: (r: *Ring, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     REVERSE    :: (flags & .REVERSE) != 0;
     BY_POINTER :: (flags & .POINTER) != 0;
     for <=REVERSE i: 0..r.count-1 {
-        #if BY_POINTER  `it := *r.items[(r.head + i) % r.N];
-        else            `it :=  r.items[(r.head + i) % r.N];
-        `it_index := i;
-        #insert body;
+        #if BY_POINTER  it := *r.items[(r.head + i) % r.N];
+        else            it :=  r.items[(r.head + i) % r.N];
+        it_index := i;
+        #scope_bind(iterators)(it, it_index);
+        #insert,scope(body_scope) body;
     }
 }
 
-evens :: (r: *Ring, body: Code, flags: For_Flags) #expand {
+evens :: (r: *Ring, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     n := 0;
     for i: 0..r.count-1 {
         v := r.items[(r.head + i) % r.N];
         if v % 20 != 0 continue;
-        `it := v;
-        `it_index := n;
+        it, it_index := v, n;
         n += 1;
-        #insert body;
+        #scope_bind(iterators)(it, it_index);
+        #insert,scope(body_scope) body;
     }
 }
 
 Grid :: struct { w, h: int; }
-for_expansion :: (g: Grid, body: Code, flags: For_Flags) #expand {
+for_expansion :: (g: Grid, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     for row: 0..g.h-1 {
         for col: 0..g.w-1 {
-            `it := col + row * g.w;
-            `it_index := row;
-            #insert(break = break row) body;     // without this, break would only end the inner loop
+            it := col + row * g.w;
+            it_index := row;
+            #scope_bind(iterators)(it, it_index);
+            #insert,scope(body_scope) (break = break row) body;     // without this, break would only end the inner loop
         }
     }
 }

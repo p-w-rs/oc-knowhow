@@ -1,4 +1,4 @@
-# Everyday modules in practice (beta 0.2.032)
+# Everyday modules in practice (beta 0.3.003; examples rechecked)
 
 Behaviour checked by running the examples named in brackets (`examples/jai/jai-modules/NN_*`, all passing on macOS
 arm64 and two Linux x64 machines). Signatures: read the source (`library_search query="table_find"

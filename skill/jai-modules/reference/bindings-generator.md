@@ -1,4 +1,4 @@
-# Bindings_Generator: Jai bindings from C/C++ headers (beta 0.2.032)
+# Bindings_Generator: Jai bindings from C/C++ headers (beta 0.3.003; examples rechecked)
 
 `modules/Bindings_Generator` parses headers with the **libclang 21 it ships** (`Bindings_Generator/bin/libclang.*`
 for macOS, Linux, Windows): nothing to install. It writes a `.jai` file of declarations; you commit that file and

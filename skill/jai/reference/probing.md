@@ -1,7 +1,8 @@
-# Teaching and probing Jai (beta 0.2.032)
+# Teaching and probing Jai (beta 0.3.003)
 
 The user is learning Jai by experiment. An agent should explain a feature briefly, show a program that runs, and
-then hand over experiments whose outcome the compiler decides. Everything below was tried on 0.2.032.
+then hand over experiments whose outcome the compiler decides. Everything below was tried on 0.2.032 and
+rechecked on 0.3.003.
 
 ## 1. Explaining a feature
 
@@ -116,7 +117,7 @@ no timings, addresses or hash-table order in EXPECT lines.
 
 ## 6. Habits that keep explanations right
 
-- Run the code before claiming output. Version-stamp facts that may change ("(0.2.032)", "since 0.2.022").
+- Run the code before claiming output. Version-stamp facts that may change ("(0.3.003)", "since 0.2.022").
 - Quote compiler messages exactly (they are stable search keys); say which build mode a runtime behaviour needs.
 - When material disagrees with the compiler, the compiler wins; when the how_to prose disagrees with its own code
   (019 on `for <`, 495 on `-plug`), the code wins.

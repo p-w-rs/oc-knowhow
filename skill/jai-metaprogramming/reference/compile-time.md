@@ -1,7 +1,7 @@
 # Compile-time execution in depth (#run, #assert, #if, constancy)
 
-Validated on Jai beta 0.2.032 (macOS arm64, Linux x86-64). Example numbers refer to
-`examples/jai/jai-metaprogramming/`. Lessons: how_to/095 (#if), 500 (when not to), 550/551 (constancy), 560
+Validated on Jai beta 0.3.003 (13 Dec 2026; first written for 0.2.032; macOS arm64, Linux x86-64). Example numbers
+refer to `examples/jai/jai-metaprogramming/`. Lessons: how_to/095 (#if), 500 (when not to), 550/551 (constancy), 560
 (#no_reset); the changelog has the history ("since").
 
 ## The forms of #run
@@ -79,7 +79,7 @@ Verified with a `$$x` probe and `is_constant(x)`:
 - Syntax: `#assert condition;` or `#assert condition "message";`. The parenthesized C form with a comma fails with
   "Comma-separated expressions in an impermissible place" (05). Failure text: `Compile-time assertion failed.
   "message"` with the source excerpt (04).
-- Common uses: layout checks (`size_of(T)`; there is no `offset_of` (0.2.032): read
+- Common uses: layout checks (`size_of(T)`; there is no `offset_of` (0.3.003): read
   `Type_Info_Struct_Member.offset_in_bytes` in a `#run` helper), checking `$` parameters in polymorphs
   (`#assert n > 0 "…"`), rejecting For_Flags in a for_expansion (27), compile-time tests (`#assert #run self_test();`,
   44). A plain `assert` inside the #run of a test prints the run-time style message plus stack trace and fails the
@@ -94,7 +94,7 @@ Verified with a `$$x` probe and `is_constant(x)`:
   per-platform procedures with the same name are written (`#if OS == .WINDOWS { f :: () {...} } else { f :: ... }`).
 - Both branches must parse; only the chosen one is typechecked, so the other may use undeclared names.
 - Works in procedure bodies, at file scope, inside structs (conditional members) and enums (conditional members).
-- `else #if` chains, or a static switch (since 0.1.084; verified on 0.2.032):
+- `else #if` chains, or a static switch (since 0.1.084; verified on 0.3.003):
   `#if MODE == { case 1; ...; case 2; ...; case; ...; }`. (The prose of how_to/095 still says the switch form is
   unsupported: stale.)
 - `#ifx cond then a else b` is an expression; the block form `#ifx cond { ...; value; } else { ...; value; }` yields

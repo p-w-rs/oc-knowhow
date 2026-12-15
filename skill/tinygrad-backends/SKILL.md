@@ -1,15 +1,16 @@
 ---
 name: tinygrad-backends
-description: tinygrad's back half at master (Nov 2026) — from a scheduled kernel to machine code on a device: the ordered codegen rewrite stages (full_rewrite_to_sink), how ranges become GPU grid and workgroup dims, kernel optimizations (the four OptOps TC/SPLIT/PADTO/SWAP replacing UPCAST/LOCAL/GROUP, the hand-coded heuristic, BEAM search and its caches), tensor cores per backend (CUDA mma, AMD WMMA/MFMA, Metal simdgroup) and checking them on the PYTHON emulator, every renderer and compiler (Clang, LLVM IR, x86 machine code, Metal, CUDA C, PTX, HIP, AMD LLVM and assembly, OpenCL, WGSL, Mesa NIR), rendering for hardware you do not have (NULL device), runtimes and HCQ (command buffers compiled into host programs; NV and AMD user-space drivers, USB GPUs), DEBUG levels, VIZ and profiling, VALIDATE_WITH_CPU, adding a backend, and the errors old code raises. Load before changing or debugging tinygrad's code generation, performance, devices or drivers.
+description: tinygrad's back half at master (Dec 2026) — from a scheduled kernel to machine code on a device: the ordered codegen rewrite stages (full_rewrite_to_sink), how ranges become GPU grid and workgroup dims, kernel optimizations (the four OptOps TC/SPLIT/PADTO/SWAP replacing UPCAST/LOCAL/GROUP, the hand-coded heuristic, BEAM search and its caches), tensor cores per backend (CUDA mma, AMD WMMA/MFMA, Metal simdgroup) and checking them on the PYTHON emulator, every renderer and compiler (Clang, LLVM IR, x86 machine code, Metal, CUDA C, PTX, HIP, AMD LLVM and assembly, OpenCL, WGSL, Mesa NIR), rendering for hardware you do not have (NULL device), runtimes and HCQ (command buffers compiled into host programs; NV and AMD user-space drivers, USB GPUs), DEBUG levels, VIZ and profiling, VALIDATE_WITH_CPU, adding a backend, and the errors old code raises. Load before changing or debugging tinygrad's code generation, performance, devices or drivers.
 ---
 
 # tinygrad: codegen, optimization, renderers, runtimes
 
-Pinned and validated: tinygrad master `20b7190` (29 Nov 2026); see **tinygrad** for the front half (Tensor, UOps and
-rewrites, scheduling, TinyJit) and its version notes. "(verified)" = run at the pin on an Apple Silicon Mac (Metal
-Apple8) or, where it says so, on Linux with NVIDIA GPUs (RTX PRO Blackwell sm_120, H100 sm_90, B200 sm_100, Jetson AGX
-Orin sm_87; example 07) or an AMD Instinct MI350X (gfx950, ROCm 7.2.4 image; probe runs, 30 Nov 2026); other AMD and
-all Qualcomm hardware claims are from the source. Library id:
+Pinned and validated: tinygrad master `534569e` (15 Dec 2026); see **tinygrad** for the front half (Tensor, UOps and
+rewrites, scheduling, TinyJit) and its version notes. "(verified)" = run on an Apple Silicon Mac (Metal Apple8) or,
+where it says so, on Linux with NVIDIA GPUs (RTX PRO Blackwell sm_120, H100 sm_90, B200 sm_100, Jetson AGX Orin sm_87;
+example 07) or an AMD Instinct MI350X (gfx950, ROCm 7.2.4 image; probe runs, 30 Nov 2026). At `534569e` the Mac, an
+RTX 5090 and the Jetson were re-run; H100, B200 and MI350X results are from the previous pin `20b7190` (29 Nov). Other
+AMD and all Qualcomm hardware claims are from the source. Library id:
 `tinygrad-source` (`tinygrad/codegen/`, `tinygrad/renderer/`, `tinygrad/runtime/`, `docs/runtime.md`,
 `docs/developer/`); the generated driver bindings (`runtime/autogen/`) are on disk for grep, not in the index.
 
@@ -24,13 +25,13 @@ all Qualcomm hardware claims are from the source. Library id:
 
 ```
 Tensor.realize → export → create_linear     LINEAR( CALL(SINK kernel AST, bufs…) … )                  [tinygrad skill]
-compile_linear (codegen/compile.py)
+compile_linear → hcq_compile(linear, profile) (codegen/compile.py)
   lower_and_compile: CALL(SINK) → CALL(PROGRAM(SINK, LINEAR, SOURCE, BINARY))   via to_program(ast, renderer)
      full_rewrite_to_sink: ~30 named graph_rewrite stages (≈45 rewrites per kernel incl. nested), apply_opts inside
      pack args → [ISA: instruction selection] → pm_to_program: linearize [ISA: + register allocation] → render →
      compile (ISA renderers assemble instead of render + compile)
-  hcq_compile: each batch of calls on an HCQ device → ONE host program 'hcq_submit' for HCQ_RUNTIME_DEV
-     (runtime/support/hcq2.py)
+  sched_batches + pm_lower_call (codegen/hcq2.py): each batch of calls on an HCQ device → ONE host program
+     'hcq_submit', compiled for host_of() (the CPU device) with its host renderer (TCC > LLVM > Clang)
 link_linear (hcq_link): ALLOCs → Buffers, addresses → constants, programs loaded       run_linear: pm_exec per CALL
 ```
 A backend is mostly data on a `Renderer` (`code_for_op`, `extra_matcher`, `tensor_cores`, limits) plus a `Compiler`
@@ -169,7 +170,7 @@ loses the bf16/fp8 tensor cores).
 | Renderer | Output | Compiled by |
 |---|---|---|
 | Clang (CPU default) | C with clang vector types, packed args | `clang -c -O2 -ffreestanding -nostdlib --target=<arch>-none-unknown-elf` (or `$CC`), loaded by tinygrad's own ELF loader. Without clang the first kernel on a CPU device fails with `FileNotFoundError: … 'clang'` (verified on Ubuntu); conda-forge `clang` works |
-| TCC | C | libtcc, in process; used for the HCQ host programs on Linux when libtcc is found (`HCQ_RUNTIME_DEV`; otherwise `CPU:LLVM`, as on the Ubuntu test machine), not as the CPU default |
+| TCC | C | libtcc, in process; the first choice for the HCQ host programs when libtcc loads (the CPU target's `hcq=` prop; else LLVM, as on the Linux and macOS test machines, else Clang), not as the CPU default |
 | CPULLVM (`CPU:LLVM`) | LLVM IR | libLLVM through its C API (`LLVM_PATH` points to the library; on macOS only Homebrew folders are searched) |
 | X86 (`CPU:X86`) | x86-64 machine code from tinygrad's own instruction selection, register allocation and encoder | renders on any host (verified) |
 | LVP / NAK / IR3 | Mesa NIR | tinymesa |
@@ -222,17 +223,20 @@ the source: `gidx0/lidx0` hardware ids, `Lidx1` loops, `alu3`, `val0`, `buf2`; k
 `ALL_DEVICES` (auto-select order) = METAL, AMD, NV, QCOM, CUDA, HIP, CL, CPU, DSP, WEBGPU; `HCQ_DEVS` = AMD, NV, QCOM,
 CUDA, HIP, NULL, METAL, CL; `HOST_DEVS` = CPU, PYTHON (direct calls) (`device.py`).
 
-HCQ is now compile-time encoding (`runtime/support/hcq2.py`): consecutive HCQ calls are batched per queue (compute,
-copy); byte-range hazards become barriers or signal waits; `Compiled.pm_encode` rules turn each batch into a `HWQueue`
-whose methods write command words; the result is **one host program `hcq_submit`** compiled for `HCQ_RUNTIME_DEV`
-(default `CPU:LLVM`, `CPU:TCC` on Linux with libtcc) that writes the command buffer, rings the queue and bumps the
-device timeline. Verified (example 05): a Metal batch is an `hcq_submit` calling Metal through `objc_msgSend` with an
-indirect command buffer; `DEV=NULL:AMDLLVM:gfx1100` builds a real AMDGPU ELF and "runs" it with no GPU. Verified on
+HCQ is now compile-time encoding in the compiler (`codegen/hcq2.py`, moved from `runtime/support/` on 30 Nov 2026):
+`sched_batches` batches consecutive HCQ calls per queue (compute, copy) and turns byte-range hazards into barriers or
+signal waits; `pm_lower_call` applies `Compiled.pm_encode` rules, which turn each batch's commands (themselves UOps)
+into command words through a device `QueueRenderer` (an `isel_matcher` + `assemble`; `HWQueue` is gone), then
+`Compiled.pm_lower`. The result is **one host program `hcq_submit`** compiled for the CPU device (`host_of()`) with its
+host renderer (`Device.target_for("CPU")` shows `hcq=TCC|LLVM|CLANG`, the first that loads) that writes the command
+buffer, rings the queue and bumps the device timeline. Verified (example 05): a Metal batch is an `hcq_submit` calling
+Metal through `objc_msgSend` with an indirect command buffer; `DEV=NULL:AMDLLVM:gfx1100` builds a real AMDGPU ELF and
+"runs" it with no GPU (helpers `null_submit`, `do_get_time_ms`, `hcq_fence`). Verified on
 Linux with `DEV=CUDA DEBUG=3` and on an MI350X with `DEV=AMD DEBUG=3`: each batch prints `*** CPU … hcq_submit` (the
 host program running on the CPU device) before the `*** CUDA …` / `*** AMD …` copy and kernel lines. This replaces
 CUDA graphs, which tinygrad never uses (`cuGraph*` appears only in the generated bindings `runtime/autogen/cuda.py`):
 TinyJit turns captured inputs into PARAM slots, and the host program writes each call's input addresses into the
-encoded command words (runtime patches, `hcq2.py`; addresses known at link time are patched once), so nothing is
+encoded command words (runtime patches, `codegen/hcq2.py`; addresses known at link time are patched once), so nothing is
 copied into placeholders as with captured CUDA graphs.
 The narrowest numeric dtypes are 8-bit (`dtype.py`: ints, four fp8 variants, half, bf16, float, double, plus bool): no
 int4/fp4 or other sub-byte types, so low-bit weights must be packed into u8 and unpacked with bit ops by hand.
@@ -295,8 +299,10 @@ class ToyDevice(Compiled):                       # module tinygrad/runtime/ops_t
 - `Program.__call__` must accept `timeout=` (`engine/realize.py` passes it; the base class signature does not show
   it). Device memory: implement `Allocator._alloc/_free/_copyin/_copyout/_offset`. GPU renderers set `has_local=True`,
   `global_max/local_max`, `code_for_workitem`, `barrier`, `smem_prefix`.
-- HCQ batching: add the device to `HCQ_DEVS`, register `Compiled.pm_encode` for `<dev>_compute_submit` → a `HWQueue`
-  subclass (`exec/copy/wait/signal/timestamp/submit`; smallest: `ops_null.py`), and `link_bufs`/`pm_link` for handles.
+- HCQ batching: add the device to `HCQ_DEVS`, add `Compiled.pm_encode` rules for `<dev>_compute_submit` /
+  `<dev>_copy_submit` that `assemble` the batch with a `QueueRenderer` subclass whose `isel_matcher` maps exec, copy,
+  wait, signal-store and timestamp UOps to command words (smallest: `ops_null.py`, ~20 lines), optionally
+  `Compiled.pm_lower` rules, and `link_bufs`/`pm_link` for handles.
 - Templates: `ops_npy.py`, `ops_cpu.py`, `ops_null.py`, `ops_python.py`. A new tensor core: a `TensorCore` list in
   `renderer/tc.py`, render `Ops.WMMA`, check it on `DEV=PYTHON::<arch>`, then on hardware with `VALIDATE_WITH_CPU=1`.
 
@@ -309,7 +315,8 @@ class ToyDevice(Compiled):                       # module tinygrad/runtime/ops_t
 | `tinygrad.engine.search` | `tinygrad.codegen.opt.search` | `ModuleNotFoundError` |
 | `ProgramSpec`, `CompiledRunner`, `ExecItem` | PROGRAM UOp + `ProgramInfo`; `compile_linear` / `link_linear` / `run_linear` | `ImportError: cannot import name 'ProgramSpec' from 'tinygrad.renderer'` (also for `ExecItem`/`CompiledRunner` from `tinygrad.engine.realize`) |
 | `Tensor.schedule()`, `kernelize()` | `Tensor.schedule_linear()`, `export`/`compile`/`run` | `AttributeError: 'Tensor' object has no attribute 'schedule'` |
-| `runtime.support.hcq` (`HCQCompiled`), `runtime.graph.hcq` | `runtime.support.hcq2` (compiled host programs) | `ModuleNotFoundError` |
+| `runtime.support.hcq` (`HCQCompiled`), `runtime.graph.hcq`, `runtime.support.hcq2`, `HWQueue` | `codegen.hcq2` (compiled host programs; `hcq_compile` is in `codegen.compile`) | `ModuleNotFoundError` |
+| `from tinygrad.helpers import HCQ_RUNTIME_DEV` | `tinygrad.device.host_of()` + `Device.target_for("CPU").get("hcq")` | `ImportError: cannot import name 'HCQ_RUNTIME_DEV' from 'tinygrad.helpers'` |
 | `METAL=1`, `CPU_LLVM=1`, `AMD_IFACE=PCI`, `EMULATE=AMD` | `DEV=METAL`, `DEV=CPU:LLVM`, `DEV=PCI+AMD`, `DEV=PYTHON::gfx1100` | `AssertionError: METAL=1 is deprecated, use DEV=METAL instead` (and similar) |
 | `Device.DEFAULT = "CPU"` | `with Context(DEV="CPU"):` | `AttributeError: setting Device.DEFAULT is deprecated, …` |
 | `Tensor.arange(n, device=d)` | `Tensor.arange(n)` is deviceless (it fuses into its consumer's device, and realizes on the CPU when read alone); for storage on d use `.clone(device=d)` or `.to(d, force=True)` (`Context(DEV=d)` and a plain `.to(d)` leave it deviceless) | `TypeError: … unexpected keyword argument 'device'` |

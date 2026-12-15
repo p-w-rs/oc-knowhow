@@ -1,11 +1,12 @@
 # Build metaprograms in depth (workspaces, Build_Options, messages, plugins)
 
-Validated on Jai beta 0.2.032 on macOS arm64 and Linux x86-64. Examples 33–43 in `examples/jai/jai-metaprogramming/`
-are complete build.jai/main.jai folders. Lessons: how_to/400 (workspaces), 420 (command line), 450 (message loop),
-460 (browse and generate), 470 (hooks in the target), 480 (custom checks), 490 (browse by module), 495 (default
-metaprogram; its `-plug` text is stale), 380 (module parameters). Bundle programs worth running:
-`examples/output_types/build.jai`, `examples/add_build_string_into_specific_scope/build.jai`,
-`examples/import_replacement/example.jai`, `examples/dll/build.jai` (library id `jai-examples-src`). Every name below
+Validated on Jai beta 0.3.003 (13 Dec 2026; first written for 0.2.032) on macOS arm64 and Linux x86-64.
+Examples 33–43 in `examples/jai/jai-metaprogramming/` are complete build.jai/main.jai folders. Lessons: how_to/400
+(workspaces), 420 (command line), 450 (message loop), 460 (browse and generate), 470 (hooks in the target), 480
+(custom checks), 490 (browse by module), 495 (default metaprogram; its `-plug` text is stale), 380 (module
+parameters). Bundle programs worth running: `examples/output_types/build.jai`,
+`examples/add_build_string_into_specific_scope/build.jai`, `examples/import_replacement/example.jai`,
+`examples/dll/build.jai` (library id `jai-examples-src`). Every name below
 is declared in `modules/Compiler/Compiler.jai` (`jai-modules-src`); "(not probed)" marks things only read there.
 
 ## The shape of every build metaprogram
@@ -46,7 +47,7 @@ build :: () {
   "name=x"]` (38). Old code used `--`, which now means compiler developer options ("Unknown developer option
   'release'. Use '-- help' for help."). `get_toplevel_command_line()` returns the raw full command line.
 
-## Build_Options (0.2.032; defaults read back from a fresh workspace)
+## Build_Options (0.3.003, same as 0.2.032; defaults read back from a fresh workspace)
 
 | Field | Default | Notes |
 |---|---|---|
@@ -142,7 +143,7 @@ phase ALL_SOURCE_CODE_THAT_CAN_CURRENTLY_BE_INFERRED_IS_INFERRED (0.0.046): all 
 `compiler_report(message, loc := #caller_location, mode := .ERROR)`; `make_location(node)` turns a node into a
 location; `compiler_report(filename, line, column, text, mode)` is the manual overload.
 
-| mode | prints | exit code / executable (0.2.032) |
+| mode | prints | exit code / executable (0.3.003) |
 |---|---|---|
 | `.ERROR` (default) | `file:l,c: Error: ...` + excerpt | stops at once; exit 1; later findings never reported |
 | `.ERROR_CONTINUABLE` | same text | **exit 0 and the executable is written** unless something else fails |
@@ -164,8 +165,9 @@ the loop (33): the compile error comes back ("Incorrect number of arguments supp
 
 ## Generating and changing code
 
-- `add_build_string(text, w)` adds source to workspace w (`-1` = the current one); the overloads taking a Code or a
-  Message choose the scope (bundle example add_build_string_into_specific_scope). `add_build_file(path, w)`.
+- `add_build_string(text, w)` adds source to workspace w (`-1` = the current one); the overloads taking a Scope
+  (0.3.001; the older Code overload is `#deprecated`) or a Message choose the scope (bundle example
+  add_build_string_into_specific_scope). `add_build_file(path, w)`.
   Without the workspace argument: "Procedure call did not match any of the possible overloads" (the community wiki's
   Metaprogramming page still shows that form).
 - Generate after collecting: the first TYPECHECKED_ALL_WE_CAN is the usual moment; the target declares what it waits

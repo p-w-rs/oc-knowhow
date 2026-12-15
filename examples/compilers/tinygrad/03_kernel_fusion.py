@@ -1,6 +1,6 @@
 # env: tinygrad
 # expect-contains: OK
-# Shows: how the scheduler (prepare_rangeify -> run_rangeify -> get_kernel_graph -> create_schedule) cuts a lazy graph into
+# Shows: how the scheduler (prepare_rangeify -> get_kernel_graph (rangeify) -> create_schedule) cuts a lazy graph into
 # kernels: what fuses, what forces a new kernel (contiguous(), a reduce feeding a broadcast over the reduced axes, values used
 # twice with different indexing), deviceless consts (arange), split_reduceop, the schedule cache, and the DEBUG=2 kernel log.
 import os, subprocess, sys
@@ -55,9 +55,10 @@ print("Tensor.rand(16) ->", schedule(Tensor.rand(16)))
 # split_reduceop: a big reduce becomes two kernels so the first one has enough parallel outputs
 big = buf(1 << 20)
 two = schedule(big.sum())
-schedule_cache.clear()                    # PITFALL: the schedule cache key ignores SPLIT_REDUCEOP; clear it (or SCACHE=0)
+# the schedule cache key includes the scheduler ContextVars (schedule_config: SPLIT_REDUCEOP, RING, ALL2ALL, thresholds, ...),
+# so no clearing is needed between settings
 with Context(SPLIT_REDUCEOP=0): one = schedule(big.sum())
-schedule_cache.clear()
+assert len(schedule_cache) > 0
 print(f"big.sum() over 2**20 elements: {len(two)} kernels; with SPLIT_REDUCEOP=0: {len(one)} kernel")
 assert len(two) == 2 and len(one) == 1
 

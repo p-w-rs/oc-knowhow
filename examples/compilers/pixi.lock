@@ -543,7 +543,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/sysroot_linux-64-2.28-h4ee821c_9.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tabulate-0.10.0-pyhcf101f3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
-      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=20b719058ac0713cf732724274e79d757526f0ff#20b719058ac0713cf732724274e79d757526f0ff
+      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=534569e2e3e55abfd41f09e45629bd5b29100b37#534569e2e3e55abfd41f09e45629bd5b29100b37
       linux-64-cuda:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/binutils-2.46.1-default_h4852527_103.conda
@@ -607,7 +607,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/sysroot_linux-64-2.28-h4ee821c_9.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tabulate-0.10.0-pyhcf101f3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
-      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=20b719058ac0713cf732724274e79d757526f0ff#20b719058ac0713cf732724274e79d757526f0ff
+      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=534569e2e3e55abfd41f09e45629bd5b29100b37#534569e2e3e55abfd41f09e45629bd5b29100b37
       linux-aarch64-cuda:
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/_openmp_mutex-4.5-20_gnu.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/binutils-2.46.1-default_hf1166c9_103.conda
@@ -671,7 +671,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/sysroot_linux-aarch64-2.28-h585391f_9.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tabulate-0.10.0-pyhcf101f3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
-      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=20b719058ac0713cf732724274e79d757526f0ff#20b719058ac0713cf732724274e79d757526f0ff
+      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=534569e2e3e55abfd41f09e45629bd5b29100b37#534569e2e3e55abfd41f09e45629bd5b29100b37
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/compiler-rt21_osx-arm64-21.1.8-hb8825d9_2.conda
@@ -723,7 +723,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tapi-1600.0.11.8-hb561403_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.6.0-hc9dc16f_0.conda
-      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=20b719058ac0713cf732724274e79d757526f0ff#20b719058ac0713cf732724274e79d757526f0ff
+      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=534569e2e3e55abfd41f09e45629bd5b29100b37#534569e2e3e55abfd41f09e45629bd5b29100b37
   tn:
     channels:
     - url: https://conda.anaconda.org/conda-forge/
@@ -7240,7 +7240,7 @@ packages:
     - zstd >=1.6.0,<1.7.0a0
   size: 388749
   timestamp: 1795494333013
-- pypi: git+https://github.com/tinygrad/tinygrad.git?rev=20b719058ac0713cf732724274e79d757526f0ff#20b719058ac0713cf732724274e79d757526f0ff
+- pypi: git+https://github.com/tinygrad/tinygrad.git?rev=534569e2e3e55abfd41f09e45629bd5b29100b37#534569e2e3e55abfd41f09e45629bd5b29100b37
   name: tinygrad
   version: 0.14.0
   requires_dist:

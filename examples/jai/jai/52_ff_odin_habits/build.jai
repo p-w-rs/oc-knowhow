@@ -15,7 +15,7 @@
 // EXPECT-COMPILE-ERROR: Expected '{' after 'struct'.
 // A bench of Odin habits (Odin is close to Jai in spirit, so these slip in easily). Each snippet is
 // compiled in its own workspace so one `jai build.jai` shows every error. Messages verified with
-// beta 0.2.032 are in the comments, the Jai spelling in brackets.
+// beta 0.3.003 (same as 0.2.032) are in the comments, the Jai spelling in brackets.
 
 #import "Basic";
 #import "Compiler";

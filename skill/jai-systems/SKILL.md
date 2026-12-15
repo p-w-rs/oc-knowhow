@@ -1,19 +1,22 @@
 ---
 name: jai-systems
-description: Jai systems programming (beta 0.2.032) — the implicit context (#Context, push_context, the ,, call-site override, push_allocator, #add_context, #c_call/#no_context callbacks, context in threads), memory by lifetime × size (four situations: exact blocks, arenas, slot pools with generational handles, heaps), allocators (Allocator_Proc modes, New/NewArray, [..] remembering its allocator, Default_Allocator, Flat_Pool, Pool, rpmalloc heaps and the destroy_heap trap, Bucket_Array, writing an arena, pool or size-class heap), the memory debugger, temporary storage (temp, tprint, reset_temporary_storage, auto_release_temp, marks), build modes with measured costs (debug, -od, -o, x64 vs LLVM, checks, #no_abc, inline), caches measured on three machines (cache lines, coherence and false sharing, 128-byte padding, locality of lists and pools, AoS/SoA, alignment and #no_padding, allocator speed, vectorization limits), #asm (x64 only), profiling (Iprof, sample/xctrace, callgrind), concurrency (Thread, Thread_Group, Mutex, Semaphore, atomics) and debugging (crash messages, assert handlers, stack traces, lldb/gdb, -debugger), plus updating older memory and context code. Load before writing or reviewing Jai code that manages memory, threads or performance, before debugging or profiling a Jai program, or when porting older Jai code.
+description: Jai systems programming (beta 0.3.003) — the implicit context (#Context, push_context, the ,, call-site override, push_allocator, #add_context, #c_call/#no_context callbacks, context in threads), memory by lifetime × size (four situations: exact blocks, arenas, slot pools with generational handles, heaps), allocators (Allocator_Proc modes, New/NewArray, [..] remembering its allocator, Default_Allocator, Flat_Pool, Pool, rpmalloc heaps and the destroy_heap trap, Bucket_Array, writing an arena, pool or size-class heap), the memory debugger, temporary storage (temp, tprint, reset_temporary_storage, auto_release_temp, marks), build modes with measured costs (debug, -od, -o, x64 vs LLVM, checks, #no_abc, inline), caches measured on three machines (cache lines, coherence and false sharing, 128-byte padding, locality of lists and pools, AoS/SoA, alignment and #no_padding, allocator speed, vectorization limits), #asm (x64 only), profiling (Iprof, sample/xctrace, callgrind), concurrency (Thread, Thread_Group, Mutex, Semaphore, atomics) and debugging (crash messages, assert handlers, stack traces, lldb/gdb, -debugger), plus updating older memory and context code. Load before writing or reviewing Jai code that manages memory, threads or performance, before debugging or profiling a Jai program, or when porting older Jai code.
 ---
 
 # Jai systems: context, memory, performance, threads, debugging
 
 ## Ground truth first
 
-- Validated with **Jai beta 0.2.032** (26 Nov 2026) on macOS arm64 (M2 Max; LLVM backend only), Linux x86-64
-  **powerslabs** (Core Ultra 9 285K, hardened Arch kernel) and **ubuntu-laptop** (Core Ultra 7 265H, Ubuntu 26.10).
-  Everything below was compiled and run there; the 49 examples in `oc-knowhow/examples/jai/jai-systems/` pass on all
-  three (one is macOS-only by design). Jai is a closed beta that changes monthly: verify, don't trust.
+- Validated with **Jai beta 0.3.003** (13 Dec 2026; first written for 0.2.032) on macOS arm64 (M2 Max; LLVM
+  backend only), Linux x86-64 **powerslabs** (Core Ultra 9 285K, hardened Arch kernel) and **ubuntu-laptop**
+  (Core Ultra 7 265H, Ubuntu 26.10). Everything below was compiled and run there (0.3.003: Mac and powerslabs); the
+  49 examples in `oc-knowhow/examples/jai/jai-systems/` pass on all three (one is macOS-only by design). Jai is a closed
+  beta that changes monthly: verify, don't trust.
 - Your version: `script -q /dev/null ~/jai/current/bin/jai-macos -version` (Linux:
   `script -qc "~/jai/current/bin/jai-linux -version" /dev/null`; it prints only to a terminal). Then read
-  `~/jai/current/CHANGELOG.txt` for every version after 0.2.032.
+  `~/jai/current/CHANGELOG.txt` for every version after 0.3.003. Timings and codegen findings below were measured on
+  0.2.032 (marked so); 0.3.001–0.3.003 changed macros and scopes, not code generation (the only backend fixes concern
+  `#no_call` procedures), and every example still passes on 0.3.003.
 - **Read the module source for exact signatures, never guess.** Library sources (built from `~/jai/current`):
   `jai-how-to`, `jai-modules-src`, `jai-examples-src`, `jai-changelog` ("when did X change?"), e.g.
   `library_search query="auto_release_temp" sources=["jai-modules-src","jai-how-to"]`, then `library_read`. If they
@@ -22,7 +25,7 @@ description: Jai systems programming (beta 0.2.032) — the implicit context (#C
   `350_logging.jai`, `700_stack_trace.jai`, `800_allocators.jai`, `900_inline_assembly.jai` (x64 only: it does not
   build with the arm64 compiler). Bundle demos: `modules/Basic/examples/memory_debugger.jai`,
   `modules/Thread/examples/thread_group.jai`, `modules/{Overwriting,Unmapping}_Allocator/examples/` (crash on purpose).
-- Outside the bundle (all older than 0.2.032; check with the table at the end): `the-way-to-jai` (Apache-2.0 book,
+- Outside the bundle (all older than 0.3.003; check with the table at the end): `the-way-to-jai` (Apache-2.0 book,
   **dated** after §8: still teaches `Context`, `get_time`, `allocator =` parameters), `jaison-source` (Type_Info-driven
   JSON, temp allocator use, leak tests with the memory debugger), `stubborn-source` (compile-time test runner),
   `hyperserve-source` (threads and sockets in a server), links `jai-encyclopedia-of-examples` (current) and
@@ -53,6 +56,7 @@ description: Jai systems programming (beta 0.2.032) — the implicit context (#C
 | `f(a, b,, x = v)`, `New(T,, temp)` (a bare Allocator after `,,` sets `allocator`) | that one call |
 | `push_context c { ... }` (c: a copy of `context`, edited) | the block, also on break/return |
 | `push_context,defer_pop c;` | the rest of the enclosing scope |
+| `push_context,defer_pop(cs) c;` in a macro with `cs := #scope_caller` | the rest of the caller's scope (0.3.001; the old backticked form is an error since 0.3.003) |
 | `push_allocator(a)` / `push_allocator(proc, data)` (Basic macros) | the rest of the enclosing scope |
 | `old := context.x; context.x = v; defer context.x = old;` | the scope, by hand |
 
@@ -384,7 +388,7 @@ counters, base := NewArray(thread_count, Counter, alignment = 128);   // the hea
 defer free(base);
 ```
 
-## Pitfalls checklist (all observed in 0.2.032)
+## Pitfalls checklist (observed in 0.2.032, rechecked by the examples on 0.3.003)
 
 - `context.x = v` is not scoped; `push_context .{only_add_context_fields}` may not compile (use copy-edit-push).
 - `push_context {}` and threads start from a default context: no #add_context values (threads), no temporary storage
@@ -418,7 +422,7 @@ defer free(base);
 - Example 24: delete the `thread_init_handler` assignment: the second thread loses the #add_context values.
 - Example 34 or `bench.jai` (reference/performance.md): build with nothing, `-od`, `-o`; compare the stderr timings.
 - Example 33: move the `print` of `x` into a new variable and the dropped `add` starts working.
-- Example 11: add another `old_*.jai` file with code from an old tutorial and read what 0.2.032 says.
+- Example 11: add another `old_*.jai` file with code from an old tutorial and read what 0.3.003 says.
 - Example 36 with `-o`: the bounds check disappears and the read returns garbage instead of panicking.
 - Add `#import "Basic"()(MEMORY_DEBUGGER=true);` and `report_memory_leaks()` to any example that allocates.
 - Example 22 without `TEMP_ALLOCATOR_OVERWRITE_MEMORY`: the stale temp string still prints, which is the bug.
@@ -428,9 +432,9 @@ defer free(base);
   the 3 blocks the heap still owns, then run it.
 - `_bench/c_false_sharing.jai` on a Mac and on an Intel machine: predict the 64-byte row before running it.
 
-## Reading older code (all verified on 0.2.032; example 11 compiles every left-hand form)
+## Reading older code (all verified on 0.3.003; example 11 compiles every left-hand form)
 
-| Old form (tutorials, blogs, pre-2026 repos) | Current form | Changed | 0.2.032 says |
+| Old form (tutorials, blogs, pre-2026 repos) | Current form | Changed | 0.3.003 says |
 |---|---|---|---|
 | `c: Context;`, `-> Context` | `#Context`; `Context_Base` for allocator/logger parameters | `#Context` 0.1.096, `Context` removed 0.2.002 | "Undeclared identifier 'Context'." |
 | `alloc(n, a)`, `copy_string(s, a)`, `New(T, allocator = a)`, `free(p, a)` | `alloc(n,, a)`, `copy_string(s,, a)`, `New(T,, a)`, `free(p,, a)` | 0.1.080 | "Too many arguments: Wanted 1, got 2." / "Argument name 'allocator' ... not found" / "did not match any of the possible overloads" |

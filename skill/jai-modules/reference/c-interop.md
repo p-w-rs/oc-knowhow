@@ -1,4 +1,4 @@
-# C and C++ interop (beta 0.2.032)
+# C and C++ interop (beta 0.3.003; examples rechecked)
 
 Checked on macOS arm64 (Apple clang 21, Xcode `ld`), powerslabs (Arch, gcc 16, clang) and ubuntu-laptop (Ubuntu,
 gcc 15, **no clang**). Examples 29–36 in `examples/jai/jai-modules/` pass on all three. Bundle references:

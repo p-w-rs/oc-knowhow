@@ -7,15 +7,15 @@
 
 Lines :: struct { text: string; }
 
-for_expansion :: (l: Lines, body: Code, flags: For_Flags) #expand {
+for_expansion :: (l: Lines, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     #assert !(flags & .REVERSE) "Lines can only be iterated forward";
     start, n := 0, 0;
     for i: 0..l.text.count {
         if i < l.text.count && l.text[i] != #char "\n" continue;
-        `it := slice(l.text, start, i - start);
-        `it_index := n;
+        it, it_index := slice(l.text, start, i - start), n;
         start, n = i + 1, n + 1;
-        #insert body;
+        #scope_bind(iterators)(it, it_index);
+        #insert,scope(body_scope) body;
     }
 }
 

@@ -1,10 +1,10 @@
-# False friends: habits from C, C++, Odin, Go and old Jai (beta 0.2.032)
+# False friends: habits from C, C++, Odin, Go and old Jai (beta 0.3.003)
 
-Every row was compiled with beta 0.2.032 (macOS arm64; the benches also on two Linux x86-64 machines). Messages
-are quoted exactly as the compiler prints them after `path:line,col: Error: ` so you can grep for them. Examples
-50–59 in `examples/jai/jai/` reproduce all of them: 51 (C habits), 52 (Odin habits), 56 (language rules) and
-58 (old Jai) are **benches** that compile each wrong snippet in its own workspace, so one `jai build.jai` shows
-every error at once (a single file only ever reports its first error).
+Every row was compiled with beta 0.2.032 and rechecked on 0.3.003 (macOS arm64; the benches also on two Linux
+x86-64 machines). Messages are quoted exactly as the compiler prints them after `path:line,col: Error: ` so you
+can grep for them. Examples 50–59 in `examples/jai/jai/` reproduce all of them: 51 (C habits), 52 (Odin
+habits), 56 (language rules) and 58 (old Jai) are **benches** that compile each wrong snippet in its own
+workspace, so one `jai build.jai` shows every error at once (a single file only ever reports its first error).
 
 ## How to use this page
 
@@ -15,7 +15,7 @@ every error at once (a single file only ever reports its first error).
 
 ## 1. Pointers and memory (C, C++, Rust, Odin)
 
-| habit | Jai | error on 0.2.032 |
+| habit | Jai | error on 0.3.003 |
 |---|---|---|
 | `p := &x;` | `p := *x;` | `Expected an expression after '='.` |
 | `y := *p;` (read through p) | `y := p.*;` or `y := (.*) p;` | prefix `*` takes the address: later `Mismatching levels of indirection. Type wanted: s64; type given: **s64` plus the note `Automatic dereferencing only travels one layer, from *T to T.` (ex. 50) |
@@ -85,7 +85,7 @@ Verified struct layouts (size / alignment / member offsets): `{a: u8; b: u32;}` 
 |---|---|---|
 | Odin `proc(a: int) -> int {}` | `(a: int) -> int {}` | `')' expected.` |
 | `int main()` returning a status | `main :: () { …; exit(2); }` | `Entry point must not return a value.` |
-| lambdas capturing locals (JS, C++ `[&]`, Rust) | pass a parameter or a struct; macros (`#expand` + `` `x``) can reach the caller's scope | `Attempt to use a variable from an outer stack frame. (Closures are not supported.)` (ex. 53) |
+| lambdas capturing locals (JS, C++ `[&]`, Rust) | pass a parameter or a struct; macros (`#expand` with `cs := #scope_caller`, then `cs.x`) can reach the caller's scope | `Attempt to use a variable from an outer stack frame. (Closures are not supported.)` (ex. 53) |
 | modifying a by-value string/struct parameter | copy it (`t := s;`) or take a pointer | `Can't assign to an immutable argument.` |
 | `"a" + "b"` | `join("a", "b")`, `tprint("%%", a, b)`, String_Builder | `Operator '+' does not work on strings. (Only == and != can be used on strings.)` (an `operator +` for strings is ignored: operators need a struct operand) |
 | `s1 < s2` on strings | `compare(s1, s2) < 0` | `Operator '>' does not work on strings. (Only == and != can be used on strings.)` |
@@ -133,13 +133,17 @@ Verified struct layouts (size / alignment / member offsets): `{a: u8; b: u32;}` 
 
 Each pair: old form → current form, the error, and when it changed (from `CHANGELOG.txt`).
 
-| old | current | error on 0.2.032 | changed |
+| old | current | error on 0.3.003 | changed |
 |---|---|---|---|
 | `#place x; y: T;` | `#overlay (x) y: T;` | `The #place directive has been deprecated. It will no longer compile. Please use #overlay, or some other solution, instead.` | warning 0.2.021, error 0.2.027 |
 | `#overlay a;` | `#overlay (a) b: T;` | `'(' expected.` | 0.2.020 syntax |
 | `c: Context;` | `#Context` (or `Context_Base`) | `Undeclared identifier 'Context'.` | 0.2.002 |
 | `New(T, initialized = false)` | `New(T, initialize = false)` (also NewArray) | `Argument name 'initialized' (number 2) is not found in the procedure being called.` | 0.2.032 |
 | `f :: () -> void { return; }` | omit the return type | `Not enough return values: Wanted 1, got 0.` | 0.0.050 |
+| macro `` `defer s; `` | `defer,scope(cs) s;` with a parameter `cs := #scope_caller` | `Backticked defer has been removed from the language. Please use defer,scope(s) instead. For details, see the CHANGELOG for beta 0.3.001.` | warning 0.3.001, error 0.3.003 |
+| macro `` `return v; `` | `return,invoker v;` | `Backticked return has been removed from the language. Please use return,invoker instead. …` | error 0.3.003 |
+| macro `` `push_context,defer_pop c; `` | `push_context,defer_pop(cs) c;` | `Backticked push_context has been removed from the language. Please use push_context,defer_pop(s) instead. …` | error 0.3.003 |
+| macro `` `x += 1; `` / `` `x := 0; `` | `cs.x += 1;` / return a Scope (`return,macro_constant`) and `using M();` | warning only: `Backticked identifiers are deprecated. …` / `Backticked declarations are deprecated. …` | warning 0.3.003 |
 | `using base: Base;` passed as Base | `using #as base: Base;` (or `#as using`) | `Type mismatch: incompatible structs (wanted 'Base', given 'Derived').` | 0.1.033 |
 | `byval(*s)` for `(s: S)` | `byval(s)` | `Mismatching levels of indirection. Type wanted: S; type given: *S` | 0.2.019 |
 | `b: B = xx a;` (struct to struct) | `cast,force(B) a`, `xx,force a` | `Cannot cast from one struct to another without force modifiers. Type wanted: B (8 bytes); type given: A (8 bytes)` | 0.1.053 |
@@ -176,7 +180,7 @@ Each pair: old form → current form, the error, and when it changed (from `CHAN
 
 ## 7. Old Jai that still compiles (example 59)
 
-| old | what happens on 0.2.032 | modernize to |
+| old | what happens on 0.3.003 | modernize to |
 |---|---|---|
 | `for < 10..0` (count down) | **runs zero times, no diagnostic** (since 0.1.094, `<` reverses a normal low..high range) | `for < 0..10` |
 | `value, found := table_find(*t, key)` | **silent swap** when the types fit (e.g. `Table(string, int)`: `value` gets the bool, `found` the int; `if found` is false for a value of 0). Success-first since 0.2.018 | `found, value := table_find(*t, key)` |

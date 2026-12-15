@@ -30,7 +30,7 @@ source_text :: (code: Code) -> string #compile_time {
 }
 
 // The condition's own text becomes the message: no need to repeat it in a string.
-check :: (condition: bool, call := #caller_code, loc := #caller_location) #expand {
+check :: (condition: bool, call := #caller_code, loc := #caller_location, cs := #scope_caller) #expand {
     CALL_TEXT :: #run source_text(call);
     ARG_TEXT  :: #run -> string {
         root := compiler_get_nodes(call);
@@ -41,8 +41,8 @@ check :: (condition: bool, call := #caller_code, loc := #caller_location) #expan
     };
     if condition  print("check passed: %\n", ARG_TEXT);
     else {
-        print("check FAILED: % (line matches: %)\n", ARG_TEXT, loc.line_number == `failing_line);
-        `last_call = CALL_TEXT;
+        print("check FAILED: % (line matches: %)\n", ARG_TEXT, loc.line_number == cs.failing_line);
+        cs.last_call = CALL_TEXT;                 // cs: the caller's scope (0.3.001+; was `last_call)
     }
 }
 

@@ -1,6 +1,7 @@
 # Memory strategies: the four lifetime × size situations (deep dive)
 
-Verified with Jai beta 0.2.032 on macOS arm64 and Linux x86-64 (27 Nov 2026): every example below passes on the Mac
+Verified with Jai beta 0.2.032 (examples rechecked on 0.3.003)
+on macOS arm64 and Linux x86-64 (27 Nov 2026): every example below passes on the Mac
 (M2 Max), **powerslabs** and **ubuntu-laptop**; every probe quoted here ran on the Mac and powerslabs.
 Examples: `examples/jai/jai-systems/41`–`45` (this guide), `08`–`13` and `18`–`22` (the allocator API, temp).
 Sources read: `how_to/200_memory_management.jai` (lifetimes, bulk freeing), `how_to/800_allocators.jai` (the mode

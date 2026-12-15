@@ -24,13 +24,15 @@ Rgba :: struct {
 // File scope: a declaration that only exists because a #run produced its text.
 #insert #run tprint("ANSWER :: %;", 6 * 7);
 
-// `i is declared once in the CALLER's scope (braces inside the macro would not limit it), then
-// assigned before each pasted copy of the body.
+// The body sees `i` through a scope made for it (0.3.001+; before, a backticked `i: int`): i is
+// declared once, bound into that scope, and assigned before each pasted copy of the body.
 unroll :: ($count: int, body: Code) #expand {
-    `i: int;
+    i: int;
+    visible :: #scope_make(#scope_parent(body));
+    #scope_bind(visible)(i);
     #insert -> string {
         sb: String_Builder;
-        for 0..count-1 print_to_builder(*sb, "`i = %; #insert body;\n", it);
+        for 0..count-1 print_to_builder(*sb, "i = %; #insert,scope(visible) body;\n", it);
         return builder_to_string(*sb);
     }
 }

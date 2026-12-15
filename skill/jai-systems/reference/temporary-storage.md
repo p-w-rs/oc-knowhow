@@ -1,6 +1,7 @@
 # Temporary storage (deep dive)
 
-Verified on Jai beta 0.2.032 (macOS arm64, Linux x86-64). Examples: `examples/jai/jai-systems/18`–`22`.
+Verified on Jai beta 0.2.032 (examples rechecked on 0.3.003)
+(macOS arm64, Linux x86-64). Examples: `examples/jai/jai-systems/18`–`22`.
 Sources: `how_to/012_temporary_storage.jai`, `how_to/200_memory_management.jai` (patterns a–c),
 `modules/Basic/Temporary_Storage_Paged_Alloc.jai` (the implementation; the 0.2.029 changelog calls it
 `Temporary_Allocator.jai`, which does not exist), `modules/Runtime_Support.jai` (`Temporary_Storage`, the first

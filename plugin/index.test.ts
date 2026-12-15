@@ -7,6 +7,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Plugin } from "@opencode/plugin"
 import plugin, { createPlugin, parseOptions, PLUGIN_ID } from "./index.js"
+import { compareJai, jaiSkillNote, VALIDATED_JAI } from "./jai.js"
 import { Library } from "./library.js"
 import { pdf } from "./testdocs.js"
 import { ToolEnv } from "./toolenv.js"
@@ -158,7 +159,7 @@ test("Jai: four skills with a live version note; the installed bundle becomes a 
   await mkdir(join(bundle, "how_to"), { recursive: true })
   await mkdir(join(bundle, "examples", "demo"), { recursive: true })
   await mkdir(join(bundle, "bin"), { recursive: true })
-  await writeFile(join(bundle, "CHANGELOG.txt"), "Version: beta 0.2.040, 1 March 2027\n---------------------\nRenamed set_temporary_storage_mark to set_temporary_mark (example entry).\n\nVersion: beta 0.2.032, 26 November 2026\n---------------------\nOlder notes about array literals.\n")
+  await writeFile(join(bundle, "CHANGELOG.txt"), "Version: beta 0.3.010, 1 March 2027\n---------------------\nRenamed set_temporary_storage_mark to set_temporary_mark (example entry).\n\nVersion: beta 0.3.003, 13 December 2026\n---------------------\nOlder notes about array literals.\n")
   await writeFile(join(bundle, "modules", "Basic", "module.jai"), "// Frees everything allocated with the temporary allocator since the program started or the last reset.\nreset_temporary_storage :: () {\n}\n")
   await writeFile(join(bundle, "modules", "d3d12", "bindings.jai"), "ID3D12Device :: struct { unique_windows_marker: int; }\n")
   await writeFile(join(bundle, "how_to", "012_temporary_storage.jai"), "// Temporary storage is a per-frame arena that you reset once per frame.\nmain :: () {\n}\n")
@@ -170,21 +171,21 @@ test("Jai: four skills with a live version note; the installed bundle becomes a 
     const ids = h.skills.map(s => s.id)
     for (const id of ["jai", "jai-metaprogramming", "jai-systems", "jai-modules"]) assert.ok(ids.includes(id), `skill ${id} registered`)
     const note = h.skills.find(s => s.id === "jai-systems")!.content
-    assert.match(note, /Validated with Jai beta 0\.2\.032/)
-    assert.match(note, /Installed here: Jai beta 0\.2\.040 \(1 March 2027\)/)
+    assert.match(note, /Validated with Jai beta 0\.3\.003/)
+    assert.match(note, /Installed here: Jai beta 0\.3\.010 \(1 March 2027\)/)
     assert.match(note, /NEWER than the one this skill was validated with/)
     assert.match(note, /examples\/jai\/jai-systems/)
     // The bundle is indexed as four local sources (Windows-only bindings left out).
     await h.rpc().reindex({})
     await h.until(async () => { const state = await h.rpc().state({}); return !state.progress && state.sources.filter((s: { id: string }) => s.id.startsWith("jai-")).length === 4 })
     const state = await h.rpc().state({})
-    assert.equal(state.jai.found.version, "beta 0.2.040")
+    assert.equal(state.jai.found.version, "beta 0.3.010")
     assert.equal(state.jai.found.newer, true)
     assert.deepEqual(state.sources.filter((s: { id: string }) => s.id.startsWith("jai-")).map((s: { id: string }) => s.id).sort(), ["jai-changelog", "jai-examples-src", "jai-how-to", "jai-modules-src"])
     const found = await h.call("library_search", { query: "reset temporary storage", sources: ["jai-modules-src"], mode: "keyword" })
     assert.match(found, /modules\/Basic\/module\.jai/)
     assert.match(found, /reset_temporary_storage/)
-    assert.match(await h.call("library_search", { query: "set_temporary_mark renamed", mode: "keyword" }), /Jai CHANGELOG \(beta 0\.2\.040\) — Version: beta 0\.2\.040, 1 March 2027/)
+    assert.match(await h.call("library_search", { query: "set_temporary_mark renamed", mode: "keyword" }), /Jai CHANGELOG \(beta 0\.3\.010\) — Version: beta 0\.3\.010, 1 March 2027/)
     assert.match(await h.call("library_search", { query: "unique_windows_marker", mode: "keyword" }), /0 result/)
     assert.match(await h.call("library_catalog", { field: "jai" }), /jai-how-to \[Jai, local; current; \d+ sections\]/)
     // Read permission on the Jai folder applies like on the user's own folders.
@@ -197,6 +198,18 @@ test("Jai: four skills with a live version note; the installed bundle becomes a 
     assert.ok(!h.skills.some(s => s.id.startsWith("jai")))
     await h.until(async () => { const s = await h.rpc().state({}); return !s.progress && !s.sources.some((x: { id: string }) => x.id.startsWith("jai-")) })
   } finally { await h.cleanup() }
+})
+
+test("Jai: an installed compiler older than the validated one gets the OLDER note, the same one gets neither", () => {
+  assert.ok(compareJai("beta 0.2.032", VALIDATED_JAI) < 0)
+  assert.ok(compareJai("beta 0.3.010", VALIDATED_JAI) > 0)
+  const places = { examples: "/x/examples", runner: "/x/scripts/jai-examples.mjs", libraryOn: true }
+  const older = jaiSkillNote("jai", { root: "/home/u/jai/current", path: "/home/u/jai/beta-0.2.032", version: "beta 0.2.032", date: "26 November 2026" }, places)
+  assert.match(older, /Installed here: Jai beta 0\.2\.032 \(26 November 2026\)/)
+  assert.match(older, new RegExp(`OLDER than ${VALIDATED_JAI.replace(/\./g, "\\.")}`))
+  assert.doesNotMatch(older, /NEWER/)
+  const same = jaiSkillNote("jai", { root: "/home/u/jai/current", path: "/home/u/jai/beta-0.3.003", version: VALIDATED_JAI }, places)
+  assert.doesNotMatch(same, /OLDER|NEWER/)
 })
 
 test("every project location gets the plugin: copies of the module side by side share one data folder", async () => {

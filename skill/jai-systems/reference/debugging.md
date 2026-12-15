@@ -1,6 +1,7 @@
 # Debugging Jai programs (deep dive)
 
-Verified on Jai beta 0.2.032: lldb 2103 (Xcode) on macOS arm64, GNU gdb 18.1 on Linux x86-64 (powerslabs).
+Verified on Jai beta 0.2.032 (examples rechecked on 0.3.003) with lldb 2103 (Xcode) on macOS arm64 and GNU gdb 18.1
+on Linux x86-64 (powerslabs).
 Examples: `examples/jai/jai-systems/15`, `17`, `35`–`39`. Sources: `modules/Runtime_Support.jai` (check failures,
 `debug_break`), `modules/Runtime_Support_Crash_Handler.jai`, `modules/Basic/module.jai` (`assert`, stack traces),
 `modules/Debug/`, `how_to/700_stack_trace.jai`, `editor_support/msvc/`. Program used below (scratch `dbg/dbg.jai`):

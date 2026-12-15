@@ -1,4 +1,4 @@
-# Platforms, per-OS code and cross-compiling (beta 0.2.032)
+# Platforms, per-OS code and cross-compiling (beta 0.3.003; examples rechecked)
 
 Hosts used: macOS arm64 (`jai-macos`, a universal binary), Arch Linux x64 and Ubuntu 26.10 x64 (`jai-linux`).
 No Windows or Linux ARM64 machine was available: statements about them are from building objects only or from the

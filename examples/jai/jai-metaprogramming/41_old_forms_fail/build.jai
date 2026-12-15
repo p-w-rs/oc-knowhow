@@ -1,7 +1,7 @@
 // Recognizing OLD metaprogramming code. Blog posts, forum snippets and the 2020–23 wiki use names
 // that no longer exist. This metaprogram compiles each stale snippet in its own workspace
 // (NO_OUTPUT), so one build shows every error (a single file would stop at its first error).
-// The current form is next to each case; the errors are what 0.2.032 prints. (The same trick, one
+// The current form is next to each case; the errors are what 0.3.003 prints. (The same trick, one
 // workspace per snippet, is a cheap way to test that code is rejected.)
 //   old                                          current                                    changed
 //   #run_and_insert gen();                       #insert #run gen();  /  #insert -> string {}  removed 0.0.021/0.0.061
@@ -22,6 +22,11 @@
 //   add_build_string(text)                       add_build_string(text, w)   (-1 = current workspace)
 //   #bake_constants f(K = 3) for `$K: int`       #bake_arguments f(K = 3)   (#bake_constants: `$T` only)
 //   #import "Tagged_Union"                       union kind: Kind { .A ,, a: T; }           removed 0.2.025
+//   `defer stmt  (in a macro)                     defer,scope(cs) stmt   with  cs := #scope_caller   error 0.3.003
+//   `return v                                    return,invoker v                           error 0.3.003
+//   `push_context,defer_pop c                    push_context,defer_pop(cs) c               error 0.3.003
+//   Code_Directive_Scope / DIRECTIVE_SCOPE       Code_Directive_Set_Scope / DIRECTIVE_SET_SCOPE   0.3.001
+//   STATEMENT_IS_DEFERRED                        (removed, no replacement)                  0.3.001
 // EXPECT-COMPILE-ERROR: Invalid toplevel directive name 'run_and_insert'
 // EXPECT-COMPILE-ERROR: Invalid directive in procedure header.
 // EXPECT-COMPILE-ERROR: Undeclared identifier 'Context'.
@@ -41,6 +46,11 @@
 // EXPECT-COMPILE-ERROR: Procedure call did not match any of the possible overloads.
 // EXPECT-COMPILE-ERROR: There is no bakeable constant named 'K'. Did you mean #bake_arguments?
 // EXPECT-COMPILE-ERROR: Unable to find a module called 'Tagged_Union'
+// EXPECT-COMPILE-ERROR: Backticked defer has been removed from the language. Please use defer,scope(s) instead.
+// EXPECT-COMPILE-ERROR: Backticked return has been removed from the language. Please use return,invoker instead.
+// EXPECT-COMPILE-ERROR: Backticked push_context has been removed from the language. Please use push_context,defer_pop(s) instead.
+// EXPECT-COMPILE-ERROR: Undeclared identifier 'Code_Directive_Scope'.
+// EXPECT-COMPILE-ERROR: Undeclared identifier 'STATEMENT_IS_DEFERRED'.
 
 #import "Basic";
 #import "Compiler";
@@ -67,6 +77,11 @@ STALE :: Stale.[
     .{"build string",     "#import \"Compiler\"; main :: () { add_build_string(\"X :: 1;\"); }"},
     .{"bake value",       "scale :: (x: int, $K: int) -> int { return x * K; } triple :: #bake_constants scale(K = 3); main :: () { triple(1); }"},
     .{"tagged union lib", "#import \"Tagged_Union\"; main :: () {}"},
+    .{"backtick defer",   "#import \"Basic\"; m :: () #expand { `defer print(\"x\"); } main :: () { m(); }"},
+    .{"backtick return",  "m :: () #expand { `return; } main :: () { m(); }"},
+    .{"backtick context", "m :: () #expand { `push_context,defer_pop context; } main :: () { m(); }"},
+    .{"set-scope node",   "#import \"Compiler\"; main :: () { n: *Code_Directive_Scope; }"},
+    .{"deferred flag",    "#import \"Compiler\"; main :: () { f := STATEMENT_IS_DEFERRED; }"},
 ];
 
 #run {

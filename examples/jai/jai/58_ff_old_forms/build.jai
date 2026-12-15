@@ -27,7 +27,7 @@
 // EXPECT-COMPILE-ERROR: Undeclared identifier 'concatenate'.
 // EXPECT-COMPILE-ERROR: Undeclared identifier 'uninit'.
 // EXPECT-COMPILE-ERROR: The format string requires 2 arguments, but 0 arguments are given.
-// Old Jai that no longer compiles on beta 0.2.032 (code from talks, blogs, older books and repos).
+// Old Jai that no longer compiles on beta 0.3.003 (same messages as 0.2.032; talks, blogs, older books, repos).
 // Each snippet builds in its own workspace, so one `jai build.jai` shows every error. The comment
 // after each snippet gives the current form and the beta that changed it (from CHANGELOG.txt).
 // Old forms that still compile (with a warning or silently, with another meaning) are in 59_ff_old_silent.

@@ -1,16 +1,17 @@
 ---
 name: tinygrad
-description: tinygrad as it is today (master, Nov 2026), its philosophy and its front half — why it is built as one IR (UOp) transformed by pattern-matching rewrites, the Ops set, hash-consed UOps, shapes without ShapeTracker (movement ops, rangeify index math), symbolic Variables, JAX-style weak dtypes, UPat/PatternMatcher/graph_rewrite and their pitfalls, Tensor operations as mixins, autograd as rewrite rules, realize = export → compile → run, the scheduler (what fuses into one kernel and why, remove_stage, split_reduceop, contiguous, assign), TinyJit and its traps, multi-device sharding and allreduce, nn/state/llm, the environment variables, and how to recognise and update code from the LazyBuffer/ShapeTracker era. Load before reading, writing, debugging or explaining tinygrad code; tinygrad-backends covers codegen, BEAM, renderers and runtimes.
+description: tinygrad as it is today (master, Dec 2026), its philosophy and its front half — why it is built as one IR (UOp) transformed by pattern-matching rewrites, the Ops set, hash-consed UOps, shapes without ShapeTracker (movement ops, rangeify index math), symbolic Variables, JAX-style weak dtypes, UPat/PatternMatcher/graph_rewrite and their pitfalls, Tensor operations as mixins, autograd as rewrite rules, realize = export → compile → run, the scheduler (what fuses into one kernel and why, removable stages, split_reduceop, contiguous, assign, the schedule cache), TinyJit and its traps, multi-device sharding and allreduce, nn/state/llm, the environment variables, and how to recognise and update code from the LazyBuffer/ShapeTracker era. Load before reading, writing, debugging or explaining tinygrad code; tinygrad-backends covers codegen, BEAM, renderers and runtimes.
 ---
 
 # tinygrad: philosophy and the front half
 
-Pinned and validated: tinygrad master `20b7190` (29 Nov 2026). The package still says `0.14.0`, but PyPI 0.14.0 (Aug
-2026) is 1499 commits older; blog posts, tinygrad-notes, the 2024 intro slides and model memory describe the
+Pinned and validated: tinygrad master `534569e` (15 Dec 2026). The package still says `0.14.0`, but PyPI 0.14.0 (Aug
+2026) is 1667 commits older; blog posts, tinygrad-notes, the 2024 intro slides and model memory describe the
 LazyBuffer/ShapeTracker era (see the last section before trusting a snippet). "(verified)" = run at the pin on an
 Apple Silicon Mac (default device METAL; CPU and PYTHON also work); the examples also passed on Linux x86-64 with
 NVIDIA RTX Blackwell GPUs (RTX PRO and GeForce; default device NV there), on H100 and B200 cloud GPUs and on a Jetson
-AGX Orin (aarch64; the last three through DEV=CUDA), and on an AMD Instinct MI350X (default device AMD there).
+AGX Orin (aarch64; the last three through DEV=CUDA), and on an AMD Instinct MI350X (default device AMD there). At
+`534569e` the Mac, an RTX 5090 and the Jetson were re-run; the H100, B200 and MI350X runs are from `20b7190` (29 Nov).
 Library ids: `tinygrad-source` (the code: it is the
 reference; docs incl. `env_vars.md`, `abstractions3.py`, `abstractions4.py`, `developer/`), `tinygrad-intro-slides`
 (the stated philosophy; dated internals). Related: **tinygrad-backends** (codegen, opts/BEAM, tensor cores,
@@ -25,17 +26,18 @@ renderers, HCQ), **tensor-compilers** (vs TVM and XLA), **gpu-kernels**.
   target `NVK+NV::sm_120:…`), ahead of `CUDA` (verified). `python -m tinygrad.device` tries every device × renderer.
 - The CPU device's default renderer (Clang) shells out to `clang` (or `$CC`): on a machine without clang, the first
   kernel on a `CPU` device fails with `FileNotFoundError: … 'clang'` (verified on Ubuntu). Install clang (conda-forge
-  `clang`) or use `DEV=CPU:LLVM`. The HCQ host programs that submit GPU work are compiled separately for
-  `HCQ_RUNTIME_DEV` (`CPU:LLVM`, or `CPU:TCC` on Linux when libtcc is found), so GPU work does not need clang, **but
-  it needs libLLVM** (or libtcc). On macOS tinygrad looks for libLLVM only in Homebrew's `/opt/homebrew/opt/llvm@…`,
-  so set `LLVM_PATH` (conda-forge `libllvm21` works); otherwise the first METAL kernel fails with
-  `AttributeError: failed to load library llvm: try setting LLVM_PATH?` (verified).
+  `clang`) or use `DEV=CPU:LLVM`. The HCQ host programs that submit GPU work run on the CPU device (`host_of()` in
+  `device.py`) and are compiled with its *host renderer*, the first of TCC, LLVM, Clang that loads (`ops_cpu.py`;
+  shown as `hcq=` in `Device.target_for("CPU")`), so **GPU work needs libtcc, libLLVM or clang** (`HCQ_RUNTIME_DEV` is
+  gone). On macOS tinygrad looks for libLLVM only in Homebrew's `/opt/homebrew/opt/llvm@…`: set `LLVM_PATH`
+  (conda-forge `libllvm21` works) or it silently falls back to clang (`hcq=CLANG`); with neither, the first METAL
+  kernel fails with `FileNotFoundError: … 'clang'` (verified).
 - System libraries are found by `NAME_PATH` (a file, or a folder searched first: `LLVM_PATH`, `NVRTC_PATH`,
   `NVJITLINK_PATH`, `COMGR_PATH`, …), then `LD_LIBRARY_PATH`, the system library folders and `/usr/local/cuda/targets/…`
   — never a Python or conda environment's own `lib/`. In a Pixi/conda env point them at `$CONDA_PREFIX/lib`
   (tinygrad-backends has the NVIDIA details).
-- Size: core ≈ 9.3k lines as `sz.py` counts them (code lines only: uop 2.7k, codegen 2.9k, mixin 1.7k, tensor.py
-  0.36k, engine 0.35k); the CI line budget is `MAX_LINE_COUNT=26500 python sz.py` over the whole package minus
+- Size: core ≈ 9.4k lines as `sz.py` counts them (code lines only: uop 2.7k, codegen 3.0k, mixin 1.7k, tensor.py
+  0.36k, engine 0.39k; 25.8k in total); the CI line budget is `MAX_LINE_COUNT=26500 python sz.py` over the package minus
   generated bindings (`sz.py` imports `tabulate`).
 - The code wins over the docs: `env_vars.md`'s DEBUG=6 row, `developer.md`'s "base and view" UOps and `speed.md`'s
   `kernel.py` are stale.
@@ -67,11 +69,11 @@ Tensor.realize(*ts)                                    tensor.py
 ├ Tensor.compile(fn) = compile_linear(create_linear(fn))
 │   create_linear (codegen/__init__.py) = the scheduler, cached on fn:
 │     prepare_rangeify (codegen/prepare.py)    multi_pm, inline @function calls, split_reduceop, COPY/STAGE → ALLOC+STORE
-│     get_kernel_graph (codegen/rangeify.py)   run_rangeify (codegen/indexing.py): movement ops → RANGE index math and
-│                                              fusion decisions; remove_stage; STAGE → STORE; CALL(SINK(KernelInfo), *bufs)
+│     get_kernel_graph (codegen/rangeify.py)   insert stages → add/push ranges (movement ops → RANGE index math) →
+│                                              count buffers → STAGE → STORE → split kernels: CALL(SINK(KernelInfo), …)
 │     create_schedule (codegen/__init__.py)    RAW/WAR toposort → LINEAR(CALL, …); memory_plan_rewrite (codegen/memory.py)
-│   compile_linear (codegen/compile.py)        per kernel: opts/BEAM, ~30 named codegen rewrite stages, render, compile;
-│                                              batch HCQ calls into host programs (see tinygrad-backends)
+│   compile_linear (codegen/compile.py)        hcq_compile: per kernel opts/BEAM, ~30 named codegen rewrite stages,
+│                                              render, compile; batch HCQ calls into host programs (tinygrad-backends)
 └ Tensor.run(linear, externs) = run_linear(link_linear(…))   engine/realize.py
 ```
 `Tensor.export`, `Tensor.compile`, `Tensor.run` (walked through in `docs/abstractions3.py`), `Tensor.link` and
@@ -170,14 +172,16 @@ seen = []; out = graph_rewrite(Variable("x", 0, 10) * 2, pm, ctx=seen)          
 - Debug: `VIZ=1` (the rewrite viewer; offline `python -m tinygrad.viz.cli -q 'rangeify|kernel graph'`);
   `TRACK_MATCH_STATS=1` **set before import** prints per-rule `matches / tries -- ms -- file:line` at exit.
 
-## What becomes a kernel (`run_rangeify` in codegen/indexing.py, `remove_stage` in codegen/rangeify.py)
+## What becomes a kernel (`get_kernel_graph` in codegen/rangeify.py, rewritten 8 Dec 2026)
 
-- A node with **one consumer inherits that consumer's ranges and fuses**. Several consumers indexing it the same way
-  still fuse; different indexing stages it (a candidate buffer). Every STORE is realized; inputs of custom kernels too.
+- `count_uses` walks the graph: a node with **one distinct use inherits that consumer's ranges and fuses**; a node
+  with more than one distinct use (a kernel, a movement op, a REDUCE each count as one) gets a *removable* STAGE (a
+  candidate buffer). Every STORE is realized; inputs of custom kernels, MSTACK and MSELECT too (non-removable stages).
 - A REDUCE whose result is broadcast back over the reduced axes is staged and kept (softmax, layernorm → several
   kernels).
-- `remove_stage` then **recomputes** a scheduler-made stage inside its consumers instead of storing it, unless its
-  producer reads more than 3 buffers or contains a reduce over a buffer: the cost model counts buffers, not FLOPs.
+- `count_buffers` then keeps a removable stage only if its producer reads more than 3 buffers or contains a reduce over
+  a buffer (`StageOpts.removable=False`); every other one is **recomputed** inside its consumers ("stage to store"):
+  the cost model counts buffers, not FLOPs (`remove_stage` is gone; the rule is the same).
   A user `contiguous()` always materializes. Verified: `c=a+b; c.T+c` → 1 kernel; `c=a+b+d+e; c.T+c` → 2;
   `c=(a+b).exp2(); c.T@c` → 1, with `exp2` recomputed for every term of the matmul: add `.contiguous()` when an
   expensive producer feeds a matmul or reduce through two index patterns.
@@ -211,9 +215,10 @@ alone, and come back unchanged from `.to(d)` and `.shard(...)`; give them storag
 **Pitfalls** (verified):
 - `t.schedule_linear()` and `Tensor.export(t)` rebind `t` to fresh storage but run nothing: a later `t.realize()` does
   nothing and `t.item()` returns garbage. Run what they return: `Tensor.run(Tensor.compile(fn), externs)`.
-- The schedule cache (`tinygrad.codegen.schedule_cache`) ignores ContextVars such as `SPLIT_REDUCEOP`, `RING`,
-  `ALL2ALL`: clear it or set `SCACHE=0` when comparing settings on the same graph (`SCACHE=2` persists it in the
-  sqlite cache, which helps the start-up of large models).
+- `SCACHE=2` is the default: schedules (and TinyJit's compiled LINEARs) persist in the sqlite cache across processes.
+  The key includes the scheduler ContextVars (`schedule_config`: `SPLIT_REDUCEOP`, `RING`, `ALL2ALL`, the thresholds,
+  …), so changing them is safe, but a hit **skips scheduling and the prints made during it**: the `DEBUG=2` allreduce
+  line appears only on the first run of a script. Use `SCACHE=1` (memory only) or `0` when you need them.
 
 ## Autograd (`mixin/gradient.py`)
 
@@ -270,8 +275,8 @@ alone, and come back unchanged from `.to(d)` and `.shard(...)`; give them storag
 
 ## Environment variables
 
-Most are ContextVars (`with Context(DEBUG=2): ...`). `JITBEAM`, `RING_ALLREDUCE_THRESHOLD`,
-`REDUCEOP_SPLIT_THRESHOLD`, `UPAT_COMPILE` and the `BEAM_*` knobs are cached `getenv` reads: `Context(JITBEAM=2)`
+Most are ContextVars (`with Context(DEBUG=2): ...`; `RING_ALLREDUCE_THRESHOLD` and `REDUCEOP_SPLIT_THRESHOLD/SIZE` are
+ContextVars now too). `JITBEAM`, `UPAT_COMPILE` and the `BEAM_*` knobs are cached `getenv` reads: `Context(JITBEAM=2)`
 raises `KeyError: 'JITBEAM'` (verified), so set them in the environment before first use.
 
 | Variable | Use |
@@ -280,7 +285,7 @@ raises `KeyError: 'JITBEAM'` (verified), so set them in the environment before f
 | `DEBUG` | 1 opened devices, compile progress, `scheduled N kernels` when N > 1 (every schedule at 3), memory-planner savings; 2 one line per kernel (time, GFLOPS, GB/s), allreduce choice; 3 applied opts; 4 source; 5 kernel AST (UIR); 7 disassembly |
 | `VIZ=1`, `PROFILE`, `TRACK_MATCH_STATS` | rewrite and profile viewer; rule statistics (set before import) |
 | `BEAM=n`, `JITBEAM=n`, `NOOPT=1` | kernel search everywhere / only in TinyJit; no hand-coded opts |
-| `JIT=0`, `SPEC=0/1/2`, `SCACHE=0`, `CACHELEVEL=0`, `CCACHE=0` | JIT off; spec level; schedule cache; disk caches |
+| `JIT=0`, `SPEC=0/1/2`, `SCACHE=0/1/2`, `CACHELEVEL=0`, `CCACHE=0` | JIT off; spec level; schedule cache (off / memory / + disk, the default); disk caches |
 | `SPLIT_REDUCEOP`, `NO_MEMORY_PLANNER`, `MAX_KERNEL_BUFFERS` | scheduler |
 | `RING`, `ALL2ALL`, `RING_ALLREDUCE_THRESHOLD` | allreduce |
 | `TRAINING`, `DEFAULT_FLOAT`, `DEFAULT_INT` | optimizer gate; weak-dtype commit |
@@ -295,7 +300,7 @@ use `Context(...)` or `DEV.value = ...`.
 | Older (≤ v0.12, docs, model memory) | At the pin |
 |---|---|
 | `t.lazydata`, LazyBuffer, `lazy.py`, `tinygrad/ops.py` (BinaryOps, LoadOps, …) | `t.uop`; one `Ops` enum (`tinygrad/uop/__init__.py`); `UOp` in `uop/ops.py` |
-| ShapeTracker / View, `tinygrad/shape/` | movement UOps + rangeify index math (`codegen/indexing.py`) |
+| ShapeTracker / View, `tinygrad/shape/` | movement UOps + rangeify index math (`apply_movement_op` in `codegen/indexing.py`; `run_rangeify`/`IndexingContext` were removed 8 Dec 2026, the scheduler is `codegen/rangeify.py`) |
 | `t.schedule()`, ScheduleItem, `engine/schedule.py`, `kernelize()`, KERNEL op | `t.schedule_linear()` → LINEAR of `CALL(SINK(KernelInfo))`; `codegen/{prepare,indexing,rangeify}.py` |
 | ExecItem, CompiledRunner, `run_schedule`, GraphRunner / CUDAGraph / MetalGraph | `compile_linear` + `run_linear`; HCQ batching |
 | CONTIGUOUS, ASSIGN, BUFFER_VIEW, DEFINE_GLOBAL/VAR/ACC, BIND, PHI, VECTORIZE, GEP, MULTI | STAGE, AFTER+STORE, SHRINK views, PARAM (+ bound value), register ALLOC+STORE/END, STACK/INDEX, UNSHARD |
@@ -317,5 +322,5 @@ PROGRAM (`docs/abstractions4.py`: HIP source, UOp kernel, BEAM, RDNA3 assembly).
 
 `01_uop_graph` (lazy hash-consed graph, the export/compile/run steps and the rebinding pitfall), `02_pattern_matcher`
 (UPat syntax, traversal orders, closures and frozen globals), `03_kernel_fusion` (what fuses and why, the schedule
-cache), `04_autograd_mlp` (gradients vs numpy, SGD with TRAINING=1), `05_tinyjit` (capture/replay, speedup, traps),
+cache key), `04_autograd_mlp` (gradients vs numpy, SGD with TRAINING=1), `05_tinyjit` (capture/replay, speedup, traps),
 `06_multi_device` (sharding and allreduce strategies on CPU devices).

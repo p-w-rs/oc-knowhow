@@ -9,7 +9,7 @@
 // EXPECT: 5. #char "A" = 65, and a one-character string converts to u8: 65
 // EXPECT: 6. dotted literals still work: {1, 2} [3, 4]; the old %0% hack: ab, now %%: ab
 // EXPECT: 7. deprecated but working: #v2 loop ran 3 times, Hash_Table init() then count 1
-// Old Jai that STILL compiles on 0.2.032, so nothing forces you to notice it. 1 and 2 are the dangerous
+// Old Jai that STILL compiles on 0.3.003 (and 0.2.032), so nothing forces you to notice it. 1 and 2 are the dangerous
 // ones: their meaning changed silently. Modernize all of them when you touch old code.
 // 1. Reverse ranges: before 0.1.094 `for < hi..lo` counted down; now `<` reverses a normal lo..hi range,
 //    so the old form runs zero times without any diagnostic. Write `for < i: 0..n-1`.

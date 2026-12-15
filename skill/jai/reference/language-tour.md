@@ -1,6 +1,6 @@
-# Jai language tour (beta 0.2.032)
+# Jai language tour (beta 0.3.003)
 
-A complete reference of the core syntax in compact, tested form. Every snippet compiled and ran on 0.2.032; the
+A complete reference of the core syntax in compact, tested form. Every snippet compiled and ran on 0.3.003; the
 example number in brackets (`[ex 08]`) is a full runnable program in `examples/jai/jai/`. Metaprogramming in depth
 (polymorphism, #insert, #modify, workspaces) is **jai-metaprogramming**; memory, threads and C interop are
 **jai-systems**; library modules are **jai-modules**.

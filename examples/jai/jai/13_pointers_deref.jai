@@ -6,7 +6,7 @@
 // EXPECT: index through a pointer to an array: 20
 // EXPECT: null pointer is false, New gives a zeroed struct: {0, 0}
 // In types `*T` means "pointer to T"; in expressions `*x` means "address of x" (Jai has no `&`).
-// Dereference is postfix `p.*` or prefix `(.*) p`. The old unary `<<` still compiles in 0.2.032 but
+// Dereference is postfix `p.*` or prefix `(.*) p`. The old unary `<<` still compiles in 0.3.003 but
 // warns on every use and will be removed (deprecated in 0.2.022).
 // `.` auto-dereferences one level for member access; arguments auto-dereference *T -> T as well.
 

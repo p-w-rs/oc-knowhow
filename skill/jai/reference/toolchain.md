@@ -1,18 +1,18 @@
-# Jai toolchain: installing, building, flags, output, errors, navigating (beta 0.2.032)
+# Jai toolchain: installing, building, flags, output, errors, navigating (beta 0.3.003)
 
 Verified on macOS arm64 (`jai-macos`) and Linux x86-64 (`jai-linux`, Obarun and Ubuntu 26.10). The command line is
 implemented by `~/jai/current/modules/Default_Metaprogram.jai`: read it when a flag behaves unexpectedly.
 
 ## 1. Installing a beta
 
-- The beta is a folder, no installer: unpack it to `~/jai/beta-0.2.032` and point a symlink `~/jai/current` at it, so
+- The beta is a folder, no installer: unpack it to `~/jai/beta-0.3.003` and point a symlink `~/jai/current` at it, so
   scripts and skills can say `~/jai/current/bin/jai-macos` (or `jai-linux`) and a new beta is one `ln -sfn` away.
   Keep the previous beta folder until your code builds with the new one.
 - Contents: `bin/` (`jai-macos` universal binary, `jai-linux`, `jai.exe`, bundled `lld-*`), `how_to/`, `modules/`,
   `examples/`, `CHANGELOG.txt`, `README.txt`, `editor_support/` (natvis), `redist/` (Windows SDK installers).
 - **macOS**: files downloaded with a browser carry the quarantine attribute and trigger Gatekeeper prompts for the
   compiler and the libraries it loads. Clear it once for the whole folder: `xattr -dr com.apple.quarantine
-  ~/jai/beta-0.2.032` (the bundle's `macos_de-quarantine.sh` does the same). Linking uses the Xcode toolchain's
+  ~/jai/beta-0.3.003` (the bundle's `macos_de-quarantine.sh` does the same). Linking uses the Xcode toolchain's
   `ld` (found with `xcrun`, since 0.2.031); every build also runs `dsymutil` and writes `name.dSYM`. Install Xcode
   (the README notes that some programs need its libraries). The default target is arm64; the `-x64` backend cannot
   target it.
@@ -21,20 +21,21 @@ implemented by `~/jai/current/modules/Default_Metaprogram.jai`: read it when a f
   Ubuntu 20.04, so it needs at least that glibc (fine on glibc 2.44). System libraries are found through
   `/etc/ld.so.conf`; install `-dev` packages for libraries you bind to. No Linux arm64 build.
 - A plain `jai` command: link the binary into a folder already on PATH, e.g. `ln -s ~/jai/current/bin/jai-macos
-  ~/.local/bin/jai` (`jai-linux` on Linux). The compiler finds its `modules/` through the link (checked on 0.2.032,
-  also when found by PATH lookup from another folder), and the link follows `~/jai/current` to a new beta. Or put
-  `bin` on PATH; tools that look for `jai-macos`/`jai-linux` on PATH (Jails) otherwise need the root passed explicitly.
+  ~/.local/bin/jai` (`jai-linux` on Linux). The compiler finds its `modules/` through the link (checked on 0.2.032 and
+  0.3.003, also when found by PATH lookup from another folder), and the link follows `~/jai/current` to a new
+  beta. Or put `bin` on PATH; tools that look for `jai-macos`/`jai-linux` on PATH (Jails) otherwise need the root
+  passed explicitly.
 
 ## 2. Check the version
 
 - `jai -version` and `jai -help` print **only to a terminal**: through a pipe or a file they print nothing (exit 0).
   - macOS: `script -q /dev/null ~/jai/current/bin/jai-macos -version`
   - Linux: `script -qc "~/jai/current/bin/jai-linux -version" /dev/null`
-  - Output: `Version: beta 0.2.032, built on 26 November 2026.`
+  - Output: `Version: beta 0.3.003, built on 13 December 2026.`
 - Pipe-safe alternative (works in CI logs and from agents): `ver.jai` containing
   `#import "Basic"; #import "Compiler";` and
   `#run { print("%\n", compiler_get_version_info(null)); set_build_options_dc(.{do_output = false}); }`, then
-  `jai -quiet ver.jai` prints `beta 0.2.032, built on 26 November 2026` and writes no executable.
+  `jai -quiet ver.jai` prints `beta 0.3.003, built on 13 December 2026` and writes no executable.
 - The first line of `CHANGELOG.txt` also names the version.
 
 ## 3. Building
@@ -59,7 +60,7 @@ implemented by `~/jai/current/modules/Default_Metaprogram.jai`: read it when a f
   the Check plugin are labelled `In Workspace 1 ("First Workspace")`. A single program stops at its first error.
 - Runtime errors (bounds, casts, asserts, crashes) also go to stderr; see section 7.
 
-## 4. Command-line options (all verified on 0.2.032)
+## 4. Command-line options (verified on 0.2.032; spot-checked on 0.3.003)
 
 Form: `jai [options] file.jai [more files] [options] [+Plugin plugin-args …] [- metaprogram args …]`. Options may
 come before or after the file.
@@ -69,7 +70,7 @@ come before or after the file.
 | `-quiet` | no linker line, no stats; errors still print |
 | `-o`, `-optimized` | LLVM -O3 with SLP/loop vectorization, no split modules, **runtime checks off, stack traces off**. (`-help` writes `-optimzed`; that spelling is rejected) |
 | `-od`, `-optimized_debug` | LLVM -O2, runtime checks off, stack traces kept |
-| `-very_debug` | VERY_DEBUG: same checks as the default debug build in 0.2.032 (overflow checking stays off) |
+| `-very_debug` | VERY_DEBUG: same checks as the default debug build in 0.2.032–0.3.003 (overflow checking stays off) |
 | `-release`, `-release_debug` | still work, with `*** Warning: -release will go away, …` (use `-o` / `-od`) |
 | `-x64` | in-house backend: x86-64 only (Linux). On Apple Silicon: `Error: The x64 backend supports only x64 CPUs but the CPU target was set to ARM64 (4)` |
 | `-llvm` | LLVM backend (already the default) |
@@ -159,7 +160,10 @@ plugin there. Other old forms must be fixed by hand (see false-friends.md §6–
 ## 9. Navigating Jai code with Jails (jails-query)
 
 - **Jails** is the Jai language server (SogoCZE, MIT; library id `jails-source`). Built for this machine at
-  `~/jai/tools/jails/current/jails`. OpenCode V2 accepts an `lsp` config block but does not run language servers, so
+  `~/jai/tools/jails/current/jails` (built with 0.2.032 from 42fa76c; that commit does not compile with 0.3.003
+  because of one backticked `defer`, but the built server keeps working with a 0.3.003 compiler: `diag` and `def`
+  verified on 15 Dec 2026; `symbols` garbles files using the 0.3 scope syntax because Jails parses with its own
+  older jai_parser). OpenCode V2 accepts an `lsp` config block but does not run language servers, so
   agents use a one-shot shell front end that starts Jails, asks one question and stops it (about 1–2 s per call):
   `pixi exec --spec nodejs=24 node <oc-knowhow>/scripts/jails-query.mjs <command> …` (the skill's live note gives
   the real path of oc-knowhow).

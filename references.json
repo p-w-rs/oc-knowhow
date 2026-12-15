@@ -4276,12 +4276,12 @@
     },
     {
       "id": "tinygrad-source",
-      "title": "tinygrad master (commit 20b7190, 29 Nov 2026: source and docs)",
+      "title": "tinygrad master (commit 534569e, 15 Dec 2026: source and docs)",
       "authors": "tiny corp and tinygrad contributors",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/tinygrad/tinygrad/tar.gz/20b719058ac0713cf732724274e79d757526f0ff",
-      "version": "20b7190",
+      "url": "https://codeload.github.com/tinygrad/tinygrad/tar.gz/534569e2e3e55abfd41f09e45629bd5b29100b37",
+      "version": "534569e",
       "paths": [
         "README.md",
         "AGENTS.md",
@@ -4311,7 +4311,7 @@
         "source"
       ],
       "status": "current",
-      "useFor": "how tinygrad works today: UOps and the rewrite engine (uop/ops.py, upat.py, symbolic.py), Tensor operations as mixins, autograd, scheduling and fusion (codegen/rangeify.py, indexing.py), the codegen pipeline and kernel optimizations (codegen/opt: heuristic, BEAM, tensor cores), renderers (C, LLVM IR, PTX, Metal, AMD machine code), runtimes and HCQ (runtime/ops_*.py, support/hcq2.py), TinyJit; docs incl. env_vars.md and the developer notes",
+      "useFor": "how tinygrad works today: UOps and the rewrite engine (uop/ops.py, upat.py, symbolic.py), Tensor operations as mixins, autograd, scheduling and fusion (codegen/rangeify.py, indexing.py), the codegen pipeline and kernel optimizations (codegen/opt: heuristic, BEAM, tensor cores), renderers (C, LLVM IR, PTX, Metal, AMD machine code), runtimes and HCQ (runtime/ops_*.py, codegen/hcq2.py), TinyJit; docs incl. env_vars.md and the developer notes",
       "note": "master is far ahead of the last release (v0.14.0, Aug 2026) and of most tutorials and model memory: no LazyBuffer, ShapeTracker or ScheduleItem any more. runtime/autogen (generated driver bindings), test/, extra/ and the excluded examples are kept on disk for grep in the oc-knowhow data folder (references/tinygrad-source/)."
     },
     {
@@ -4897,12 +4897,12 @@
     },
     {
       "id": "jai-parser-source",
-      "title": "jai_parser, a Jai lexer and parser in Jai (commit 92b9876)",
+      "title": "jai_parser, a Jai lexer and parser in Jai (commit 67919fa)",
       "authors": "Patrik Smělý (SogoCZE)",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/SogoCZE/jai_parser/tar.gz/92b98762d94ad702b02eda7cd6ed6149e422aba9",
-      "version": "92b9876",
+      "url": "https://codeload.github.com/SogoCZE/jai_parser/tar.gz/67919fa143b0359993dc3319de980321773080a0",
+      "version": "67919fa",
       "paths": [
         "readme.md",
         "module.jai",
@@ -5055,12 +5055,12 @@
     },
     {
       "id": "hyperserve-source",
-      "title": "hyperserve, HTTP server framework for Jai (commit 8eb62a8)",
+      "title": "hyperserve, HTTP server framework for Jai (commit 91ad765)",
       "authors": "Raphael Luba",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/rluba/hyperserve/tar.gz/8eb62a8e8117a022ac704a303600660cefd9199f",
-      "version": "8eb62a8",
+      "url": "https://codeload.github.com/rluba/hyperserve/tar.gz/91ad7651cabdc009a3b7aefb78cc79ca0db966d4",
+      "version": "91ad765",
       "paths": [
         "readme.md",
         "module.jai",
@@ -5209,12 +5209,12 @@
     },
     {
       "id": "focus-editor-source",
-      "title": "Focus text editor (commit a193425)",
+      "title": "Focus text editor (commit e025334)",
       "authors": "Focus contributors (focus-editor)",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/focus-editor/focus/tar.gz/a1934252e56441a1bd9c451310e0b5286f688247",
-      "version": "a193425",
+      "url": "https://codeload.github.com/focus-editor/focus/tar.gz/e0253349873598091ac47a2897ba51a70e03afb7",
+      "version": "e025334",
       "paths": [
         "README.md",
         "first.jai",
@@ -5288,12 +5288,12 @@
     },
     {
       "id": "forbear-source",
-      "title": "forbear, immediate-mode GUI library for Jai (commit 00d65b5)",
+      "title": "forbear, immediate-mode GUI library for Jai (commit 2bc31e9)",
       "authors": "Gabriel Miranda",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/gabrielmfern/forbear/tar.gz/00d65b500205e98795dcb862fc281213db69fc7d",
-      "version": "00d65b5",
+      "url": "https://codeload.github.com/gabrielmfern/forbear/tar.gz/2bc31e9888aa7c3a864488d0d6ace125c0082719",
+      "version": "2bc31e9",
       "paths": [
         "README.md",
         "LICENSE",
@@ -5304,8 +5304,6 @@
         "release.jai",
         "tests.jai",
         "playground.jai",
-        "modules",
-        "www/quick-start",
         "adapters/javascript/javascript.jai"
       ],
       "extensions": [

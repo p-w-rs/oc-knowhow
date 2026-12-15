@@ -1,6 +1,7 @@
 # Allocators (deep dive)
 
-Verified on Jai beta 0.2.032 (macOS arm64, Linux x86-64). Examples: `examples/jai/jai-systems/08`–`17`.
+Verified on Jai beta 0.2.032 (examples rechecked on 0.3.003)
+(macOS arm64, Linux x86-64). Examples: `examples/jai/jai-systems/08`–`17`.
 Sources: `how_to/200_memory_management.jai` (the philosophy: lifetimes and bulk freeing), `how_to/800_allocators.jai`
 (the mode protocol), `modules/Preload.jai` (types), `modules/Basic/module.jai` + `Basic/Array.jai` (alloc, New,
 array growth), `modules/Default_Allocator/`, `Pool.jai`, `Flat_Pool.jai`, `rpmalloc/`, `Bucket_Array.jai`,

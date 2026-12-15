@@ -1,6 +1,7 @@
 # The context (deep dive)
 
-Verified on Jai beta 0.2.032 (macOS arm64, Linux x86-64). Examples: `examples/jai/jai-systems/01`–`07`, `24`.
+Verified on Jai beta 0.2.032 (examples rechecked on 0.3.003)
+(macOS arm64, Linux x86-64). Examples: `examples/jai/jai-systems/01`–`07`, `24`.
 Sources to read: `how_to/011_context.jai`, `how_to/225_comma_comma.jai`, `modules/Runtime_Support.jai` (`Context_Base`),
 `modules/Preload.jai` (`FIRST_ADD_CONTEXT`), `modules/Remap_Context.jai`, `modules/Thread/primitives.jai`
 (`thread_init`). Library: `library_search query="push_context" sources=["jai-how-to","jai-modules-src"]`.
@@ -101,8 +102,9 @@ Sources to read: `how_to/011_context.jai`, `how_to/225_comma_comma.jai`, `module
 
 - A library compiled separately has its own `#Context` layout. `modules/Remap_Context.jai`: `remap_context()`
   returns a context of this program's type, copying members with the same name and size from the caller's
-  context (found through `context_info`); `Remap_Context()` (macro) does `push_context,defer_pop remap_context();`.
-  Put it first in every exported entry point. `VERBOSE` is a **module** parameter: `#import "Remap_Context"(VERBOSE=false);`
+  context (found through `context_info`); `Remap_Context()` (macro, `caller := #scope_caller`) does
+  `push_context,defer_pop(caller) remap_context();` (0.3.001; was a backticked `push_context,defer_pop`). Put it first
+  in every exported entry point. `VERBOSE` is a **module** parameter: `#import "Remap_Context"(VERBOSE=false);`
   (`()(VERBOSE=false)` fails: "Too many program parameters: Wanted 0, got 1."). Bundle example: `examples/dll/`.
 
 ## Logging through the context

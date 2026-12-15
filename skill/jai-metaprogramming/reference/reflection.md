@@ -1,9 +1,11 @@
 # Reflection in depth (type_info, Type_Info_* structs, notes, Any, serializers)
 
-Validated on Jai beta 0.2.032. Examples 08, 12, 17, 29–32 in `examples/jai/jai-metaprogramming/`. Lessons:
-how_to/020 (type_info), 030 (Any), 935 (type-info reduction). The structs are declared in `modules/Preload.jai`
+Validated on Jai beta 0.3.003 (13 Dec 2026; first written for 0.2.032). Examples 08, 12, 17, 29–32 in
+`examples/jai/jai-metaprogramming/`. Lessons: how_to/020 (type_info), 030 (Any), 935 (type-info reduction).
+The structs are declared in `modules/Preload.jai`
 (`library_search query="Type_Info_Struct_Member" sources=["jai-modules-src"]`); helpers live in Basic,
-modules/Reflection and modules/Compiler.
+modules/Reflection and
+modules/Compiler.
 
 ## What type_info gives you
 
@@ -35,8 +37,8 @@ Verified details:
 - `#as using base: Body;` is ONE member (flags USING | AS); its fields are not repeated in `members`. Basic's
   `get_field(info, "y")` searches through USING members and returns the member plus its total offset.
 - `textual_flags` carries FOREIGN, UNION, NO_PADDING, TYPE_INFO_NONE, ..., UNION_IS_TAGGED (08).
-- `alignment` (0.2.030): 8 for `struct { a: u8; b: float64; }`, but -1 for instances of polymorphic structs in 0.2.032
-  (12).
+- `alignment` (0.2.030): 8 for `struct { a: u8; b: float64; }`, but -1 for instances of polymorphic structs in
+  0.2.032–0.3.003 (12).
 - Polymorphic struct instances: `specified_parameters` names the parameters given (values in `constant_storage` at
   `offset_into_constant_storage`), `parameters` is empty, and `polymorph_source_struct.parameters` lists the generic
   ones (0.2.012, 12).

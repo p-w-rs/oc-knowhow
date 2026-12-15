@@ -17,7 +17,7 @@
 // EXPECT-COMPILE-ERROR: Type mismatch. Type wanted: bool; type given: s64.
 // A bench of C, C++ and Go habits, each compiled in its own workspace so ONE `jai build.jai`
 // reports every error (a single file stops at its first error). Each line below was verified with
-// beta 0.2.032; the message it produces is in the comment. Several habits share a message.
+// beta 0.3.003 (same as 0.2.032); the message it produces is in the comment. Habits may share a message.
 // The Jai way is in brackets. Run it yourself to see where each error points.
 
 #import "Basic";
