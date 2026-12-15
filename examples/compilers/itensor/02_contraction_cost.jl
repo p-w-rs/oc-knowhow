@@ -1,7 +1,7 @@
 # env: julia
 # expect-contains: OK
 # timeout: 300
-# Shows: what A * B costs in ITensors.jl 0.9.32. A fixed ~0.5 us per call (untyped ITensor field -> dynamic dispatch,
+# Shows: what A * B costs in ITensors.jl 0.9.33. A fixed ~0.5 us per call (untyped ITensor field -> dynamic dispatch,
 # pairwise index scan to build NCON labels, allocation) dominates small tensors; dense contraction is TTGT (permute,
 # reshape, BLAS gemm), so contracted indices out of order cost extra permutations; A * B * C is a left fold unless you
 # pass sequence = "automatic", which only works after `using TensorOperations` (exhaustive optimaltree search).

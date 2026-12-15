@@ -391,7 +391,7 @@ runtime     plan cache; memory pools for environments; device-resident truncatio
 | transposition | permute + GEMM (TTGT) | layout assignment, dot canonicalization | in the maps; packing during tiling | schedules, tensorize | movement ops become index arithmetic |
 
 ```mlir
-// example 08's label layer prints the dot_general lines; example 09 compiles all three with IREE 3.14 and checks them
+// example 08's label layer prints the dot_general lines; example 09 compiles all three with IREE 3.15 and checks them
 // against numpy.einsum (in f64 only with --iree-input-demote-f64-to-f32=false)
 // named legs (b,s,c) x (b,s,d) -> (c,d): two contracting legs, no batch
 %r = stablehlo.dot_general %a, %b, contracting_dims = [0, 1] x [0, 1]
@@ -472,5 +472,5 @@ Hellmann–Feynman), `06_dmrg` (MPO automaton, two-site DMRG vs exact diagonaliz
 (rules = einsum + step, fixpoints, semi-naive evaluation, embeddings, semirings), `08_tt_layer_lowering` (named legs
 → dot_general, linalg.contract, TTGT; TT-layer parameters, planning, FLOPs vs time), all in the Pixi environment
 `tn`, each under 25 s on an Apple silicon Mac or an x86-64 PC and under 45 s on a Jetson AGX Orin;
-`09_lowering_iree` (environment `openxla`: the lowering snippet compiled with IREE 3.14 for the CPU against
+`09_lowering_iree` (environment `openxla`: the lowering snippet compiled with IREE 3.15 for the CPU against
 numpy.einsum; f64 rejected by the default build, exact with `--iree-input-demote-f64-to-f32=false`).

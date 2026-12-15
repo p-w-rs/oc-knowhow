@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "bdd573767a88d05d6b8d8e6cbc6672f16d5268b8"
+project_hash = "e7c6cdc8134b6665b0a526ad3b97464dbfe395b7"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -467,10 +467,10 @@ version = "0.4.25"
 
 [[deps.ITensorMPS]]
 deps = ["Adapt", "Compat", "ITensors", "IsApprox", "KrylovKit", "LinearAlgebra", "NDTensors", "Printf", "Random", "SerializedElementArrays", "TupleTools"]
-git-tree-sha1 = "6059e907e9722a51a54512a4d3ab4827f966443c"
+git-tree-sha1 = "b697266855425f15670f6c60348313c28fe7edc7"
 registries = "General"
 uuid = "0d1a4710-d33b-49a5-8f18-73bdf49b47e2"
-version = "0.4.2"
+version = "0.4.3"
 
     [deps.ITensorMPS.extensions]
     ITensorMPSChainRulesCoreExt = "ChainRulesCore"
@@ -505,10 +505,10 @@ version = "0.22.0"
 
 [[deps.ITensors]]
 deps = ["Adapt", "BitIntegers", "ChainRulesCore", "Compat", "Dictionaries", "DocStringExtensions", "Functors", "IsApprox", "LinearAlgebra", "NDTensors", "Pkg", "Printf", "Random", "Requires", "SerializedElementArrays", "SimpleTraits", "SparseArrays", "StaticArrays", "Strided", "TimerOutputs", "TupleTools", "Zeros"]
-git-tree-sha1 = "24b985f1800d225c3e1e028e6abcac3def7545a8"
+git-tree-sha1 = "27696f0dcf467e30d082ba0465c28ebca6fe8399"
 registries = "General"
 uuid = "9136182c-28ba-11e9-034c-db9fb085ebd5"
-version = "0.9.32"
+version = "0.9.33"
 
     [deps.ITensors.extensions]
     ITensorsHDF5Ext = "HDF5"
@@ -700,10 +700,10 @@ version = "2026.11.5"
 
 [[deps.NDTensors]]
 deps = ["Accessors", "Adapt", "ArrayLayouts", "BlockArrays", "Compat", "Dictionaries", "EllipsisNotation", "FillArrays", "Folds", "Functors", "HalfIntegers", "LinearAlgebra", "MacroTools", "Random", "SimpleTraits", "SparseArrays", "SplitApplyCombine", "StaticArrays", "Strided", "StridedViews", "TimerOutputs", "TupleTools", "TypeParameterAccessors", "VectorInterface"]
-git-tree-sha1 = "54ea663eaa419e48d5ab8ef231bc6cd80a2eb760"
+git-tree-sha1 = "d207493c2f6611ec5a25c834fbc9c3ba088eeaa4"
 registries = "General"
 uuid = "23ae76d9-e61a-49c4-8f12-3f1a16adf9cf"
-version = "0.4.32"
+version = "0.4.34"
 
     [deps.NDTensors.extensions]
     NDTensorsAMDGPUExt = ["AMDGPU", "GPUArraysCore"]

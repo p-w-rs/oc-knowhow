@@ -1,7 +1,7 @@
 # env: openxla
 # expect-contains: OK
 # Shows: the named-leg contractions from the skill's lowering snippet (stablehlo.dot_general with contracting and
-# batching dims, linalg.contract with affine maps) parse, compile with IREE 3.14 for the CPU and match numpy.einsum.
+# batching dims, linalg.contract with affine maps) parse, compile with IREE 3.15 for the CPU and match numpy.einsum.
 # IREE demotes f64 to f32 by default (--iree-input-demote-f64-to-f32 is on): the compiled functions then expect f32
 # inputs and compute in f32; tensor-network precision needs --iree-input-demote-f64-to-f32=false.
 import time

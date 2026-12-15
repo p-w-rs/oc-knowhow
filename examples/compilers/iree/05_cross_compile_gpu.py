@@ -6,7 +6,7 @@
 #   iree-base-compiler wheel is built without the CUDA and ROCm targets (compiler/setup.py uses
 #   IREE_TARGET_BACKEND_CUDA/ROCM=OFF unless the build sets them; the Linux release build turns
 #   them on), so on the Mac those parts print SKIP with the compiler's own error message.
-#   Hopper and datacenter Blackwell (sm_90, sm_100) are not IREE 3.14 targets: compiling for them fails.
+#   Hopper and datacenter Blackwell (sm_90, sm_100) are not IREE 3.15 targets: compiling for them fails.
 #   Then, on a machine with an NVIDIA or AMD GPU, it compiles the model again for that GPU's own architecture,
 #   runs it (CUDA, Vulkan, HIP) and compares with JAX.
 # JAX on the CPU gives the reference results: on an NVIDIA GPU, JAX's default float32 matmul precision is reduced

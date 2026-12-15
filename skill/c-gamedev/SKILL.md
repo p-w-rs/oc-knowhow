@@ -7,9 +7,9 @@ description: Game and simulation building blocks in C (and from Odin) — flecs 
 
 ## Ground truth first
 
-- Versions as of 4 Dec 2026 (verify with `git ls-remote --tags`; sort with `sort -V`): **flecs v4.2.0** (2026-11-04),
+- Versions as of 15 Dec 2026 (verify with `git ls-remote --tags`; sort with `sort -V`): **flecs v4.2.0** (2026-11-04),
   **JoltPhysics v5.6.0** (2026-07), **JoltC** (SecondHalfGames, untagged; commit 429235de wraps Jolt 5.6.0 as a git
-  submodule). **Jolt v5.7.0** (2026-11-14) exists, but JoltC had not moved to it as of 4 Dec 2026 (`main` is still
+  submodule). **Jolt v5.7.0** (2026-11-14) exists, but JoltC had not moved to it as of 15 Dec 2026 (`main` is still
   429235de of 9 Nov, right after 87f129e9 "Update to Jolt Physics 5.6.0"; its submodule is e77f1755 = tag v5.6.0),
   so this skill and its references stay on 5.6.0: pin the Jolt
   submodule to the commit JoltC records, since its C structs mirror that version. 5.7 changes to expect
@@ -17,9 +17,11 @@ description: Game and simulation building blocks in C (and from Odin) — flecs 
   `ObjectLayer`, `JPH_USE_STD_VECTOR` removed, `JPH_NO_DEBUG` replaced by `JPH_DEBUG`, new virtual
   `JobSystem::CreateJobs` (custom job systems must implement it), `EstimateCollisionResponse` signature changes,
   `ConvexHullShape`/vehicle `SaveBinaryState` format changes, and job-system race/`EINTR` fixes.
-  Also **meshoptimizer v1.3** (2026-09, `MESHOPTIMIZER_VERSION 1030`), **ufbx v0.23.2** (tag of 2026-12-04, no
-  GitHub release object; besides formatting and CI the change is that DOM `value_str` is set for valid UTF-8 raw
-  strings, below),
+  Also **meshoptimizer v1.3** (2026-09, `MESHOPTIMIZER_VERSION 1030`), **ufbx v0.25.0** (tag of 2026-12-13, no
+  GitHub release object; `misc/changelog.md` lists the changes: v0.24.0 (12-06) added
+  `ufbx_mesh.face_smoothing_mask` and fixed high smoothing-group bits and degenerate NURBS, v0.25.0 added
+  `ufbx_normal_weighting` and **changed `ufbx_compute_normals()`**: one more argument, below; v0.23.2 (12-04) set
+  DOM `value_str` for valid UTF-8 raw strings),
   **cgltf v1.15**
   (2025-02; Odin's `vendor/cgltf/src/cgltf.h` is identical). All MIT (ufbx: MIT or Unlicense; JoltC: MIT or Apache-2.0).
 - The reference library holds them at these tags (`flecs-source`, `jolt-source`, `joltc-source`,
@@ -234,8 +236,9 @@ description: Game and simulation building blocks in C (and from Odin) — flecs 
   ufbx_baked_anim *bake = ufbx_bake_anim(s, st->anim, &(ufbx_bake_opts){0}, &err);  /* keyframes for runtime playback */
   ufbx_free_scene(ev); ufbx_free_baked_anim(bake); ufbx_free_scene(s);
   ```
-- Results on files from ufbx's own `data/` test corpus (v0.23.1 and v0.23.2 give identical output, 4 Dec, macOS and
-  Linux): `maya_kenney_character_7700_binary.fbx` (FBX 7700, unit 0.01 m): 1 mesh, 826 faces → 1604 triangles, a
+- Results on files from ufbx's own `data/` test corpus (v0.23.1, v0.23.2 and v0.25.0 give identical output, 4 and
+  15 Dec, macOS and Linux; 13 of the 908 FBX/OBJ files fail to load in both v0.23.2 and v0.25.0):
+  `maya_kenney_character_7700_binary.fbx` (FBX 7700, unit 0.01 m): 1 mesh, 826 faces → 1604 triangles, a
   skin with 45 clusters and at most 4 weights per vertex, animation "Take 001" lasting 0.833 s. The skinned
   mid-animation bbox differs from the bind pose ((-1.81..1.81) → (-0.67..0.75) in x), and `ufbx_bake_anim` gave 59
   baked nodes. `blender_293_barbarian_7400_binary.fbx`: 34 meshes, 27 materials, 2 skins, 2 blend deformers, 3165
@@ -247,7 +250,18 @@ description: Game and simulation building blocks in C (and from Odin) — flecs 
   in all three modes (validated).
 - v0.23.2 fills DOM `value_str` (`retain_dom = true`) for valid UTF-8 strings stored as raw bytes: in the 387 ASCII
   FBX files of the corpus that load (9 more fail in both versions), string values with an empty `value_str` but a
-  non-empty `value_blob` dropped from 27,139 (v0.23.1) to 16.
+  non-empty `value_blob` dropped from 27,139 (v0.23.1) to 16 (v0.25.0: also 16, in 400 files of its larger corpus).
+- **Smoothing groups and normals (v0.24/v0.25, tested)**: `mesh->face_smoothing_mask` holds each face's 32-bit
+  smoothing-group mask (an edge is smooth when its two faces share a bit); `face_smoothing` (bool) is deprecated
+  and was wrong for groups in the high bits before v0.24 (3ds Max `max_smoothing_group_single_7700_binary.fbx`:
+  smooth faces 64 → 256 of 288, 128 of them with bits ≥ 16; `synthetic_smoothing_groups_high_bits`: 4 → 12 of 14).
+  Normal splitting now follows the mask: `ufbx_generate_normal_mapping` on the 3ds Max file gives 640 normals
+  (v0.23.2: 865). Generated normals (`generate_missing_normals`, skinning) take `opts.normal_weighting`
+  (`UFBX_NORMAL_WEIGHTING_AREA` = 0, the old behaviour and the default; `_ANGLE` like Blender/3ds Max,
+  `_ANGLE_AND_AREA` like Maya, `_UNIFORM`; also in `ufbx_evaluate_opts`). **Breaking**: `ufbx_compute_normals(mesh,
+  positions, normal_indices, n_idx, normals, n_normals, weighting)` needs the 7th argument (old 6-argument calls
+  fail: `too few arguments to function call, expected 7, have 6`); pass `UFBX_NORMAL_WEIGHTING_AREA` to keep the
+  old normals.
 - Skinning for the GPU: per vertex up to `skin->max_weights_per_vertex` weights from `skin->vertices`/`skin->weights`,
   bone matrices = `cluster->geometry_to_bone` × node world transform at time t (`ufbx_get_skin_vertex_matrix` for the
   CPU path). Use `mesh->material_parts` for one draw per material. Feed the result to meshoptimizer the same way as

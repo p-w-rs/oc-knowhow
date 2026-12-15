@@ -1,7 +1,7 @@
 # env: julia
 # expect-contains: OK
 # timeout: 300
-# Shows: truncation semantics of svd/factorize in ITensors.jl 0.9.32 (NDTensors truncate!). cutoff is a bound on the
+# Shows: truncation semantics of svd/factorize in ITensors.jl 0.9.33 (NDTensors truncate!). cutoff is a bound on the
 # *relative discarded weight* sum(dropped s^2)/sum(s^2), not a threshold on singular values; maxdim is applied first;
 # spec.truncerr reports that relative weight (but an un-normalised sum with use_absolute_cutoff); dense truncation
 # splits degenerate pairs; factorize switches from SVD to an eigendecomposition of rho = A A' for cutoff > 1e-12 (the

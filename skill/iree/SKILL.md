@@ -1,12 +1,13 @@
 ---
 name: iree
-description: IREE 3.14 at expert level — the MLIR whole-program compiler and its HAL/VM runtime: the pipeline phases (input, abi, preprocessing, global-optimization, dispatch-creation, flow, stream, executable sources/configurations/targets, hal, vm) and what each adds to the IR, how dispatch fusion is decided, the dialects (Flow, Stream, HAL, VM, LinalgExt, Encoding, TensorExt), codegen strategies for LLVMCPU, LLVMGPU (CUDA, ROCm) and SPIR-V (Vulkan, Metal), target flags, the GPU target names IREE knows (no Hopper/datacenter Blackwell CUDA targets) and opt levels, data tiling and microkernels, tuning specs, compiling StableHLO from JAX (and PyTorch, ONNX), running with iree-run-module and the Python runtime, external weights (parameters), dumping executables and IR per phase, Tracy and HAL profiling, Metal on Apple silicon, cross-compiling for GPUs, and updating older flags. Load before compiling or running models with IREE, or reading its IR and source.
+description: IREE 3.15 at expert level — the MLIR whole-program compiler and its HAL/VM runtime: the pipeline phases (input, abi, preprocessing, global-optimization, dispatch-creation, flow, stream, executable sources/configurations/targets, hal, vm) and what each adds to the IR, how dispatch fusion is decided, the dialects (Flow, Stream, HAL, VM, LinalgExt, Encoding, TensorExt), codegen strategies for LLVMCPU, LLVMGPU (CUDA, ROCm) and SPIR-V (Vulkan, Metal), target flags, the GPU target names IREE knows (no Hopper/datacenter Blackwell CUDA targets) and opt levels, data tiling and microkernels, tuning specs, compiling StableHLO from JAX (and PyTorch, ONNX), running with iree-run-module and the Python runtime, external weights (parameters), dumping executables and IR per phase, Tracy and HAL profiling, Metal on Apple silicon, cross-compiling for GPUs, and updating older flags. Load before compiling or running models with IREE, or reading its IR and source.
 ---
 
 # IREE: MLIR whole-program compiler + HAL/VM runtime
 
-Pinned and validated: `iree-base-compiler` / `iree-base-runtime` **3.14.0** (16 Nov 2026; IREE `5332c68`, LLVM
-24.0.0git) with JAX 0.12.1. "(verified)" = run on macOS arm64 (CPU and Metal) or, where it says so, on Linux with
+Pinned and validated: `iree-base-compiler` / `iree-base-runtime` **3.15.0** (14 Dec 2026; IREE `d7527a5`, LLVM
+24.0.0git; Python ≥ 3.11; the compiler now also installs `iree-base-core`, so a `--no-deps` install or hand-written
+lock must add it) with JAX 0.12.1. "(verified)" = run on macOS arm64 (CPU and Metal) or, where it says so, on Linux with
 NVIDIA GPUs (x86-64 and aarch64) or an AMD Instinct MI350X (gfx950, `hip` driver); other GPU statements are from
 the source. Library ids: `iree-source` (website docs, compiler pipeline and dialects, codegen, target plugins, runtime
 headers, Python tools; pass implementations and the runtime's C sources are on disk for grep), `stablehlo-source`,
@@ -16,7 +17,7 @@ input), **xla** (the other consumer), **tensor-compilers**.
 ## Ground truth first
 
 - What is installed: `python -c "import iree.compiler.version as v; print(v.VERSION, v.REVISIONS)"` (import the
-  `.version` submodule explicitly; the 3.14.0 wheels report `3.14.0rc20261115`), `iree-compile --version`,
+  `.version` submodule explicitly; the 3.15.0 wheels report `3.15.0rc20261212`), `iree-compile --version`,
   `--iree-list-plugins`, `--iree-hal-list-target-backends`, `iree-run-module --list_drivers` / `--list_devices`.
 - **Wheels differ by OS** (verified): macOS has the compiler targets `llvm-cpu, metal-spirv, vmvx, vmvx-inline,
   vulkan-spirv` (no `cuda`/`rocm`: `compiler/setup.py` defaults them to OFF) and the drivers `local-sync, local-task,
@@ -201,7 +202,7 @@ queries device ids and executable formats; failures read ``HAL device `__device_
 command buffers are memoized once and replayed with `hal.device.queue.execute.indirect` (`--iree-hal-memoization=false`
 disables); each call checks inputs, allocates outputs and transients on the queue, executes, frees transients and
 (synchronous ABI) waits on a fence. Memoized command buffers are indirect: their buffers are binding-table slots
-filled per submission (`--iree-hal-indirect-command-buffers`, default on). The 3.14.0 CUDA graph command buffer rejects
+filled per submission (`--iree-hal-indirect-command-buffers`, default on). The 3.15.0 CUDA graph command buffer rejects
 binding tables ("indirect command buffers not yet implemented"), so the driver keeps those deferred and re-encodes each
 submission as plain stream launches; only one-shot command buffers, recorded anew at each call, become CUDA graphs.
 Every codegen pipeline turns `attention` into `online_attention` (running max and sum, rescaling by exp(old max − new
@@ -220,6 +221,11 @@ max), a split-K merge): FlashAttention's repair term, derived by hand (**tensor-
   all-parallel, with no more non-unit loops than the root. Verified: `softmax(tanh(xW+b)*(xW+b))` → O0
   `[matmul+epilogue, softmax]`, O2 `[matmul, epilogue+softmax]`. Attention takes no producer fusion; data-tiled roots
   claim their `unpack` only with `fuse-mmt4d`/`fuse-data-tiled-convolution` (off) or after early data tiling.
+- 3.15 adds a size cap for targets that map every binding into a small address space:
+  `--iree-dispatch-creation-max-dispatch-binding-size=<bytes>` (static tensor bytes one dispatch may bind; no limit by
+  default). Verified at O2: `tanh(xW+b)*(xW+b)` (64×128 @ 128×256) is 1 dispatch, and 2 with a limit of 65536
+  (`matmul_like_64x256x128` + `elementwise_16384`). Also new: `iree-global-opt-split-large-constants` shards
+  constants larger than `--iree-stream-resource-max-allocation-size`.
 
 ## Code generation
 
@@ -265,7 +271,8 @@ any OS; `false` gives a system library (for debuggers and profiler symbols).
   `pm = rt.create_io_parameters_module(config.vm_instance, idx.create_provider(scope="model"))`,
   `rt.load_vm_modules(pm, rt.create_hal_module(config.vm_instance, config.device), main_module, config=config)`.
   Missing parameters fail in `__init`: `NOT_FOUND; no provider registered that handles scopes like 'model'`.
-- Tools: `iree-create-parameters`, `iree-convert-parameters`, `iree-dump-parameters`.
+- Tools: `iree-create-parameters`, `iree-convert-parameters`, `iree-dump-parameters`, and since 3.15
+  `iree-encode-parameters` (a compiler-package script).
 
 ## Frontends
 

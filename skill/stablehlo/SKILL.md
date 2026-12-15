@@ -6,7 +6,7 @@ description: StableHLO at expert level — the opset and its spec (types incl. f
 # StableHLO
 
 Pinned and validated (Nov 2026): openxla/stablehlo `dc47f83` = **StableHLO 1.25.3** (what jaxlib 0.12.1 and XLA
-`97b8433` were built with; release tags stop at v1.20.0), JAX/jaxlib 0.12.1, Shardy `57fffc2`, IREE 3.14.0.
+`97b8433` were built with; release tags stop at v1.20.0), JAX/jaxlib 0.12.1, Shardy `57fffc2`, IREE 3.15.0.
 "(verified)" = run with jax/jaxlib 0.12.1 on macOS arm64; the examples also passed on Linux x86-64 and aarch64
 (Jetson) machines with NVIDIA GPUs (they pin the CPU where needed); everything else is read in the source at the pin.
 Related: **xla** and **iree** (the compilers that consume StableHLO), **tensor-compilers** (how it compares with TVM

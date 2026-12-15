@@ -1,17 +1,17 @@
 ---
 name: itensor
-description: ITensor at implementation depth (Nov 2026) — the classic Julia stack (ITensors.jl 0.9.32 with NDTensors, ITensorMPS.jl 0.4.2, ITensorNetworks.jl 0.22.0, all in General), the 2025–26 rewrite (ITensorBase.jl 0.16.10 on TensorAlgebra.jl, GradedArrays.jl and MatrixAlgebraKit, only in the ITensor registry) and the frozen C++ ITensor v3 — why indices carry identity (ids, tags, prime levels, arrows; what == ignores), ITensor operations and their invariants, NDTensors storage types and storage-pair dispatch, the contraction path (labels → TTGT permute/reshape/gemm, ~0.4–1.4 µs per call depending on the machine, left fold vs sequence="automatic"), quantum-number block sparsity (flux, arrows, block-pair plans, threading), svd/qr/eigen/factorize and truncation semantics (relative discarded weight, the SVD → eigen switch above cutoff 1e-12, degenerate multiplets, the QN truncerr under-report), MPS gauge and DMRG internals (ProjMPO, KrylovKit eigsolve, replacebond!, noise), OpSum → MPO compilation (svdMPO, bond dimension 2 + rank, splitblocks), TDVP/TEBD/apply, belief propagation and simple update on general graphs, Zygote autodiff and its limits, GPU extensions, what the rewrite changes and why (named tensors over any array, convergence with TensorKit), design lessons for a successor library or tensor-network compiler, pitfalls, and updating old code (randomITensor, randomMPS, Sweeps). Load before writing, debugging, speeding up or explaining ITensor code, or before designing tensor-network software that learns from it.
+description: ITensor at implementation depth (Nov 2026) — the classic Julia stack (ITensors.jl 0.9.33 with NDTensors, ITensorMPS.jl 0.4.3, ITensorNetworks.jl 0.22.0, all in General), the 2025–26 rewrite (ITensorBase.jl 0.16.12 on TensorAlgebra.jl, GradedArrays.jl and MatrixAlgebraKit, only in the ITensor registry) and the frozen C++ ITensor v3 — why indices carry identity (ids, tags, prime levels, arrows; what == ignores), ITensor operations and their invariants, NDTensors storage types and storage-pair dispatch, the contraction path (labels → TTGT permute/reshape/gemm, ~0.4–1.4 µs per call depending on the machine, left fold vs sequence="automatic"), quantum-number block sparsity (flux, arrows, block-pair plans, threading), svd/qr/eigen/factorize and truncation semantics (relative discarded weight, the SVD → eigen switch above cutoff 1e-12, degenerate multiplets, the QN truncerr under-report), MPS gauge and DMRG internals (ProjMPO, KrylovKit eigsolve, replacebond!, noise), OpSum → MPO compilation (svdMPO, bond dimension 2 + rank, splitblocks), TDVP/TEBD/apply, belief propagation and simple update on general graphs, Zygote autodiff and its limits, GPU extensions, what the rewrite changes and why (named tensors over any array, convergence with TensorKit), design lessons for a successor library or tensor-network compiler, pitfalls, and updating old code (randomITensor, randomMPS, Sweeps). Load before writing, debugging, speeding up or explaining ITensor code, or before designing tensor-network software that learns from it.
 ---
 
 # ITensor: indices with identity, and the libraries built on them
 
-Pinned and validated (29 Nov 2026): the **classic** stack ITensors.jl **0.9.32** (with NDTensors 0.4.32), ITensorMPS.jl
-**0.4.2** and ITensorNetworks.jl **0.22.0** from Julia's General registry; the **rewrite** ITensorBase.jl **0.16.10** on
-TensorAlgebra.jl **0.23.17** and GradedArrays.jl **0.17.24** (resolving MatrixAlgebraKit 0.6.15, TensorKit 0.17.4 and
-TensorOperations 5.8.5) from the ITensor registry; C++ ITensor **v3.2.0** (frozen). "(verified)" = run with this
-skill's examples (Julia 1.13.4) on an Apple silicon Mac (macOS arm64), an x86-64 PC (Linux) and a Jetson AGX Orin
-(Linux aarch64); the rewrite pins and TensorOperations 5.8.5 (4 Dec) were re-run on the Mac and the PC only. Timings
-are the Mac's unless a table names the platforms; "measured" = timed on the Mac outside the examples.
+Pinned and validated (29 Nov 2026, pins moved 15 Dec): the **classic** stack ITensors.jl **0.9.33** (with NDTensors
+0.4.34), ITensorMPS.jl **0.4.3** and ITensorNetworks.jl **0.22.0** from Julia's General registry; the **rewrite**
+ITensorBase.jl **0.16.12** on TensorAlgebra.jl **0.23.27** and GradedArrays.jl **0.17.32** (resolving MatrixAlgebraKit
+0.6.15, TensorKit 0.17.5 and TensorOperations 5.8.5) from the ITensor registry; C++ ITensor **v3.2.0** (frozen).
+"(verified)" = run with this skill's examples (Julia 1.13.4) on an Apple silicon Mac (macOS arm64), an x86-64 PC
+(Linux) and a Jetson AGX Orin (Linux aarch64); the pins of 4 and 15 Dec were re-run on the Mac and the PC only.
+Timings are the Mac's unless a table names the platforms; "measured" = timed on the Mac outside the examples.
 The code at those tags is the reference; the paper (SciPost Phys. Codebases 4, 2022) has the concepts but dated APIs.
 "paper p.N" is a page of that published version (53 pages); the library's copy, `arxiv-2007-14822`, is arXiv v2 (59
 pages), where the same text sits up to five pages later. Other library ids: `itensors-source` (with NDTensors and the
@@ -25,14 +25,14 @@ fusing and scheduling contractions).
 
 | | Classic | Rewrite |
 |---|---|---|
-| Packages | ITensors 0.9.32 (+ NDTensors 0.4.32), ITensorMPS 0.4.2, ITensorNetworks 0.22.0 | ITensorBase 0.16.10, TensorAlgebra 0.23.17, GradedArrays 0.17.24, ITensorNetworksNext 0.11.2 |
-| Registry, status | General; maintained; the docs, examples and the 2026 ITensor school use it | ITensorRegistry only; experimental (on 4 Dec 147 registered versions of ITensorBase, 157 of TensorAlgebra, 168 of GradedArrays; new patch tags almost daily); not announced on itensor.org |
+| Packages | ITensors 0.9.33 (+ NDTensors 0.4.34), ITensorMPS 0.4.3, ITensorNetworks 0.22.0 | ITensorBase 0.16.12, TensorAlgebra 0.23.27, GradedArrays 0.17.32, ITensorNetworksNext 0.11.3 |
+| Registry, status | General; maintained; the docs, examples and the 2026 ITensor school use it | ITensorRegistry only; experimental (on 15 Dec 149 registered versions of ITensorBase, 167 of TensorAlgebra, 176 of GradedArrays; new patch tags almost daily); not announced on itensor.org |
 | Tensors | NDTensors storage types (Dense, Diag, BlockSparse, …) over CPU or GPU vectors | `NamedTensor` over any `AbstractArray`, or a TensorKit `TensorMap` |
 | Symmetries | abelian QNs (U(1), Z_N), at most 4 named charges, arrows | any TensorKitSectors sector (U(1), SU(2), fermionic, anyonic), `dual` instead of arrows |
 | Algorithms | DMRG, TDVP, TEBD, OpSum → MPO/TTN, BP, simple update | contraction, factorizations, BP prototypes; no MPS algorithms |
 
 - Use the classic stack for calculations; use the rewrite to study the new design, non-abelian or fermionic symmetric
-  tensors and TensorKit interop, with exact pins (`ITensorBase = "=0.16.10"`): minor versions break APIs. Its tags
+  tensors and TensorKit interop, with exact pins (`ITensorBase = "=0.16.12"`): minor versions break APIs. Its tags
   are not co-installable: NamedDimsArrays 0.15.10 wants TensorAlgebra 0.9.6, BlockSparseArrays 0.10.40 SparseArraysBase
   0.9, FusionTensors GradedArrays 0.5.2, the legacy-API layer ITensorsITensorBaseCompat ITensorBase 0.10.9.
 - Install: `Pkg.add(["ITensors", "ITensorMPS"])`. Rewrite: `Pkg.Registry.add("General")`, then
@@ -59,11 +59,14 @@ diagrams; dense and block-sparse tensors are one type whose storage is inspected
   7 + NUL), **silently truncated** unless `ITensors.set_strict_tags!(true)`: tags `site_number_0001_x` and
   `site_number_0001_y` both became `site_number_0001`, merging two indices (verified).
 - `Index{Int}` is a 192-byte isbits value (verified; measured `==` ≈ 3 ns, `hash` ≈ 50 ns, `prime` ≈ 6 ns). A new Index
-  costs 1–2 µs (verified): `index_id_rng()` is `get!(task_local_storage(), KEY, Xoshiro())`, which constructs a fresh
-  `Xoshiro()` (seeded from system entropy) on every call even when the key exists, and every `svd`, `qr` and `sim` pays
-  it. `Random.seed!` does not make ids reproducible; `Random.seed!(ITensors.index_id_rng(), n)` does (verified).
+  costs ≈ 30 ns since 0.9.33 (verified: 26–32 ns; 0.9.32: 0.97–0.99 µs): `index_id_rng()` became `get!(Xoshiro,
+  task_local_storage(), KEY)`; up to 0.9.32 it was `get!(task_local_storage(), KEY, Xoshiro())`, which built a fresh
+  entropy-seeded `Xoshiro()` on every call, paid by every `svd`, `qr` and `sim`. `Random.seed!` does not make ids
+  reproducible; `Random.seed!(ITensors.index_id_rng(), n)` does (verified).
 - Rewrite: `Index = NamedUnitRange{IndexName}` with `IndexName{uuid::UUID, tags::SortedDict{Symbol,Symbol}, plev}` (64
-  bytes, unlimited key => value tags; verified); a new one still costs ≈ 1 µs (`uuid4(RandomDevice())`, measured).
+  bytes, unlimited key => value tags; verified). Since 0.16.12 the UUID comes from a task-local `Xoshiro`,
+  `ITensorBase.uniquename_rng()` (seed it for reproducible names), not `RandomDevice()`: a new Index costs ≈ 0.21 µs
+  instead of ≈ 1.05 µs (measured back to back).
 
 ## Operations and their invariants
 
@@ -118,7 +121,7 @@ against permuting C. (3) `permutedims` (Strided.jl), reshape, `@strided mul!` �
 | C(i,k) = A(i,j)·B(j,k), all dims n, vs `mul!` (verified) | a fixed ≈ 0.5–0.6 / 0.37–0.39 / 1.3–1.4 µs per call: 46× / 31–34× / 40–43× at n = 2, ≈ 6× at 8, 1.4× / 1.8–1.9× / 1.6× at 32; from n ≈ 128 within 1.0–1.45×, the cost of allocating the result (an allocating `a * b` costs the same, measured) |
 | A(i,j,k)·B(k,l,j,m), contracted modes out of order, n = 24 (verified) | 3.7–4.2× / 11.6–15.9× / 3.4–5.9× the bare gemm of the same shape (aligned operands: 1.04–1.08×): the permutation itself takes ≈ 0.16 / 0.6–0.85 / 0.8–1.7 ms next to a gemm of 0.05 / 0.06 / 0.33 ms |
 | M(i,j)·N(j,k)·v(k), n = 1000 (verified) | left fold 1e9 + 1e6 flops, 7.8 / 4.5 / 23 ms; `sequence = "automatic"` → `[1, [2, 3]]`, 2e6 flops, 0.24 / 0.28 / 1.3 ms (16–33×) |
-| rewrite (ITensorBase `*`, Mac unless noted) | the same: 0.56–0.75 µs at 2×2 in the example, 12–13× `mul!` (x86-64 PC: 0.34 µs, 15×; verified); in a function 0.52 µs with 0.16.10 vs 0.58–0.60 µs with 0.16.4, 4.4× the bare gemm for the permuting case with both (measured back to back, 4 Dec) |
+| rewrite (ITensorBase `*`, Mac unless noted) | the same: 0.56–0.75 µs at 2×2 in the example, 12–13× `mul!` (x86-64 PC: 0.34 µs, 15×; verified); in a function 0.52 µs with 0.16.10 vs 0.58–0.60 µs with 0.16.4, 4.4× the bare gemm for the permuting case with both (measured back to back, 4 Dec); 0.16.12: 0.67 µs, 15×, in the example (Mac under load, 15 Dec) |
 
 - **Order**: `A * B * C`, `contract(As)` and the rewrite's multi-argument `*` are **left folds**.
   `contract(As; sequence = "automatic")` or the global `ITensors.enable_contraction_sequence_optimization()` call
@@ -261,10 +264,10 @@ equals the Kronecker sum to 1e-15 (verified). `qn_svdMPO` does one SVD per QN se
 one block per sector.
 
 - `splitblocks`: splitting link blocks to size 1 makes MPO tensors sparser (the paper kept it optional, p.40; the
-  docstring now calls it the default). At ITensorMPS 0.4.2 the keyword of `MPO(os, sites; splitblocks)` has **no effect
-  for QN sites** (the QN branch returns before splitting; for dense sites splitting is a no-op): the default and
-  `splitblocks = false` gave the same 120 stored blocks, `splitblocks(linkinds, H)` gave 244 blocks of size 1
-  (verified).
+  docstring now calls it the default). At ITensorMPS 0.4.2–0.4.3 the keyword of `MPO(os, sites; splitblocks)` has
+  **no effect for QN sites** (the QN branch returns before splitting; for dense sites splitting is a no-op): the
+  default and `splitblocks = false` gave the same 120 stored blocks, `splitblocks(linkinds, H)` gave 244 blocks of
+  size 1 (verified).
 - Alternatives: ITensorMPOConstruction.jl (`MPO_new`): "QR" is "guaranteed to produce MPOs of minimal bond dimension in
   all cases", "VC" (vertex cover) is sparser; OpSum.jl (unregistered): exact MPOs with irrep (SU(2)) bonds as
   TensorMaps.
@@ -335,7 +338,7 @@ ITensorBase).
 - **TensorAlgebra**: `contract(a1, labels1, a2, labels2; alg) -> (a, labels)` with labels of any type, lowered to
   bipartitioned permutations and `contractpermopadd!(alg, …)`; the algorithm is a value (`MatricizeContract()` = TTGT,
   `TensorOperationsContract(; backend, allocator)`), and "A new algorithm implements `contractpermopadd!` with the
-  algorithm as its first argument" (0.23.17 docstring); array families overload that method for their own types
+  algorithm as its first argument" (0.23.17–0.23.27 docstring); array families overload that method for their own types
   (GradedArrays does for `MatricizeContract`). Matricization is a set of per-type hooks (`matricizeopcopy`,
   `matricizeopview`, `allocate_output`, `unmatricize`): a dense array becomes a reshape view when its dimensions are
   already in order, others are copied, GradedArrays fuses sectors. 0.23.17 also folds conjugation into contraction:
@@ -346,10 +349,10 @@ ITensorBase).
   `fU1 = U1 × fZ2`, any TensorKitSectors sector "such as the anyons"); `Index([U1(0) => 2, U1(1) => 3])`; `dual`
   replaces arrows: `conj(x) * y` contracts, two non-dual copies error "Contracted axes do not match" (verified). A
   `GradedArray` is "An array over graded axes, storing only the symmetry-allowed blocks. Its legs are split into a
-  codomain and a domain group, so it can also be read as a map between spaces" (0.17.24 docstring): one matricized
-  buffer in TensorKit's layout, block diagonal over coupled sectors, codomain legs fused to rows and domain legs to
-  columns; permutations (fusion-tree recombination with braiding and fermion signs) and fermionic twists wrap that
-  buffer as a TensorKit `TensorMap` and call TensorKit (`arxiv-2508-10076`).
+  codomain and a domain group, so it can also be read as a map between spaces" (0.17.24–0.17.32 docstring): one
+  matricized buffer in TensorKit's layout, block diagonal over coupled sectors, codomain legs fused to rows and domain
+  legs to columns; permutations (fusion-tree recombination with braiding and fermion signs) and fermionic twists wrap
+  that buffer as a TensorKit `TensorMap` and call TensorKit (`arxiv-2508-10076`).
 - **Convergence with QuantumKitHub**: GradedArrays is "built on top of, and compatible with, TensorKit.jl",
   factorizations are MatrixAlgebraKit's, and OpSum.jl emits TensorKit `TensorMap`s (with an MPSKit extension).
   FusionTensors.jl (explicit Clebsch–Gordan tensors, LRU-cached recoupling) is stuck on GradedArrays 0.5: TensorKit's
@@ -422,7 +425,7 @@ gauge-aware rules.
 
 ## Old code to new
 
-| Old (paper, blog posts, model memory) | Classic 0.9.32 / ITensorMPS 0.4.2 | Rewrite (ITensorBase 0.16) |
+| Old (paper, blog posts, model memory) | Classic 0.9.33 / ITensorMPS 0.4.3 | Rewrite (ITensorBase 0.16) |
 |---|---|---|
 | `randomITensor`, `randomMPS(s, χ)`, `productMPS(s, st)`, `randomMPO` | `random_itensor`, `random_mps(s; linkdims = χ)`, `MPS(s, st)`, `random_mpo` (the old names still work) | `randn(i, j)`; no MPS (planned: `MPS(state, sites)`, `random_mps(...; maxdim)`) |
 | MPS code via `using ITensors` alone | `using ITensors, ITensorMPS` (moved in 2024) | — |
@@ -444,5 +447,5 @@ and U(1), DMRG rebuilt from its parts), `04_truncation` (cutoff semantics, the S
 svd and qr fail), `07_rewrite_basics` (ITensorBase, TensorAlgebra, svd_trunc, graded U(1)), `08_bp_networks` (BP on a
 tree and a grid, BP from scratch). The classic examples use the folder's Project.toml + Manifest.toml; `07` uses
 `next/`, whose `setup.jl` adds General and the ITensor registry to the depot before `Pkg.instantiate()`. Each runs in
-7–73 s on an Apple silicon Mac or an x86-64 PC (4 Dec) and in 30–230 s on a Jetson AGX Orin (29 Nov), mostly
+7–73 s on an Apple silicon Mac or an x86-64 PC (4 and 15 Dec) and in 30–230 s on a Jetson AGX Orin (29 Nov), mostly
 first-call compilation.

@@ -14,16 +14,16 @@ Reference library: `flatbuffers-source` (docs/source: schema, evolution, flatc, 
 `mcap-source` (MCAP well-known encodings registry + `python/mcap-protobuf-support`), `foxglove-schemas-source` (Foxglove message schemas in proto, fbs and ros2). `library_search` them for exact
 rules and signatures.
 
-## 0. Versions (as of 4 Dec 2026, verify)
+## 0. Versions (as of 15 Dec 2026, verify)
 
 | Tool | Version | Get it |
 |---|---|---|
-| FlatBuffers (`flatc`, C++ headers, Python, Rust crate) | **25.12.19** (also a 2026-02 re-tag `v25.12.19-2026-02-06-03fffb2`) | conda-forge `flatbuffers` (flatc + headers), `python-flatbuffers`; PyPI `flatbuffers`; crate `flatbuffers` |
-| flatcc (C) | **0.6.4** (16 Sep 2026; 0.6.2/0.6.3 Jul 2026, after a 4-year gap) | not on conda-forge: build from the tag (§2) |
+| FlatBuffers (`flatc`, C++ headers, Python, Rust crate) | **26.12.11** (12 Dec 2026; 25.12.19 before it): verifier hardening in several languages, Rust fallible `try_*` builder API, Python drops Python 2. Wire format and `.bfbs` unchanged (tested: byte-identical `.bfbs`, same `--conform` results, generated Python differs only by new `Create<Field>Vector` helpers) | conda-forge `flatbuffers` (flatc + headers), `python-flatbuffers` 26.12.11; PyPI `flatbuffers`; crate `flatbuffers` 26.12.11 |
+| flatcc (C) | **0.6.4** (16 Sep 2026; 0.6.2/0.6.3 Jul 2026, after a 4-year gap); no release since (Dec 2026). It implements the format itself, not a FlatBuffers version: 0.6.4 reads and writes 26.12.11 buffers | not on conda-forge: build from the tag (§3) |
 | Protobuf | **v36.2** (protoc 36.2 / Python 7.36.2, 17 Sep 2026); v37.0 in RC | conda-forge `libprotobuf` + `protobuf` (7.36.2 / `libprotoc 36.2` since Dec 2026; was 7.35.1, which the tests below used); PyPI `protobuf` (upb backend) |
 | nanopb | **0.4.9.3** (11 Nov 2026, security fixes for callbacks/oneofs/fixed arrays: upgrade) | PyPI `nanopb` = generator only; C runtime (`pb_encode.c`, …) from the git tag |
 | buf | v1.76.0 (GitHub, 3 Dec 2026); conda-forge `buf` 1.66.0 | `pixi exec --spec buf buf …` |
-| Foxglove schemas | `foxglove-schemas-protobuf` / `-flatbuffer` 0.4.0 (PyPI, Jul 2026), SDK 0.32.1 (`foxglove-sdk`; schemas in its repo add `PackedElementField` `FLOAT16 = 9`, which the 0.4.0 packages lack) | ready-made PointCloud, FrameTransform, CompressedImage, Log … ; SDK Python: `foxglove.messages` (`foxglove.schemas` is deprecated) |
+| Foxglove schemas | `foxglove-schemas-protobuf` / `-flatbuffer` 0.4.0 (PyPI, Jul 2026), SDK 0.32.2 (`foxglove-sdk`, 9 Dec 2026; schemas unchanged since 0.32.1, which added `PackedElementField` `FLOAT16 = 9`, missing in the 0.4.0 packages) | ready-made PointCloud, FrameTransform, CompressedImage, Log … ; SDK Python: `foxglove.messages` (`foxglove.schemas` is deprecated) |
 
 ## 1. Choosing
 
@@ -58,6 +58,8 @@ Same message in each format (`robocodec.py`; Python 3.13, 200-rep best of 3; num
 - `mcap-ros2-support` 0.7.0 (Dec 2026) compiles each schema once and unpacks primitive arrays in one call: its
   decode is ~6× faster (re-measured 4 Dec, 0.6.0 and 0.7.0 interleaved), encode unchanged. The other rows were
   re-measured on the Core Ultra 9 285K the same day within ~5 %; the M2 Max numbers are from 13 Nov (it was loaded).
+  15 Dec: FlatBuffers 25.12.19 and 26.12.11 interleaved give the same speed (M2 Max 20.6–21.7 / 7.4–7.7 µs, Core
+  Ultra 9 285K 14.9–16.0 / 5.3–5.5 µs) and identical bytes; the other rows stayed within ~10 % of the table.
 - In Python the cost is **per element conversion**: protobuf `points.extend(arr.tolist())` dominates encode; the
   upb decode is fast but `np.asarray(f.points)` copies element-wise. FlatBuffers and hand CDR decode to a numpy
   **view** of the receive buffer. To make protobuf fast, use a `bytes` field with raw little-endian floats (what
@@ -80,11 +82,13 @@ file_identifier "RBFR";                                   // 4 bytes at offset 4
 flatc --python --gen-object-api -o gen robot.fbs          # also --cpp, --rust, --ts, --go, --jsonschema …
 flatc --binary --schema --bfbs-comments --bfbs-builtins -o gen robot.fbs   # robot.bfbs (reflection) for MCAP
 flatc --conform robot_v1.fbs robot_v2.fbs                 # evolution check: exit 0 or "schemas don't conform"
+flatc --json robot.fbs -- frame.bin                       # binary → frame.json; the `--` is required (exit 1 without);
+                                                          # schemas without file_identifier also need --raw-binary
 ```
 - **Evolution** (docs/source/evolution.md): add new table fields **only at the end** (or give every field an
   `(id: n)`), never remove a field (mark `(deprecated)`), renames are free (names are not on the wire), structs can
   never change, and changing a default changes what old buffers read (defaults are not stored: the docs'
-  "Changing Defaults" example). Tested: inserting a field before `pose` →
+  "Changing Defaults" example). Tested (flatc 25.12.19 and 26.12.11): inserting a field before `pose` →
   `schemas don't conform: field renamed to different type … (renamed from …pose)`, exit 1; appending → exit 0.
 - **Verify every buffer from the network** before reading (offsets in a hostile buffer point anywhere): C++
   `flatbuffers::Verifier` / `VerifyRobotFrameBuffer`, flatcc `robot_fb_RobotFrame_verify_as_root(buf, len)` (tested:
@@ -95,12 +99,15 @@ flatc --conform robot_v1.fbs robot_v2.fbs                 # evolution check: exi
   vectors only; for a struct vector copy raw bytes (`StartVector(12, n, 4)`, write `arr.tobytes()` at
   `b.head`, set `vectorNumElems`, `EndVector()`). Zero-copy read of it:
   `o = f._tab.Offset(8); np.frombuffer(buf, "<f4", count=3*f._tab.VectorLen(o), offset=f._tab.Vector(o))`.
-  The Python package has no `reflection` module: generate it with `flatc --python reflection/reflection.fbs`.
+  The Python package has no `reflection` module (still true in 26.12.11): generate it with `flatc --python
+  reflection/reflection.fbs`. flatc 26 also generates `RobotFrameCreatePointsVector(builder, objs)` (packs struct
+  objects one by one: fine for small vectors, use the raw-bytes copy for clouds) and the runtime adds
+  `Builder.CreateVectorOfTables(offsets)`.
 - Alignment: the C/C++ verifiers check alignment relative to the buffer start, and C/C++ readers want the buffer
   itself aligned (8 bytes with doubles): `flatcc_builder_finalize_aligned_buffer`, and copy network payloads into
   aligned memory before reading in place.
 
-### flatcc (C) — tested 0.6.4 on macOS arm64 and Linux x86_64
+### flatcc (C) — tested 0.6.4 on macOS arm64 and Linux x86_64 (and against FlatBuffers 26.12.11 on macOS)
 ```sh
 cmake -S flatcc-0.6.4 -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFLATCC_TEST=OFF -DFLATCC_INSTALL=ON \
       -DCMAKE_INSTALL_PREFIX=$PWD/flatcc-install && cmake --build build && cmake --install build

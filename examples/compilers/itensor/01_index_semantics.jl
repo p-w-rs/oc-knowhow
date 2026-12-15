@@ -1,11 +1,11 @@
 # env: julia
 # expect-contains: OK
 # timeout: 300
-# Shows: what an Index is in ITensors.jl 0.9.32 and what its identity buys: == compares id, prime level and tags (not the
-# arrow, not the dimension); addition and element access ignore index order; * contracts equal indices and orders the
+# Shows: what an Index is in ITensors.jl 0.9.33 and what its identity buys: == compares id, prime level and tags (not
+# the arrow, not the dimension); addition and element access ignore index order; * contracts equal indices and orders the
 # result as A's free indices then B's; mismatches raise errors instead of silently misaligning; tags are silently cut to
 # 4 tags of 16 characters (which can make intended-distinct indices equal); QN arrows; combiner, delta and EmptyStorage;
-# ids come from a task-local RNG that Random.seed! does not touch, and creating an Index costs about a microsecond.
+# ids come from a task-local RNG that Random.seed! does not touch; a new Index costs ~30 ns (~1 µs up to 0.9.32).
 using ITensors, LinearAlgebra, Printf, Random
 using ITensors.NDTensors: NDTensors
 
@@ -87,7 +87,8 @@ Random.seed!(ITensors.index_id_rng(), 42); id4 = id(Index(2))
 @assert id3 == id4                                      # seeding the id RNG itself makes ids reproducible
 println("Random.seed!(42) twice -> ids equal: ", id1 == id2, "; seeding ITensors.index_id_rng() twice -> ", id3 == id4)
 
-# --- cost of a new Index: index_id_rng() builds a fresh Xoshiro() on every call (get! evaluates its default eagerly)
+# --- cost of a new Index: since 0.9.33 index_id_rng() is get!(Xoshiro, task_local_storage(), key) and builds its Xoshiro
+# once per task; 0.9.32 wrote get!(task_local_storage(), key, Xoshiro()), a fresh Xoshiro() (~1 µs) on every call
 function per_call(f, n)
     f()
     return @elapsed(for _ in 1:n
@@ -102,5 +103,5 @@ t_rand = let rng = ITensors.index_id_rng()
 end
 @printf("Index(2) %.0f ns; index_id_rng() %.0f ns; Xoshiro() %.0f ns; rand(rng, UInt64) %.1f ns\n",
     1e9t_index, 1e9t_idrng, 1e9t_xoshiro, 1e9t_rand)
-@assert t_index > 20t_rand && t_idrng > 0.5t_xoshiro
+@assert t_idrng < 0.1t_xoshiro && t_index < 0.2t_xoshiro  # the RNG is reused now
 println("OK")

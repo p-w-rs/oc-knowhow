@@ -8,7 +8,7 @@ description: Hub for deep-learning tensor compilers as they are in Nov 2026 — 
 This hub compares the systems and routes to the detailed skills. Pins (Nov 2026; every skill states its own):
 TVM **0.27.0.post1** with apache-tvm-ffi **0.1.14.post0**; tinygrad master **`20b7190`** (PyPI 0.14.0 is 1499
 commits older, and master still reports version 0.14.0: check the commit, not the version); JAX/jaxlib **0.12.1** =
-XLA `97b8433` + StableHLO **1.25.3** + Shardy `57fffc2`; IREE **3.14.0**. Library ids (cite them; `library_search`
+XLA `97b8433` + StableHLO **1.25.3** + Shardy `57fffc2`; IREE **3.15.0**. Library ids (cite them; `library_search`
 with `sources=[...]`): `tvm-source`, `tvm-ffi-source`, `tinygrad-source`, `stablehlo-source`, `xla-source`,
 `jax-source`, `shardy-source`, `iree-source`, the MLIR docs `mlir-langref`, `mlir-ods`, `mlir-pass-infra`,
 `mlir-linalg`, `mlir-bufferization`, and the papers listed at the end.
@@ -150,7 +150,7 @@ NVIDIA validated for all four on sm_87 (Jetson AGX Orin), sm_90 (H100), sm_100 (
 with the caveats in the table; AMD on an Instinct MI350X (gfx950): tinygrad, IREE and XLA (through JAX's ROCm plugin)
 ran there, TVM's wheel only compiles for it; Metal on Apple silicon.
 
-| Target | TVM 0.27 | tinygrad | XLA | IREE 3.14 |
+| Target | TVM 0.27 | tinygrad | XLA | IREE 3.15 |
 |---|---|---|---|---|
 | x86 / Arm CPU | LLVM (also a C target) | Clang, LLVM, x86 machine code, TCC, LVP (Mesa NIR on llvmpipe) | XLA:CPU (YNNPACK, oneDNN, MLIR emitters) | `llvm-cpu` |
 | NVIDIA | CUDA (NVRTC or nvcc), NVPTX, TIRx for Hopper/Blackwell; the Linux wheels need a CUDA 13 runtime on the loader path (**tvm-backends**) | NV (own driver: opened on RTX Blackwell with drivers 580, 615, 620 without root; not on a Jetson or in GPU containers), CUDA (ran on all four GPUs) | XLA:GPU (the main GPU backend) | `cuda` (Linux compiler wheel); arch only from `--iree-cuda-target` (default `sm_60`); sm_87 and sm_120 ran and matched JAX; no Hopper/datacenter-Blackwell target: `sm_90`/`sm_90a`/`sm_100`/`sm_100a`/`sm_103` fail with "missing GPU target in #hal.executable.target", `sm_80` PTX runs there via the driver JIT (correct, no new instructions) |
@@ -230,7 +230,7 @@ Ideas the pinned systems have only in part; details, a coverage matrix and NumPy
 - *Tile-level communication* (`arxiv-2503-20313`): notify/wait with acquire/release; XLA has windowed einsum (off by
   default), experimental Triton collective kernels and a symmetric-memory mode.
 - *Launch overhead* (`grace-osdi26`): graphability rewrites, parameter indirection, per-region cost–benefit; compare
-  XLA's command-buffer updates, IREE's binding tables (not on its CUDA graphs at 3.14.0), tinygrad's HCQ programs.
+  XLA's command-buffer updates, IREE's binding tables (not on its CUDA graphs at 3.15.0), tinygrad's HCQ programs.
 - *Spatial accelerators* (`arxiv-2404-04815`): composable typed schedules; no pinned system targets HLS.
 
 ## Tensor networks

@@ -124,7 +124,7 @@ cuda-cudart = "*"
 cuda-cudart-dev = "*"
 libnvjitlink = "13.0.*"
 
-# OpenXLA: JAX 0.12.1 (built from XLA 97b8433 with StableHLO dc47f83) and IREE 3.14.
+# OpenXLA: JAX 0.12.1 (built from XLA 97b8433 with StableHLO dc47f83) and IREE 3.15.
 [feature.openxla.dependencies]
 python-flatbuffers = "*"
 onnx = "*"
@@ -137,8 +137,8 @@ XLA_PYTHON_CLIENT_PREALLOCATE = "false"
 [feature.openxla.pypi-dependencies]
 jax = "==0.12.1"
 jaxlib = "==0.12.1"
-iree-base-compiler = "==3.14.0"
-iree-base-runtime = "==3.14.0"
+iree-base-compiler = "==3.15.0"
+iree-base-runtime = "==3.15.0"
 
 [feature.openxla.target.linux-64-cuda.pypi-dependencies]
 jax-cuda13-plugin = { version = "==0.12.1", extras = ["with-cuda"] }

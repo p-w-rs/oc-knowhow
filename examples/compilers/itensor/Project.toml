@@ -13,7 +13,7 @@ TensorOperations = "6aa20fa7-93e2-5fca-9bc0-fbd0db3c71a2"
 Zygote = "e88e6eb3-aa80-5325-afca-941959d7151f"
 
 [compat]
-ITensorMPS = "=0.4.2"
+ITensorMPS = "=0.4.3"
 ITensorNetworks = "=0.22.0"
-ITensors = "=0.9.32"
+ITensors = "=0.9.33"
 TensorOperations = "=5.8.5"
