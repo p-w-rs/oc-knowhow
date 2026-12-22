@@ -216,7 +216,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libuuid-2.42.4-hcfc3c73_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libxcrypt-4.4.38-h280c20c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libzlib-1.3.2-h25fd6f3_3.conda
-      - conda: https://conda.anaconda.org/conda-forge/linux-64/ml_dtypes-0.6.0-np2py312h748b537_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/ml_dtypes-0.7.0-np2py312h748b537_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ncurses-6.6-hdb14827_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/numpy-2.5.5-py312he827f4e_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/onnx-1.23.2-py312ha24bd85_3.conda
@@ -239,13 +239,12 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/23/cd/066e86230ae37ed0be70aae89aabf03ca8d9f39c8aea0dec8029455b5540/opt_einsum-3.4.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/63/90/6ff27c51857224b6dc89a5b4d5b61cb921ef7e7294e895df74f853d8daa4/jax-0.12.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/b3/a8/73652ef5337815ae375324b4baad7584d32cc534d5d60cee27161c72f1d4/iree_base_core-3.15.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/c6/d3/731b1ff0f9f9032d1b85903208999f548aa1fac4a9efcb31a992864fb8ca/iree_base_compiler-3.15.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
-      - pypi: https://files.pythonhosted.org/packages/df/64/ff35eb9e54894cf471ff4716abd3c81eb0a0626869217ce3e6ba4ccf17d7/scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/86/2ee4195b411e66a1e38f3df808876a20842026698cbb389201047d73ab06/jaxlib-0.12.2-cp312-cp312-manylinux_2_27_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/e2/68/b61c57ace4afff186c889b476407b9c09046e75095c5f1d502fa70f4118d/iree_base_runtime-3.15.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
-      - pypi: https://files.pythonhosted.org/packages/f5/43/762ac1c94ac146e6a4f8cca9b34e1cdf9e4a1bd8a4994ae733086d4c898d/jaxlib-0.12.1-cp312-cp312-manylinux_2_27_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/fa/51/26b9546c25a222febbb00288c3fcb5919ec12ac237cdeb8bd160404c145f/jax-0.12.2-py3-none-any.whl
       linux-64-cuda:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/binutils_impl_linux-64-2.46.1-default_hfdba357_103.conda
@@ -279,7 +278,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libuuid-2.42.4-hcfc3c73_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libxcrypt-4.4.38-h280c20c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libzlib-1.3.2-h25fd6f3_3.conda
-      - conda: https://conda.anaconda.org/conda-forge/linux-64/ml_dtypes-0.6.0-np2py312h748b537_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/ml_dtypes-0.7.0-np2py312h748b537_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/ncurses-6.6-hdb14827_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/numpy-2.5.5-py312he827f4e_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/onnx-1.23.2-py312ha24bd85_3.conda
@@ -308,11 +307,10 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/37/0b/a5a498188dc541d00782394e28be7cbac5065f8334f44c9f7d5f64952456/nvidia_cuda_cupti-13.5.25-py3-none-manylinux_2_25_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/63/90/6ff27c51857224b6dc89a5b4d5b61cb921ef7e7294e895df74f853d8daa4/jax-0.12.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/74/5d/674525ba89232e9f7ae71f393ee97a7855e82728099ebda4c377901300e2/nvidia_nvshmem_cu13-3.8.0-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/75/20/c781872a206a9dc77cd08e2815a51108462c9c87a31a21e6f16f63395905/jax_cuda13_pjrt-0.12.2-py3-none-manylinux_2_27_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/78/4f/c5c926dbe0100e485c3ef86022ba3f6799fc57df6f9a73aaadeb7ab368fe/nvidia_cusolver-12.4.1.2-py3-none-manylinux_2_27_x86_64.whl
-      - pypi: https://files.pythonhosted.org/packages/97/72/80256eb020c24ea3547184e535ed735b24f6aff1b7ccd0bdfa8754167a48/jax_cuda13_pjrt-0.12.1-py3-none-manylinux_2_27_x86_64.whl
-      - pypi: https://files.pythonhosted.org/packages/9a/00/2cba9a651ce921ed1a8bb03224b1e450813e2a95ecc8b6e1391823124c17/jax_cuda13_plugin-0.12.1-cp312-cp312-manylinux_2_27_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/8a/ee/b56516a4b6b5d55894ea416ea6d88e2f50220c1d56e94c70ad9fc69e147c/jax_cuda13_plugin-0.12.2-cp312-cp312-manylinux_2_27_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/a7/7e/4aa67cca14e0558b5a151a692f5ffe609930cdfc20d16c7a584de68424d4/nvidia_cuda_cccl-13.3.5.0.6-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/a9/54/db4e7f650746265f61c05cf1f8f556dd8c6739b58c823fbc9a7d6fda3247/nvidia_cuda_nvrtc-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl
@@ -320,12 +318,12 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/c6/8f/f909edaadf9a7acf1b92f805a384b6984193bd595b45005f8e320d4170cf/nvidia_cufft-12.5.0.14-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/c6/d3/731b1ff0f9f9032d1b85903208999f548aa1fac4a9efcb31a992864fb8ca/iree_base_compiler-3.15.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/cc/1f/2321702b8d60b4b4dd18b957f61612dbac9cb1c07e940cf6582106b7c8b8/nvidia_nvjitlink-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/cf/86/2ee4195b411e66a1e38f3df808876a20842026698cbb389201047d73ab06/jaxlib-0.12.2-cp312-cp312-manylinux_2_27_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/d5/ac/fb3ca43f437405ce33bfd8ba64503148fdc9198265f26f8ecd1bd6e76338/nvidia_cuda_crt-13.5.37-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
-      - pypi: https://files.pythonhosted.org/packages/df/64/ff35eb9e54894cf471ff4716abd3c81eb0a0626869217ce3e6ba4ccf17d7/scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/e2/68/b61c57ace4afff186c889b476407b9c09046e75095c5f1d502fa70f4118d/iree_base_runtime-3.15.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/ef/6f/94535c450d44a68ef0b43d7a5e54c0e5ecda2ca3db7daec5d54c8d94e0d8/nvidia_cudnn_cu13-9.28.1.4-py3-none-manylinux_2_27_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/f4/80/e15e798abf9d8c1ac0482573d95ba45824f498276e94f5ce6d7cd0540b4e/nvidia_nccl_cu13-2.32.6-py3-none-manylinux_2_27_x86_64.whl
-      - pypi: https://files.pythonhosted.org/packages/f5/43/762ac1c94ac146e6a4f8cca9b34e1cdf9e4a1bd8a4994ae733086d4c898d/jaxlib-0.12.1-cp312-cp312-manylinux_2_27_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/fa/51/26b9546c25a222febbb00288c3fcb5919ec12ac237cdeb8bd160404c145f/jax-0.12.2-py3-none-any.whl
       linux-aarch64-cuda:
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/_openmp_mutex-4.5-20_gnu.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/binutils_impl_linux-aarch64-2.46.1-default_h5f4c503_103.conda
@@ -359,7 +357,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/libuuid-2.42.4-hd6fdeab_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/libxcrypt-4.4.38-h80f16a2_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/libzlib-1.3.2-hdc9db2a_3.conda
-      - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/ml_dtypes-0.6.0-np2py312ha060505_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/ml_dtypes-0.7.0-np2py312ha060505_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/ncurses-6.6-h2b6f883_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/numpy-2.5.5-py312hfb93532_1.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/onnx-1.23.2-py312hd1acd50_3.conda
@@ -381,31 +379,30 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/07/37/b65fe29f4dd0edb6c550916439bda4b351f1bda385740ebe29a4fcc1fead/dacite-1.9.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/08/b2/e50ec98e7d746d194aafab84dfb5a49b29ba1934441ddc613833ea0bdac7/nvidia_cudnn_cu13-9.28.1.4-py3-none-manylinux_2_27_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/18/1e/dfdb4b4861a7dfc9cac463c7c3d87ffbb0bf174da88bf97617b844a2417c/iree_base_runtime-3.15.0-cp312-abi3-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl
-      - pypi: https://files.pythonhosted.org/packages/1a/ad/1957a0d8c2e1d9d4f550ee604fed162c1cce730e32d36d1f96ac3d1d5b58/jax_cuda13_plugin-0.12.1-cp312-cp312-manylinux_2_27_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/1b/71/9cf160aff268332d07b1d46e9009c5f28d626d36bd17d9cdc462a0668384/nvidia_cusparse-12.9.4.2-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/1d/64/a71dc77eaca1623d1ff61f84045f2d21fb50a77796551e062bb8a989326d/nvidia_cufft-12.5.0.14-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/23/cd/066e86230ae37ed0be70aae89aabf03ca8d9f39c8aea0dec8029455b5540/opt_einsum-3.4.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/24/15/dd228f798cd01d7aeaf19d872b2b20f9aeafc1a7d8b6bfaa878b30b8d6f7/nvidia_nvjitlink-13.5.37-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
+      - pypi: https://files.pythonhosted.org/packages/33/6e/78fcb6b34a699bb7db104b2239dd6542ef3d83901ffeaf630f6f9e6467da/jax_cuda13_plugin-0.12.2-cp312-cp312-manylinux_2_27_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/34/be/7f0292cd72a191de04904e338a91e1f01e82618e11e2b5b55c123b62e339/iree_base_compiler-3.15.0-cp312-abi3-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/3d/f6/d8932b1f203884d7b834d5710c7df15c838d496b067de529a117d64815b1/nvidia_cublas-13.10.1.6-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/a3/a17ee2e50d4cdf0a18716d8ded8be8248430f768c87f6807d431681645c2/nvidia_nvshmem_cu13-3.8.0-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
+      - pypi: https://files.pythonhosted.org/packages/4d/4d/026a2cbbf50bd95da178bd337f36dd42f036d36ea4f5109485006cb98c67/jaxlib-0.12.2-cp312-cp312-manylinux_2_27_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/4e/9f/e8321dfd9dcd923c864213fed3da815da474800ead891a99b6322bdd2039/nvidia_cuda_nvrtc-13.5.37-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/4e/a6/3a56f727048af470e542df5cdc6cb64c39748438e24df9b694ef2cfd1270/nvidia_cuda_nvcc-13.5.37-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/62/69/72df99d6efa85017e7ef5404ecf33dffc28be0f876d16db898acab457eae/nvidia_cuda_cupti-13.5.25-py3-none-manylinux_2_25_aarch64.whl
-      - pypi: https://files.pythonhosted.org/packages/63/90/6ff27c51857224b6dc89a5b4d5b61cb921ef7e7294e895df74f853d8daa4/jax-0.12.1-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/75/9a/2e71719f31eaefe0e3a1706c4a1ded94e664bfd95ffca2b219a671faee01/scipy-1.18.1-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/80/38/566a08a71dac1eebb21fa439970eab971d372c94633c3b16b851b415a13d/nvidia_cusolver-12.4.1.2-py3-none-manylinux_2_27_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/81/dc/9a056ef9bd05c55ddaed3afce160702e4ce8303b9ec1b38066044c18dcd2/nvidia_cuda_cccl-13.3.5.0.6-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/98/c5/4ff6cec823fb775df3bb4d1b7ff87ab8b4d45477cff7e88a359f7a22cdac/nvidia_nccl_cu13-2.32.6-py3-none-manylinux_2_27_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/b3/a8/73652ef5337815ae375324b4baad7584d32cc534d5d60cee27161c72f1d4/iree_base_core-3.15.0-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/bb/9d/19c68a8b31521e42d45a4ac7e3334c27836fab9f2b68546dd818bba6b6bd/jax_cuda13_pjrt-0.12.1-py3-none-manylinux_2_27_aarch64.whl
+      - pypi: https://files.pythonhosted.org/packages/b4/2a/06665b207fcce871885e5064659105706f8509a4f06fd388ed199fc75c31/jax_cuda13_pjrt-0.12.2-py3-none-manylinux_2_27_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/d4/8d/d162f19bd57e25048b654337c6f811802abe46c3da0f7d7052a2dfd709e8/nvidia_cuda_runtime-13.5.37-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/d4/be/a152634e925a585dea74cd914cda6701307bfe1111c09d50a9a931de72e5/nvidia_nvvm-13.5.37-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
       - pypi: https://files.pythonhosted.org/packages/d7/7a/b851c96c150ab1cc57129f087c0c6513eb547b9934391f804877aae8ba6d/nvidia_cuda_crt-13.5.37-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
-      - pypi: https://files.pythonhosted.org/packages/f5/b6/a63b3abf05034c858786c92f73a761e5d3a58b08d0ff71a79509aaa54749/jaxlib-0.12.1-cp312-cp312-manylinux_2_27_aarch64.whl
+      - pypi: https://files.pythonhosted.org/packages/fa/51/26b9546c25a222febbb00288c3fcb5919ec12ac237cdeb8bd160404c145f/jax-0.12.2-py3-none-any.whl
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/compiler-rt21_osx-arm64-21.1.8-hb8825d9_2.conda
@@ -461,7 +458,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/llvm-openmp-23.1.6-hdb3d66b_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/llvm-tools-21-21.1.8-h4f3b2ec_2.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/llvm-tools-21.1.8-hdb3d66b_2.conda
-      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/ml_dtypes-0.6.0-np2py312h3775662_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/ml_dtypes-0.7.0-np2py312hfad6980_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/ncurses-6.6-he64c551_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/numpy-2.5.5-py312h5b140a5_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/onnx-1.23.2-py312hc930c17_3.conda
@@ -473,17 +470,16 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tapi-1600.0.11.8-hb561403_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.6.0-hc9dc16f_0.conda
-      - pypi: https://files.pythonhosted.org/packages/05/4a/78c6285577c375e7cf27277ea8ee6961224327f1e1a0c44af5f17f23635c/scipy-1.18.1-cp312-cp312-macosx_12_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/07/37/b65fe29f4dd0edb6c550916439bda4b351f1bda385740ebe29a4fcc1fead/dacite-1.9.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/23/cd/066e86230ae37ed0be70aae89aabf03ca8d9f39c8aea0dec8029455b5540/opt_einsum-3.4.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/5a/39/e9474ec651d90364010dee9e906dcccc2b8c11cdc4a20a2dc8d8ef6085fb/jaxlib-0.12.1-cp312-cp312-macosx_11_0_arm64.whl
-      - pypi: https://files.pythonhosted.org/packages/63/90/6ff27c51857224b6dc89a5b4d5b61cb921ef7e7294e895df74f853d8daa4/jax-0.12.1-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/54/f9/5e611ae26c8053eeb6dd9e1728eefd4a13feb55a71a2a951d389b13c52a5/jaxlib-0.12.2-cp312-cp312-macosx_11_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/64/4d/61499adf6959b49024b719378b66c4fc0262bbb30e8e9a15febfa6379992/iree_base_compiler-3.15.0-cp312-abi3-macosx_13_0_universal2.whl
       - pypi: https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/a8/cb/3bbad8ce9a84e4affa090940c748beb0ac0d1c7d0a3cfa52f757b97547a1/iree_base_runtime-3.15.0-cp312-abi3-macosx_13_0_universal2.whl
       - pypi: https://files.pythonhosted.org/packages/b3/a8/73652ef5337815ae375324b4baad7584d32cc534d5d60cee27161c72f1d4/iree_base_core-3.15.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/fa/51/26b9546c25a222febbb00288c3fcb5919ec12ac237cdeb8bd160404c145f/jax-0.12.2-py3-none-any.whl
   tinygrad:
     channels:
     - url: https://conda.anaconda.org/conda-forge/
@@ -543,7 +539,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/sysroot_linux-64-2.28-h4ee821c_9.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tabulate-0.10.0-pyhcf101f3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
-      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=534569e2e3e55abfd41f09e45629bd5b29100b37#534569e2e3e55abfd41f09e45629bd5b29100b37
+      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=e2ebbc571973fa1a81614152e97f3149fd0fe2c9#e2ebbc571973fa1a81614152e97f3149fd0fe2c9
       linux-64-cuda:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/binutils-2.46.1-default_h4852527_103.conda
@@ -607,7 +603,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/sysroot_linux-64-2.28-h4ee821c_9.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tabulate-0.10.0-pyhcf101f3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
-      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=534569e2e3e55abfd41f09e45629bd5b29100b37#534569e2e3e55abfd41f09e45629bd5b29100b37
+      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=e2ebbc571973fa1a81614152e97f3149fd0fe2c9#e2ebbc571973fa1a81614152e97f3149fd0fe2c9
       linux-aarch64-cuda:
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/_openmp_mutex-4.5-20_gnu.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/binutils-2.46.1-default_hf1166c9_103.conda
@@ -671,7 +667,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/sysroot_linux-aarch64-2.28-h585391f_9.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tabulate-0.10.0-pyhcf101f3_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
-      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=534569e2e3e55abfd41f09e45629bd5b29100b37#534569e2e3e55abfd41f09e45629bd5b29100b37
+      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=e2ebbc571973fa1a81614152e97f3149fd0fe2c9#e2ebbc571973fa1a81614152e97f3149fd0fe2c9
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/compiler-rt21_osx-arm64-21.1.8-hb8825d9_2.conda
@@ -723,7 +719,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tapi-1600.0.11.8-hb561403_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.6.0-hc9dc16f_0.conda
-      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=534569e2e3e55abfd41f09e45629bd5b29100b37#534569e2e3e55abfd41f09e45629bd5b29100b37
+      - pypi: git+https://github.com/tinygrad/tinygrad.git?rev=e2ebbc571973fa1a81614152e97f3149fd0fe2c9#e2ebbc571973fa1a81614152e97f3149fd0fe2c9
   tn:
     channels:
     - url: https://conda.anaconda.org/conda-forge/
@@ -2773,6 +2769,22 @@ packages:
   run_exports: {}
   size: 369809
   timestamp: 1792786261608
+- conda: https://conda.anaconda.org/conda-forge/linux-64/ml_dtypes-0.7.0-np2py312h748b537_1.conda
+  sha256: c14180877329c55b676a4753e6648042ed18c2b505607574cb31deaaadfca329
+  md5: b1b0c5791d6fb1615635ed44707b35af
+  depends:
+  - python
+  - __glibc >=2.17,<3.0.a0
+  - libgcc >=15
+  - libstdcxx >=15
+  - python_abi 3.12.* *_cp312
+  - numpy >=1.25,<3
+  license: MPL-2.0 AND Apache-2.0
+  purls:
+  - pkg:pypi/ml-dtypes?source=hash-mapping
+  run_exports: {}
+  size: 427975
+  timestamp: 1796849935440
 - conda: https://conda.anaconda.org/conda-forge/linux-64/mpc-1.4.1-ha2cb11d_0.conda
   sha256: ab81712f560a055277a23435b17c113e4aa8b2b15d31042dbc959e236cc5c528
   md5: 8ca4b2b9325e2d22aaf7639aaa5369a1
@@ -4499,6 +4511,21 @@ packages:
   run_exports: {}
   size: 337177
   timestamp: 1792786269931
+- conda: https://conda.anaconda.org/conda-forge/linux-aarch64/ml_dtypes-0.7.0-np2py312ha060505_1.conda
+  sha256: 6c4ddf0207e1ebf9218c66616b553fbaf5e3c6cb60067eaaccaa566445b3434e
+  md5: 6f6fea6da3e28359576ad4dc58589e1f
+  depends:
+  - python
+  - libstdcxx >=15
+  - libgcc >=15
+  - python_abi 3.12.* *_cp312
+  - numpy >=1.25,<3
+  license: MPL-2.0 AND Apache-2.0
+  purls:
+  - pkg:pypi/ml-dtypes?source=hash-mapping
+  run_exports: {}
+  size: 395367
+  timestamp: 1796849942603
 - conda: https://conda.anaconda.org/conda-forge/linux-aarch64/mpc-1.4.1-ha78d887_0.conda
   sha256: 2a6fa81a258a779725d517c95e2cccb922b35248de56b45c47fcd3601866a2c5
   md5: fcce51901e807b190876f56fc9192794
@@ -6824,6 +6851,21 @@ packages:
   run_exports: {}
   size: 246811
   timestamp: 1792786317299
+- conda: https://conda.anaconda.org/conda-forge/osx-arm64/ml_dtypes-0.7.0-np2py312hfad6980_1.conda
+  sha256: ae88eb0156cbf1f0ce052880c04e93fc190cca8a9e0ed1d9de28d36839bbf0d1
+  md5: d74e941b6bc4527df77120854aa2706c
+  depends:
+  - python
+  - libcxx >=22
+  - __osx >=11.0
+  - python_abi 3.12.* *_cp312
+  - numpy >=1.25,<3
+  license: MPL-2.0 AND Apache-2.0
+  purls:
+  - pkg:pypi/ml-dtypes?source=compressed-mapping
+  run_exports: {}
+  size: 312142
+  timestamp: 1796849950959
 - conda: https://conda.anaconda.org/conda-forge/osx-arm64/mpc-1.4.1-h071a35a_0.conda
   sha256: ccb7580b72883bd897d1f529c0c183e2aca25d75d354bebfb02cf224814dca77
   md5: f06264c9b5814a261bb3c8903f48cb66
@@ -7240,7 +7282,7 @@ packages:
     - zstd >=1.6.0,<1.7.0a0
   size: 388749
   timestamp: 1795494333013
-- pypi: git+https://github.com/tinygrad/tinygrad.git?rev=534569e2e3e55abfd41f09e45629bd5b29100b37#534569e2e3e55abfd41f09e45629bd5b29100b37
+- pypi: git+https://github.com/tinygrad/tinygrad.git?rev=e2ebbc571973fa1a81614152e97f3149fd0fe2c9#e2ebbc571973fa1a81614152e97f3149fd0fe2c9
   name: tinygrad
   version: 0.14.0
   requires_dist:
@@ -7295,52 +7337,6 @@ packages:
   - pyyaml ; extra == 'autogen'
   - mako ; extra == 'autogen'
   requires_python: '>=3.11'
-- pypi: https://files.pythonhosted.org/packages/05/4a/78c6285577c375e7cf27277ea8ee6961224327f1e1a0c44af5f17f23635c/scipy-1.18.1-cp312-cp312-macosx_12_0_arm64.whl
-  name: scipy
-  version: 1.18.1
-  sha256: e708533e8b2ae2497d65346538a7dcc92814410b25b81432eac66de0f2af8265
-  requires_dist:
-  - numpy>=2.0.0,<2.8
-  - pytest>=8.0.0 ; extra == 'test'
-  - pytest-cov ; extra == 'test'
-  - pytest-timeout ; extra == 'test'
-  - pytest-xdist ; extra == 'test'
-  - asv ; extra == 'test'
-  - mpmath ; extra == 'test'
-  - gmpy2 ; extra == 'test'
-  - threadpoolctl ; extra == 'test'
-  - scikit-umfpack ; extra == 'test'
-  - pooch ; extra == 'test'
-  - hypothesis>=6.30 ; extra == 'test'
-  - array-api-strict>=2.3.1 ; extra == 'test'
-  - cython ; extra == 'test'
-  - meson ; extra == 'test'
-  - ninja ; sys_platform != 'emscripten' and extra == 'test'
-  - scipy-doctest>=2.0.0 ; extra == 'test'
-  - sphinx>=5.0.0,<8.2.0 ; extra == 'doc'
-  - intersphinx-registry ; extra == 'doc'
-  - pydata-sphinx-theme>=0.15.2 ; extra == 'doc'
-  - sphinx-copybutton ; extra == 'doc'
-  - sphinx-design>=0.4.0 ; extra == 'doc'
-  - matplotlib>=3.5 ; extra == 'doc'
-  - numpydoc ; extra == 'doc'
-  - jupytext ; extra == 'doc'
-  - myst-nb>=1.2.0 ; extra == 'doc'
-  - pooch ; extra == 'doc'
-  - jupyterlite-sphinx>=0.19.1 ; extra == 'doc'
-  - jupyterlite-pyodide-kernel ; extra == 'doc'
-  - linkify-it-py ; extra == 'doc'
-  - tabulate ; extra == 'doc'
-  - click<8.3.0 ; extra == 'dev'
-  - spin ; extra == 'dev'
-  - mypy==1.19.1 ; extra == 'dev'
-  - pyrefly==0.63.0 ; extra == 'dev'
-  - typing-extensions ; extra == 'dev'
-  - types-psutil ; extra == 'dev'
-  - pycodestyle ; extra == 'dev'
-  - ruff>=0.12.0 ; extra == 'dev'
-  - cython-lint>=0.12.2 ; extra == 'dev'
-  requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/07/37/b65fe29f4dd0edb6c550916439bda4b351f1bda385740ebe29a4fcc1fead/dacite-1.9.3-py3-none-any.whl
   name: dacite
   version: 1.9.3
@@ -7407,26 +7403,6 @@ packages:
   - numpy
   - ml-dtypes
   requires_python: '>=3.11'
-- pypi: https://files.pythonhosted.org/packages/1a/ad/1957a0d8c2e1d9d4f550ee604fed162c1cce730e32d36d1f96ac3d1d5b58/jax_cuda13_plugin-0.12.1-cp312-cp312-manylinux_2_27_aarch64.whl
-  name: jax-cuda13-plugin
-  version: 0.12.1
-  sha256: 5ba8947a008e2f9504383a01577a1712df88922df2b03a89a78caeb2c2a76b5c
-  requires_dist:
-  - jax-cuda13-pjrt==0.12.1
-  - nvidia-cublas>=13.0.0.19 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-cuda-cupti>=13.0.48 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-cuda-nvcc>=13.0.48 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-cuda-runtime>=13.0.48 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-cudnn-cu13>=9.12.0.46,<10.0 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-cufft>=12.0.0.15 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-cusolver>=12.0.3.29 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-cusparse>=12.6.2.49 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-nccl-cu13>=2.27.7 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-nvjitlink>=13.0.39 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-cuda-nvrtc>=13.0.48 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-nvshmem-cu13>=3.3.20 ; sys_platform == 'linux' and extra == 'with-cuda'
-  - nvidia-nvvm ; extra == 'with-cuda'
-  requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/1b/71/9cf160aff268332d07b1d46e9009c5f28d626d36bd17d9cdc462a0668384/nvidia_cusparse-12.9.4.2-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
   name: nvidia-cusparse
   version: 12.9.4.2
@@ -7492,6 +7468,26 @@ packages:
   requires_dist:
   - nvidia-nvjitlink
   requires_python: '>=3'
+- pypi: https://files.pythonhosted.org/packages/33/6e/78fcb6b34a699bb7db104b2239dd6542ef3d83901ffeaf630f6f9e6467da/jax_cuda13_plugin-0.12.2-cp312-cp312-manylinux_2_27_aarch64.whl
+  name: jax-cuda13-plugin
+  version: 0.12.2
+  sha256: 5db101f6502195f816f05c7d9f4e3d779cc4154451c26a41c052f7216385ff46
+  requires_dist:
+  - jax-cuda13-pjrt==0.12.2
+  - nvidia-cublas>=13.0.0.19 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-cuda-cupti>=13.0.48 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-cuda-nvcc>=13.0.48 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-cuda-runtime>=13.0.48 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-cudnn-cu13>=9.12.0.46,<10.0 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-cufft>=12.0.0.15 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-cusolver>=12.0.3.29 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-cusparse>=12.6.2.49 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-nccl-cu13>=2.27.7 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-nvjitlink>=13.0.39 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-cuda-nvrtc>=13.0.48 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-nvshmem-cu13>=3.3.20 ; sys_platform == 'linux' and extra == 'with-cuda'
+  - nvidia-nvvm ; extra == 'with-cuda'
+  requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/34/be/7f0292cd72a191de04904e338a91e1f01e82618e11e2b5b55c123b62e339/iree_base_compiler-3.15.0-cp312-abi3-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl
   name: iree-base-compiler
   version: 3.15.0
@@ -7539,6 +7535,14 @@ packages:
   requires_dist:
   - nvidia-cuda-cccl
   requires_python: '>=3'
+- pypi: https://files.pythonhosted.org/packages/4d/4d/026a2cbbf50bd95da178bd337f36dd42f036d36ea4f5109485006cb98c67/jaxlib-0.12.2-cp312-cp312-manylinux_2_27_aarch64.whl
+  name: jaxlib
+  version: 0.12.2
+  sha256: 59dd1bd6cc5a776a7ac3f80f93db3d960f2bc3c54b263511621732da27d41507
+  requires_dist:
+  - numpy>=2.0
+  - ml-dtypes>=0.7.0
+  requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/4d/57/fef5632a5f84e3c8faec314a4b750e82c22b38ffcfa96cc3c4e7f1de91c3/apache_tvm_ffi-0.1.14.post0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl
   name: apache-tvm-ffi
   version: 0.1.14.post0
@@ -7561,158 +7565,19 @@ packages:
   - nvidia-cuda-runtime
   - nvidia-cuda-crt
   requires_python: '>=3'
-- pypi: https://files.pythonhosted.org/packages/5a/39/e9474ec651d90364010dee9e906dcccc2b8c11cdc4a20a2dc8d8ef6085fb/jaxlib-0.12.1-cp312-cp312-macosx_11_0_arm64.whl
+- pypi: https://files.pythonhosted.org/packages/54/f9/5e611ae26c8053eeb6dd9e1728eefd4a13feb55a71a2a951d389b13c52a5/jaxlib-0.12.2-cp312-cp312-macosx_11_0_arm64.whl
   name: jaxlib
-  version: 0.12.1
-  sha256: c5ac929cc5037fdb000ce5fc16d13a9e114819ac4d60a285b073a4ebc091b8d4
+  version: 0.12.2
+  sha256: 1a1a5e6062f1d9e2946f853beb75fd065ad5d75d166a03e3a0e6cc890838586a
   requires_dist:
-  - scipy>=1.14
   - numpy>=2.0
-  - ml-dtypes>=0.5.0
+  - ml-dtypes>=0.7.0
   requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/62/69/72df99d6efa85017e7ef5404ecf33dffc28be0f876d16db898acab457eae/nvidia_cuda_cupti-13.5.25-py3-none-manylinux_2_25_aarch64.whl
   name: nvidia-cuda-cupti
   version: 13.5.25
   sha256: d7e4d908315461b6ecbdadfd3c403cc796ed218b293ad117568c947e811cff28
   requires_python: '>=3'
-- pypi: https://files.pythonhosted.org/packages/63/90/6ff27c51857224b6dc89a5b4d5b61cb921ef7e7294e895df74f853d8daa4/jax-0.12.1-py3-none-any.whl
-  name: jax
-  version: 0.12.1
-  sha256: 617d896256e0e3781f5e6b0e5bcdbe49b038d63f69d37dd8de1edf0f1c9f0573
-  requires_dist:
-  - jaxlib<=0.12.1,>=0.12.1
-  - ml-dtypes>=0.5.0
-  - numpy>=2.2
-  - opt-einsum
-  - scipy>=1.15
-  - jaxlib==0.12.1 ; extra == 'minimum-jaxlib'
-  - jaxlib==0.12.0.1 ; extra == 'ci'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'tpu'
-  - libtpu==0.0.53.* ; extra == 'tpu'
-  - requests ; extra == 'tpu'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'cuda'
-  - jax-cuda12-plugin[with-cuda]<=0.12.1,>=0.12.1 ; extra == 'cuda'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'cuda12'
-  - jax-cuda12-plugin[with-cuda]<=0.12.1,>=0.12.1 ; extra == 'cuda12'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'cuda13'
-  - jax-cuda13-plugin[with-cuda]<=0.12.1,>=0.12.1 ; extra == 'cuda13'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'cuda12-local'
-  - jax-cuda12-plugin<=0.12.1,>=0.12.1 ; extra == 'cuda12-local'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'cuda13-local'
-  - jax-cuda13-plugin<=0.12.1,>=0.12.1 ; extra == 'cuda13-local'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm'
-  - jax-rocm7-plugin[device-all,with-rocm]==0.12.1.* ; extra == 'rocm'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7'
-  - jax-rocm7-plugin[device-all,with-rocm]==0.12.1.* ; extra == 'rocm7'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10'
-  - jax-rocm10-plugin[device-all,with-rocm]==0.12.1.* ; extra == 'rocm10'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx908'
-  - jax-rocm7-plugin[device-gfx908,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx908'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx90a'
-  - jax-rocm7-plugin[device-gfx90a,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx90a'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx942'
-  - jax-rocm7-plugin[device-gfx942,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx942'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx950'
-  - jax-rocm7-plugin[device-gfx950,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx950'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1010'
-  - jax-rocm7-plugin[device-gfx1010,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1010'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1011'
-  - jax-rocm7-plugin[device-gfx1011,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1011'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1012'
-  - jax-rocm7-plugin[device-gfx1012,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1012'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1030'
-  - jax-rocm7-plugin[device-gfx1030,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1030'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1031'
-  - jax-rocm7-plugin[device-gfx1031,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1031'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1032'
-  - jax-rocm7-plugin[device-gfx1032,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1032'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1033'
-  - jax-rocm7-plugin[device-gfx1033,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1033'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1034'
-  - jax-rocm7-plugin[device-gfx1034,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1034'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1035'
-  - jax-rocm7-plugin[device-gfx1035,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1035'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1036'
-  - jax-rocm7-plugin[device-gfx1036,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1036'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1100'
-  - jax-rocm7-plugin[device-gfx1100,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1100'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1101'
-  - jax-rocm7-plugin[device-gfx1101,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1101'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1102'
-  - jax-rocm7-plugin[device-gfx1102,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1102'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1103'
-  - jax-rocm7-plugin[device-gfx1103,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1103'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1150'
-  - jax-rocm7-plugin[device-gfx1150,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1150'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1151'
-  - jax-rocm7-plugin[device-gfx1151,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1151'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1152'
-  - jax-rocm7-plugin[device-gfx1152,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1152'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1153'
-  - jax-rocm7-plugin[device-gfx1153,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1153'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1200'
-  - jax-rocm7-plugin[device-gfx1200,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1200'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1201'
-  - jax-rocm7-plugin[device-gfx1201,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1201'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-device-gfx1250'
-  - jax-rocm7-plugin[device-gfx1250,with-rocm]==0.12.1.* ; extra == 'rocm7-device-gfx1250'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx908'
-  - jax-rocm10-plugin[device-gfx908,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx908'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx90a'
-  - jax-rocm10-plugin[device-gfx90a,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx90a'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx942'
-  - jax-rocm10-plugin[device-gfx942,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx942'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx950'
-  - jax-rocm10-plugin[device-gfx950,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx950'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1010'
-  - jax-rocm10-plugin[device-gfx1010,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1010'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1011'
-  - jax-rocm10-plugin[device-gfx1011,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1011'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1012'
-  - jax-rocm10-plugin[device-gfx1012,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1012'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1030'
-  - jax-rocm10-plugin[device-gfx1030,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1030'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1031'
-  - jax-rocm10-plugin[device-gfx1031,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1031'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1032'
-  - jax-rocm10-plugin[device-gfx1032,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1032'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1033'
-  - jax-rocm10-plugin[device-gfx1033,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1033'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1034'
-  - jax-rocm10-plugin[device-gfx1034,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1034'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1035'
-  - jax-rocm10-plugin[device-gfx1035,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1035'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1036'
-  - jax-rocm10-plugin[device-gfx1036,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1036'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1100'
-  - jax-rocm10-plugin[device-gfx1100,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1100'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1101'
-  - jax-rocm10-plugin[device-gfx1101,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1101'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1102'
-  - jax-rocm10-plugin[device-gfx1102,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1102'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1103'
-  - jax-rocm10-plugin[device-gfx1103,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1103'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1150'
-  - jax-rocm10-plugin[device-gfx1150,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1150'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1151'
-  - jax-rocm10-plugin[device-gfx1151,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1151'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1152'
-  - jax-rocm10-plugin[device-gfx1152,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1152'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1153'
-  - jax-rocm10-plugin[device-gfx1153,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1153'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1200'
-  - jax-rocm10-plugin[device-gfx1200,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1200'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1201'
-  - jax-rocm10-plugin[device-gfx1201,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1201'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm10-device-gfx1250'
-  - jax-rocm10-plugin[device-gfx1250,with-rocm]==0.12.1.* ; extra == 'rocm10-device-gfx1250'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'rocm7-local'
-  - jax-rocm7-plugin==0.12.1.* ; extra == 'rocm7-local'
-  - jaxlib<=0.12.1,>=0.12.1 ; extra == 'oneapi'
-  - jax-oneapi-plugin[with-oneapi]<=0.12.1,>=0.12.1 ; extra == 'oneapi'
-  - kubernetes ; extra == 'k8s'
-  - xprof ; extra == 'xprof'
-  requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/64/4d/61499adf6959b49024b719378b66c4fc0262bbb30e8e9a15febfa6379992/iree_base_compiler-3.15.0-cp312-abi3-macosx_13_0_universal2.whl
   name: iree-base-compiler
   version: 3.15.0
@@ -7730,52 +7595,10 @@ packages:
   requires_dist:
   - nvidia-cuda-cccl
   requires_python: '>=3'
-- pypi: https://files.pythonhosted.org/packages/75/9a/2e71719f31eaefe0e3a1706c4a1ded94e664bfd95ffca2b219a671faee01/scipy-1.18.1-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl
-  name: scipy
-  version: 1.18.1
-  sha256: 3c085faa2cfa879c5141df483f836f4d691045a078224a670fa570fa01612d89
-  requires_dist:
-  - numpy>=2.0.0,<2.8
-  - pytest>=8.0.0 ; extra == 'test'
-  - pytest-cov ; extra == 'test'
-  - pytest-timeout ; extra == 'test'
-  - pytest-xdist ; extra == 'test'
-  - asv ; extra == 'test'
-  - mpmath ; extra == 'test'
-  - gmpy2 ; extra == 'test'
-  - threadpoolctl ; extra == 'test'
-  - scikit-umfpack ; extra == 'test'
-  - pooch ; extra == 'test'
-  - hypothesis>=6.30 ; extra == 'test'
-  - array-api-strict>=2.3.1 ; extra == 'test'
-  - cython ; extra == 'test'
-  - meson ; extra == 'test'
-  - ninja ; sys_platform != 'emscripten' and extra == 'test'
-  - scipy-doctest>=2.0.0 ; extra == 'test'
-  - sphinx>=5.0.0,<8.2.0 ; extra == 'doc'
-  - intersphinx-registry ; extra == 'doc'
-  - pydata-sphinx-theme>=0.15.2 ; extra == 'doc'
-  - sphinx-copybutton ; extra == 'doc'
-  - sphinx-design>=0.4.0 ; extra == 'doc'
-  - matplotlib>=3.5 ; extra == 'doc'
-  - numpydoc ; extra == 'doc'
-  - jupytext ; extra == 'doc'
-  - myst-nb>=1.2.0 ; extra == 'doc'
-  - pooch ; extra == 'doc'
-  - jupyterlite-sphinx>=0.19.1 ; extra == 'doc'
-  - jupyterlite-pyodide-kernel ; extra == 'doc'
-  - linkify-it-py ; extra == 'doc'
-  - tabulate ; extra == 'doc'
-  - click<8.3.0 ; extra == 'dev'
-  - spin ; extra == 'dev'
-  - mypy==1.19.1 ; extra == 'dev'
-  - pyrefly==0.63.0 ; extra == 'dev'
-  - typing-extensions ; extra == 'dev'
-  - types-psutil ; extra == 'dev'
-  - pycodestyle ; extra == 'dev'
-  - ruff>=0.12.0 ; extra == 'dev'
-  - cython-lint>=0.12.2 ; extra == 'dev'
-  requires_python: '>=3.12'
+- pypi: https://files.pythonhosted.org/packages/75/20/c781872a206a9dc77cd08e2815a51108462c9c87a31a21e6f16f63395905/jax_cuda13_pjrt-0.12.2-py3-none-manylinux_2_27_x86_64.whl
+  name: jax-cuda13-pjrt
+  version: 0.12.2
+  sha256: dccd21849a3cf26779f8b5077fb42e08213fcd846191e349da3ce400de18dc1a
 - pypi: https://files.pythonhosted.org/packages/78/4f/c5c926dbe0100e485c3ef86022ba3f6799fc57df6f9a73aaadeb7ab368fe/nvidia_cusolver-12.4.1.2-py3-none-manylinux_2_27_x86_64.whl
   name: nvidia-cusolver
   version: 12.4.1.2
@@ -7807,21 +7630,12 @@ packages:
   - typing-extensions>=4.13
   - ninja ; extra == 'cpp'
   requires_python: '>=3.9'
-- pypi: https://files.pythonhosted.org/packages/97/72/80256eb020c24ea3547184e535ed735b24f6aff1b7ccd0bdfa8754167a48/jax_cuda13_pjrt-0.12.1-py3-none-manylinux_2_27_x86_64.whl
-  name: jax-cuda13-pjrt
-  version: 0.12.1
-  sha256: d98d4a601453f21d3b385daea4a54b0b5b4ee61007c95b2029f7db0b2a7fbe87
-- pypi: https://files.pythonhosted.org/packages/98/c5/4ff6cec823fb775df3bb4d1b7ff87ab8b4d45477cff7e88a359f7a22cdac/nvidia_nccl_cu13-2.32.6-py3-none-manylinux_2_27_aarch64.whl
-  name: nvidia-nccl-cu13
-  version: 2.32.6
-  sha256: ee63091d0c00f5a0419e04d7f59f6dd6ebd54b14931cb0f9e3a626b91243233d
-  requires_python: '>=3'
-- pypi: https://files.pythonhosted.org/packages/9a/00/2cba9a651ce921ed1a8bb03224b1e450813e2a95ecc8b6e1391823124c17/jax_cuda13_plugin-0.12.1-cp312-cp312-manylinux_2_27_x86_64.whl
+- pypi: https://files.pythonhosted.org/packages/8a/ee/b56516a4b6b5d55894ea416ea6d88e2f50220c1d56e94c70ad9fc69e147c/jax_cuda13_plugin-0.12.2-cp312-cp312-manylinux_2_27_x86_64.whl
   name: jax-cuda13-plugin
-  version: 0.12.1
-  sha256: 837d67f82308a9f1595595839d39c4d4fdc9ec7e826523596e71d8e9b8f00c25
+  version: 0.12.2
+  sha256: 44dc669039e72313508174274c207457f793f8390c4b57af3ada0cbd8b49c90f
   requires_dist:
-  - jax-cuda13-pjrt==0.12.1
+  - jax-cuda13-pjrt==0.12.2
   - nvidia-cublas>=13.0.0.19 ; sys_platform == 'linux' and extra == 'with-cuda'
   - nvidia-cuda-cupti>=13.0.48 ; sys_platform == 'linux' and extra == 'with-cuda'
   - nvidia-cuda-nvcc>=13.0.48 ; sys_platform == 'linux' and extra == 'with-cuda'
@@ -7836,6 +7650,11 @@ packages:
   - nvidia-nvshmem-cu13>=3.3.20 ; sys_platform == 'linux' and extra == 'with-cuda'
   - nvidia-nvvm ; extra == 'with-cuda'
   requires_python: '>=3.12'
+- pypi: https://files.pythonhosted.org/packages/98/c5/4ff6cec823fb775df3bb4d1b7ff87ab8b4d45477cff7e88a359f7a22cdac/nvidia_nccl_cu13-2.32.6-py3-none-manylinux_2_27_aarch64.whl
+  name: nvidia-nccl-cu13
+  version: 2.32.6
+  sha256: ee63091d0c00f5a0419e04d7f59f6dd6ebd54b14931cb0f9e3a626b91243233d
+  requires_python: '>=3'
 - pypi: https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl
   name: sympy
   version: 1.14.0
@@ -7879,10 +7698,10 @@ packages:
   - typing-extensions>=4.13
   - ninja ; extra == 'cpp'
   requires_python: '>=3.9'
-- pypi: https://files.pythonhosted.org/packages/bb/9d/19c68a8b31521e42d45a4ac7e3334c27836fab9f2b68546dd818bba6b6bd/jax_cuda13_pjrt-0.12.1-py3-none-manylinux_2_27_aarch64.whl
+- pypi: https://files.pythonhosted.org/packages/b4/2a/06665b207fcce871885e5064659105706f8509a4f06fd388ed199fc75c31/jax_cuda13_pjrt-0.12.2-py3-none-manylinux_2_27_aarch64.whl
   name: jax-cuda13-pjrt
-  version: 0.12.1
-  sha256: 9254643115322d339cf42e8b6587ffe3b2c03c234c97e80946a5d1ba9a898095
+  version: 0.12.2
+  sha256: 4207900384389106faf41e5392b941dba256152649bcbff583c15964824ce692
 - pypi: https://files.pythonhosted.org/packages/c6/8f/f909edaadf9a7acf1b92f805a384b6984193bd595b45005f8e320d4170cf/nvidia_cufft-12.5.0.14-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
   name: nvidia-cufft
   version: 12.5.0.14
@@ -7927,6 +7746,14 @@ packages:
   version: 13.5.37
   sha256: 280d7cb9649704145f074b8dbde500de04ce02d0872e066e20a83c17bcaa93eb
   requires_python: '>=3'
+- pypi: https://files.pythonhosted.org/packages/cf/86/2ee4195b411e66a1e38f3df808876a20842026698cbb389201047d73ab06/jaxlib-0.12.2-cp312-cp312-manylinux_2_27_x86_64.whl
+  name: jaxlib
+  version: 0.12.2
+  sha256: 02954632e47ea21f273ce14dede115f6fdf98917612369aaa0c029c23c601468
+  requires_dist:
+  - numpy>=2.0
+  - ml-dtypes>=0.7.0
+  requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/d4/8d/d162f19bd57e25048b654337c6f811802abe46c3da0f7d7052a2dfd709e8/nvidia_cuda_runtime-13.5.37-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
   name: nvidia-cuda-runtime
   version: 13.5.37
@@ -7947,52 +7774,6 @@ packages:
   version: 13.5.37
   sha256: 9ed2c565fdf3244fa6719769a80a466b85bfd4b1467ea339353bc91c971d09e0
   requires_python: '>=3'
-- pypi: https://files.pythonhosted.org/packages/df/64/ff35eb9e54894cf471ff4716abd3c81eb0a0626869217ce3e6ba4ccf17d7/scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
-  name: scipy
-  version: 1.18.1
-  sha256: f55fa87b6c612ecd6b058f167c53231b1d14e412efe361d3d6e38b3631c73218
-  requires_dist:
-  - numpy>=2.0.0,<2.8
-  - pytest>=8.0.0 ; extra == 'test'
-  - pytest-cov ; extra == 'test'
-  - pytest-timeout ; extra == 'test'
-  - pytest-xdist ; extra == 'test'
-  - asv ; extra == 'test'
-  - mpmath ; extra == 'test'
-  - gmpy2 ; extra == 'test'
-  - threadpoolctl ; extra == 'test'
-  - scikit-umfpack ; extra == 'test'
-  - pooch ; extra == 'test'
-  - hypothesis>=6.30 ; extra == 'test'
-  - array-api-strict>=2.3.1 ; extra == 'test'
-  - cython ; extra == 'test'
-  - meson ; extra == 'test'
-  - ninja ; sys_platform != 'emscripten' and extra == 'test'
-  - scipy-doctest>=2.0.0 ; extra == 'test'
-  - sphinx>=5.0.0,<8.2.0 ; extra == 'doc'
-  - intersphinx-registry ; extra == 'doc'
-  - pydata-sphinx-theme>=0.15.2 ; extra == 'doc'
-  - sphinx-copybutton ; extra == 'doc'
-  - sphinx-design>=0.4.0 ; extra == 'doc'
-  - matplotlib>=3.5 ; extra == 'doc'
-  - numpydoc ; extra == 'doc'
-  - jupytext ; extra == 'doc'
-  - myst-nb>=1.2.0 ; extra == 'doc'
-  - pooch ; extra == 'doc'
-  - jupyterlite-sphinx>=0.19.1 ; extra == 'doc'
-  - jupyterlite-pyodide-kernel ; extra == 'doc'
-  - linkify-it-py ; extra == 'doc'
-  - tabulate ; extra == 'doc'
-  - click<8.3.0 ; extra == 'dev'
-  - spin ; extra == 'dev'
-  - mypy==1.19.1 ; extra == 'dev'
-  - pyrefly==0.63.0 ; extra == 'dev'
-  - typing-extensions ; extra == 'dev'
-  - types-psutil ; extra == 'dev'
-  - pycodestyle ; extra == 'dev'
-  - ruff>=0.12.0 ; extra == 'dev'
-  - cython-lint>=0.12.2 ; extra == 'dev'
-  requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/e2/68/b61c57ace4afff186c889b476407b9c09046e75095c5f1d502fa70f4118d/iree_base_runtime-3.15.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
   name: iree-base-runtime
   version: 3.15.0
@@ -8013,21 +7794,140 @@ packages:
   version: 2.32.6
   sha256: 76e7aad00482092baf01e13e66f441d54c96b5cf1e3f143dee27db7f731d41ba
   requires_python: '>=3'
-- pypi: https://files.pythonhosted.org/packages/f5/43/762ac1c94ac146e6a4f8cca9b34e1cdf9e4a1bd8a4994ae733086d4c898d/jaxlib-0.12.1-cp312-cp312-manylinux_2_27_x86_64.whl
-  name: jaxlib
-  version: 0.12.1
-  sha256: 596a8a7772aa92e32c2c40967577c3ffea00645544e2166a54f50208b4003f42
+- pypi: https://files.pythonhosted.org/packages/fa/51/26b9546c25a222febbb00288c3fcb5919ec12ac237cdeb8bd160404c145f/jax-0.12.2-py3-none-any.whl
+  name: jax
+  version: 0.12.2
+  sha256: 5c9eb73a69fc0a5df30f81fa9f1b53e8299148a2fb47ccb22447554097951d1f
   requires_dist:
-  - scipy>=1.14
-  - numpy>=2.0
-  - ml-dtypes>=0.5.0
-  requires_python: '>=3.12'
-- pypi: https://files.pythonhosted.org/packages/f5/b6/a63b3abf05034c858786c92f73a761e5d3a58b08d0ff71a79509aaa54749/jaxlib-0.12.1-cp312-cp312-manylinux_2_27_aarch64.whl
-  name: jaxlib
-  version: 0.12.1
-  sha256: 1ff691a4b1cc5cf7f958ff95d21d3f00d9a6c44b522b8bbe93a57b021dc92429
-  requires_dist:
-  - scipy>=1.14
-  - numpy>=2.0
-  - ml-dtypes>=0.5.0
+  - jaxlib<=0.12.2,>=0.12.2
+  - ml-dtypes>=0.7.0
+  - numpy>=2.2
+  - opt-einsum
+  - jaxlib==0.12.2 ; extra == 'minimum-jaxlib'
+  - jaxlib==0.12.1 ; extra == 'ci'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'tpu'
+  - libtpu==0.0.55.* ; extra == 'tpu'
+  - requests ; extra == 'tpu'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'cuda'
+  - jax-cuda12-plugin[with-cuda]<=0.12.2,>=0.12.2 ; extra == 'cuda'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'cuda12'
+  - jax-cuda12-plugin[with-cuda]<=0.12.2,>=0.12.2 ; extra == 'cuda12'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'cuda13'
+  - jax-cuda13-plugin[with-cuda]<=0.12.2,>=0.12.2 ; extra == 'cuda13'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'cuda12-local'
+  - jax-cuda12-plugin<=0.12.2,>=0.12.2 ; extra == 'cuda12-local'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'cuda13-local'
+  - jax-cuda13-plugin<=0.12.2,>=0.12.2 ; extra == 'cuda13-local'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm'
+  - jax-rocm7-plugin[device-all,with-rocm]==0.12.2.* ; extra == 'rocm'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7'
+  - jax-rocm7-plugin[device-all,with-rocm]==0.12.2.* ; extra == 'rocm7'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10'
+  - jax-rocm10-plugin[device-all,with-rocm]==0.12.2.* ; extra == 'rocm10'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx908'
+  - jax-rocm7-plugin[device-gfx908,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx908'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx90a'
+  - jax-rocm7-plugin[device-gfx90a,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx90a'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx942'
+  - jax-rocm7-plugin[device-gfx942,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx942'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx950'
+  - jax-rocm7-plugin[device-gfx950,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx950'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1010'
+  - jax-rocm7-plugin[device-gfx1010,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1010'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1011'
+  - jax-rocm7-plugin[device-gfx1011,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1011'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1012'
+  - jax-rocm7-plugin[device-gfx1012,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1012'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1030'
+  - jax-rocm7-plugin[device-gfx1030,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1030'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1031'
+  - jax-rocm7-plugin[device-gfx1031,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1031'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1032'
+  - jax-rocm7-plugin[device-gfx1032,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1032'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1033'
+  - jax-rocm7-plugin[device-gfx1033,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1033'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1034'
+  - jax-rocm7-plugin[device-gfx1034,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1034'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1035'
+  - jax-rocm7-plugin[device-gfx1035,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1035'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1036'
+  - jax-rocm7-plugin[device-gfx1036,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1036'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1100'
+  - jax-rocm7-plugin[device-gfx1100,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1100'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1101'
+  - jax-rocm7-plugin[device-gfx1101,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1101'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1102'
+  - jax-rocm7-plugin[device-gfx1102,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1102'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1103'
+  - jax-rocm7-plugin[device-gfx1103,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1103'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1150'
+  - jax-rocm7-plugin[device-gfx1150,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1150'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1151'
+  - jax-rocm7-plugin[device-gfx1151,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1151'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1152'
+  - jax-rocm7-plugin[device-gfx1152,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1152'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1153'
+  - jax-rocm7-plugin[device-gfx1153,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1153'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1200'
+  - jax-rocm7-plugin[device-gfx1200,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1200'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1201'
+  - jax-rocm7-plugin[device-gfx1201,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1201'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-device-gfx1250'
+  - jax-rocm7-plugin[device-gfx1250,with-rocm]==0.12.2.* ; extra == 'rocm7-device-gfx1250'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx908'
+  - jax-rocm10-plugin[device-gfx908,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx908'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx90a'
+  - jax-rocm10-plugin[device-gfx90a,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx90a'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx942'
+  - jax-rocm10-plugin[device-gfx942,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx942'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx950'
+  - jax-rocm10-plugin[device-gfx950,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx950'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1010'
+  - jax-rocm10-plugin[device-gfx1010,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1010'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1011'
+  - jax-rocm10-plugin[device-gfx1011,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1011'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1012'
+  - jax-rocm10-plugin[device-gfx1012,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1012'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1030'
+  - jax-rocm10-plugin[device-gfx1030,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1030'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1031'
+  - jax-rocm10-plugin[device-gfx1031,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1031'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1032'
+  - jax-rocm10-plugin[device-gfx1032,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1032'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1033'
+  - jax-rocm10-plugin[device-gfx1033,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1033'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1034'
+  - jax-rocm10-plugin[device-gfx1034,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1034'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1035'
+  - jax-rocm10-plugin[device-gfx1035,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1035'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1036'
+  - jax-rocm10-plugin[device-gfx1036,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1036'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1100'
+  - jax-rocm10-plugin[device-gfx1100,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1100'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1101'
+  - jax-rocm10-plugin[device-gfx1101,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1101'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1102'
+  - jax-rocm10-plugin[device-gfx1102,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1102'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1103'
+  - jax-rocm10-plugin[device-gfx1103,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1103'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1150'
+  - jax-rocm10-plugin[device-gfx1150,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1150'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1151'
+  - jax-rocm10-plugin[device-gfx1151,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1151'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1152'
+  - jax-rocm10-plugin[device-gfx1152,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1152'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1153'
+  - jax-rocm10-plugin[device-gfx1153,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1153'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1200'
+  - jax-rocm10-plugin[device-gfx1200,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1200'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1201'
+  - jax-rocm10-plugin[device-gfx1201,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1201'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm10-device-gfx1250'
+  - jax-rocm10-plugin[device-gfx1250,with-rocm]==0.12.2.* ; extra == 'rocm10-device-gfx1250'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'rocm7-local'
+  - jax-rocm7-plugin==0.12.2.* ; extra == 'rocm7-local'
+  - jaxlib<=0.12.2,>=0.12.2 ; extra == 'oneapi'
+  - jax-oneapi-plugin[with-oneapi]<=0.12.2,>=0.12.2 ; extra == 'oneapi'
+  - kubernetes ; extra == 'k8s'
+  - xprof ; extra == 'xprof'
   requires_python: '>=3.12'

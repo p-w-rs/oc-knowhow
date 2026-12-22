@@ -7,10 +7,11 @@ description: Game and simulation building blocks in C (and from Odin) — flecs 
 
 ## Ground truth first
 
-- Versions as of 15 Dec 2026 (verify with `git ls-remote --tags`; sort with `sort -V`): **flecs v4.2.0** (2026-11-04),
-  **JoltPhysics v5.6.0** (2026-07), **JoltC** (SecondHalfGames, untagged; commit 429235de wraps Jolt 5.6.0 as a git
-  submodule). **Jolt v5.7.0** (2026-11-14) exists, but JoltC had not moved to it as of 15 Dec 2026 (`main` is still
-  429235de of 9 Nov, right after 87f129e9 "Update to Jolt Physics 5.6.0"; its submodule is e77f1755 = tag v5.6.0),
+- Versions as of 22 Dec 2026 (verify with `git ls-remote --tags`; sort with `sort -V`): **flecs v4.2.0** (2026-11-04),
+  **JoltPhysics v5.6.0** (2026-07), **JoltC** (SecondHalfGames, untagged; commit 8414e61a of 19 Dec wraps Jolt 5.6.0
+  as a git submodule and adds height fields, see below). **Jolt v5.7.0** (2026-11-14) exists, but JoltC had not moved
+  to it as of 22 Dec 2026 (its submodule is still e77f1755 = tag v5.6.0, set by 87f129e9 "Update to Jolt
+  Physics 5.6.0"),
   so this skill and its references stay on 5.6.0: pin the Jolt
   submodule to the commit JoltC records, since its C structs mirror that version. 5.7 changes to expect
   (Docs/APIChanges.md): `PhysicsSettings::mDeterministicSimulation` removed (always deterministic), optional 64-bit
@@ -109,6 +110,13 @@ description: Game and simulation building blocks in C (and from Odin) — flecs 
   JPC_PhysicsSystem_Update(ps, 1.0f/60, 1 /*collision steps*/, temp, (JPC_JobSystem *)jobs);
   JPC_RVec3 p = JPC_BodyInterface_GetPosition(bi, id); JPC_BodyInterface_IsActive(bi, id);
   ```
+  **Height fields** (JoltC 8414e61a, tested on M2 Max with a 32×32 grid): `JPC_HeightFieldShapeSettings hs;
+  JPC_HeightFieldShapeSettings_default(&hs);` (defaults: `SampleCount` 0, `BlockSize` 2, `BitsPerSample` 8, `Scale`
+  1) then set `HeightSamples` (row-major floats, copied), `HeightSamplesLen`, `SampleCount` (side length), `Offset`,
+  `Scale` and call `JPC_HeightFieldShapeSettings_Create(&hs, &shape, &err)`. Query it with
+  `JPC_HeightFieldShape_GetPosition(hf, x, y)` (returned the sample height exactly), `GetMin/MaxHeightValue`,
+  `GetSampleCount`, `GetBlockSize`, `IsNoCollision`; cast the `JPC_Shape *` to `JPC_HeightFieldShape *`. A sphere
+  dropped on it came to rest on the surface. Older JoltC (429235de) has no height field.
   Shapes and other `RefTarget` objects come back with refcount 0, and adding them to a body takes a reference
   (`JPC_Shape_AddRef/Release` if you keep them). Tear down in reverse and finish with `JPC_UnregisterTypes();
   JPC_FactoryDelete();`.

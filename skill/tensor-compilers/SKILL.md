@@ -5,10 +5,10 @@ description: Hub for deep-learning tensor compilers as they are in Nov 2026 — 
 
 # Tensor compilers: TVM, tinygrad, StableHLO/XLA, IREE
 
-This hub compares the systems and routes to the detailed skills. Pins (Nov 2026; every skill states its own):
-TVM **0.27.0.post1** with apache-tvm-ffi **0.1.14.post0**; tinygrad master **`534569e`** (PyPI 0.14.0 is 1667
-commits older, and master still reports version 0.14.0: check the commit, not the version); JAX/jaxlib **0.12.1** =
-XLA `97b8433` + StableHLO **1.25.3** + Shardy `57fffc2`; IREE **3.15.0**. Library ids (cite them; `library_search`
+This hub compares the systems and routes to the detailed skills. Pins (Dec 2026; every skill states its own):
+TVM **0.27.0.post1** with apache-tvm-ffi **0.1.14.post0**; tinygrad master **`e2ebbc5`** (PyPI 0.14.0 is 1711
+commits older, and master still reports version 0.14.0: check the commit, not the version); JAX/jaxlib **0.12.2** =
+XLA `b154f08` + StableHLO **1.27.4** + Shardy `b0fe948`; IREE **3.15.0**. Library ids (cite them; `library_search`
 with `sources=[...]`): `tvm-source`, `tvm-ffi-source`, `tinygrad-source`, `stablehlo-source`, `xla-source`,
 `jax-source`, `shardy-source`, `iree-source`, the MLIR docs `mlir-langref`, `mlir-ods`, `mlir-pass-infra`,
 `mlir-linalg`, `mlir-bufferization`, and the papers listed at the end.

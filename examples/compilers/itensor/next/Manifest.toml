@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "97f62eebd16a6b95467b1286854582200cad5c2b"
+project_hash = "f089da31f32a6ea400db9d5f7d7697e7fc04d83f"
 
 [[deps.Accessors]]
 deps = ["CompositionsBase", "ConstructionBase", "Dates", "InverseFunctions", "MacroTools"]
@@ -31,10 +31,10 @@ version = "0.1.46"
 
 [[deps.Adapt]]
 deps = ["LinearAlgebra"]
-git-tree-sha1 = "eec8a0ad4e4b673afba213931504c360fffb8f97"
+git-tree-sha1 = "43b7434f232470bc07c45b4807d6ff44a27a827c"
 registries = "General"
 uuid = "79e6a3ab-5dfb-504d-930d-738a2a938a0e"
-version = "4.8.0"
+version = "4.8.1"
 
     [deps.Adapt.extensions]
     AdaptSparseArraysExt = "SparseArrays"
@@ -46,10 +46,10 @@ version = "4.8.0"
 
 [[deps.ArrayLayouts]]
 deps = ["FillArrays", "LinearAlgebra", "StaticArrays"]
-git-tree-sha1 = "1e73ed09dfb0df4de9b3e41e7ce92d39a51f69cb"
+git-tree-sha1 = "5cba5d21fd986798619f19f091270fd0f86596d8"
 registries = "General"
 uuid = "4c555306-a7a7-4459-81d9-ec55ddd5c99a"
-version = "1.16.1"
+version = "1.16.2"
 
     [deps.ArrayLayouts.extensions]
     ArrayLayoutsSparseArraysExt = "SparseArrays"
@@ -167,10 +167,10 @@ version = "1.11.0"
 
 [[deps.Dictionaries]]
 deps = ["Indexing", "Random", "Serialization"]
-git-tree-sha1 = "a55766a9c8f66cf19ffcdbdb1444e249bb4ace33"
+git-tree-sha1 = "8d2f32d43d72f0648deecc03cbc6b7d1c397a299"
 registries = "General"
 uuid = "85a47980-9c8c-11e8-2b9f-f7ca1fa99fb4"
-version = "0.4.6"
+version = "0.4.8"
 
 [[deps.ExprTools]]
 git-tree-sha1 = "d2e49e7efd29719d6f28b891b0e0e159daa9d2b4"
@@ -203,17 +203,20 @@ version = "1.19.0"
 
 [[deps.GradedArrays]]
 deps = ["Adapt", "ArrayLayouts", "BlockArrays", "Dictionaries", "FillArrays", "HalfIntegers", "LinearAlgebra", "MappedArrays", "MatrixAlgebraKit", "Random", "ScopedValues", "StridedViews", "TensorAlgebra", "TensorKit", "TensorKitSectors", "TupleTools", "VectorInterface"]
-git-tree-sha1 = "2e3507bb5728d9a95ab7b05ca684dc7b1b95dc26"
+git-tree-sha1 = "7bc9c757d735f78dc350d10d01768cf654908eb1"
 registries = "ITensorRegistry"
 uuid = "bc96ca6e-b7c8-4bb6-888e-c93f838762c2"
-version = "0.17.32"
+version = "0.17.46"
 
     [deps.GradedArrays.extensions]
-    GradedArraysGPUArraysCoreExt = "GPUArraysCore"
+    GradedArraysGPUArraysExt = ["GPUArrays", "KernelAbstractions"]
+    GradedArraysMooncakeExt = "Mooncake"
     GradedArraysSUNRepresentationsExt = "SUNRepresentations"
 
     [deps.GradedArrays.weakdeps]
-    GPUArraysCore = "46192b85-c4d5-4398-a991-12ede77f4527"
+    GPUArrays = "0c68f7d7-f131-5f86-a1c3-88cf8149b2d7"
+    KernelAbstractions = "63c18a36-062a-441e-b654-da1e3ab1ce7c"
+    Mooncake = "da2b9cff-9c12-43a0-ae48-6db2b0edb7d6"
     SUNRepresentations = "1a50b95c-7aac-476d-a9ce-2bfc675fc617"
 
 [[deps.HalfIntegers]]
@@ -230,10 +233,10 @@ version = "0.2.0"
 
 [[deps.ITensorBase]]
 deps = ["Accessors", "ArrayLayouts", "LinearAlgebra", "MatrixAlgebraKit", "PrecompileTools", "Random", "SimpleTraits", "TensorAlgebra", "UUIDs", "VectorInterface"]
-git-tree-sha1 = "9fa9595d504e910306456e132510b33f7f7f46b2"
+git-tree-sha1 = "5ef3ac8bf7d148c9f8b39e7e22804e065a32796d"
 registries = "ITensorRegistry"
 uuid = "4795dd04-0d67-49bb-8f44-b89c448a1dc7"
-version = "0.16.12"
+version = "0.16.15"
 
     [deps.ITensorBase.extensions]
     ITensorBaseAdaptExt = "Adapt"
@@ -387,11 +390,11 @@ version = "0.1.2"
     TimerOutputs = "a759f4b9-e2f1-59dc-863e-4aeb61b1ea8f"
 
 [[deps.OhMyThreads]]
-deps = ["BangBang", "ChunkSplitters", "ScopedValues", "StableTasks", "TaskLocalValues"]
-git-tree-sha1 = "a73a90d87e3f941f5084d34d56934c2fb59dd9b1"
+deps = ["BangBang", "ChunkSplitters", "ScopedValues", "StableTasks", "TaskLocalValues", "ThreadTeams"]
+git-tree-sha1 = "fdf71280d53876caf7fa5b07e81f8fb3fe431446"
 registries = "General"
 uuid = "67456a42-1dca-4109-a031-0a68de7e3ad5"
-version = "0.8.9"
+version = "0.8.10"
 
     [deps.OhMyThreads.extensions]
     MarkdownExt = "Markdown"
@@ -534,10 +537,10 @@ version = "0.1.7"
 
 [[deps.StaticArrays]]
 deps = ["LinearAlgebra", "PrecompileTools", "Random", "StaticArraysCore"]
-git-tree-sha1 = "c8bf24c3f713c724e7bceaf9d0bb6729dbd3c8cc"
+git-tree-sha1 = "e2d2ac3446375f17ddd340b197c2ea9fffbb6daa"
 registries = "General"
 uuid = "90137ffa-7385-5640-81b9-e52037218182"
-version = "1.9.25"
+version = "1.9.26"
 
     [deps.StaticArrays.extensions]
     StaticArraysChainRulesCoreExt = "ChainRulesCore"
@@ -555,20 +558,16 @@ version = "1.4.5"
 
 [[deps.Strided]]
 deps = ["LinearAlgebra", "PrecompileTools", "StridedViews", "TupleTools"]
-git-tree-sha1 = "2eaafa5321ea145357a705a8f4973c61e206fe31"
+git-tree-sha1 = "d39b6849935ff314333a090765b64a1ea2882496"
 registries = "General"
 uuid = "5e0ebb24-38b0-5f93-81fe-25c709ecae67"
-version = "2.6.7"
+version = "2.7.3"
 
     [deps.Strided.extensions]
-    StridedAMDGPUExt = ["AMDGPU", "GPUArrays"]
     StridedGPUArraysExt = "GPUArrays"
-    StridedcuBLASExt = ["GPUArrays", "cuBLAS"]
 
     [deps.Strided.weakdeps]
-    AMDGPU = "21141c5a-9bdb-4563-92ae-f87d6854732e"
     GPUArrays = "0c68f7d7-f131-5f86-a1c3-88cf8149b2d7"
-    cuBLAS = "182d3088-87b7-4494-8cad-fc6afaa545bc"
 
 [[deps.StridedViews]]
 deps = ["LinearAlgebra", "PrecompileTools"]
@@ -633,10 +632,10 @@ version = "0.1.3"
 
 [[deps.TensorAlgebra]]
 deps = ["LinearAlgebra", "MatrixAlgebraKit", "PrecompileTools", "Random", "Strided", "StridedViews", "TupleTools"]
-git-tree-sha1 = "1e36cf6f938091e417d572b8ec009e097193c953"
+git-tree-sha1 = "6f69ce7ff4312b178e8b225fac680eb40345de74"
 registries = "ITensorRegistry"
 uuid = "68bd88dc-f39d-4e12-b2ca-f046b68fcc6a"
-version = "0.23.27"
+version = "0.23.34"
 
     [deps.TensorAlgebra.extensions]
     TensorAlgebraAdaptExt = "Adapt"
@@ -691,10 +690,10 @@ version = "0.3.12"
 
 [[deps.TensorOperations]]
 deps = ["LRUCache", "LinearAlgebra", "PackageExtensionCompat", "PrecompileTools", "Preferences", "PtrArrays", "Strided", "StridedViews", "TupleTools", "VectorInterface"]
-git-tree-sha1 = "8ebecdeacbaae886863949d56c8e5bb92a18a3ba"
+git-tree-sha1 = "97af0521057238749ba930ad731cfbf73f34a505"
 registries = "General"
 uuid = "6aa20fa7-93e2-5fca-9bc0-fbd0db3c71a2"
-version = "5.8.5"
+version = "5.8.6"
 
     [deps.TensorOperations.extensions]
     TensorOperationsAMDGPUExt = "AMDGPU"
@@ -719,6 +718,19 @@ version = "5.8.5"
     Mooncake = "da2b9cff-9c12-43a0-ae48-6db2b0edb7d6"
     TBLIS = "48530278-0828-4a49-9772-0f3830dfa1e9"
     cuTENSOR = "011b41b2-24ef-40a8-b3eb-fa098493e9e1"
+
+[[deps.ThreadTeams]]
+deps = ["ScopedValues"]
+git-tree-sha1 = "e30136923f19aef37ef20b640c20548127d337d2"
+registries = "General"
+uuid = "100744f9-5cbb-42a9-938e-f15a20f71997"
+version = "2.0.1"
+
+    [deps.ThreadTeams.extensions]
+    ThreadTeamsEnzymeCoreExt = "EnzymeCore"
+
+    [deps.ThreadTeams.weakdeps]
+    EnzymeCore = "f151be2c-9106-41f4-ab19-57ee4f262869"
 
 [[deps.TimerOutputs]]
 deps = ["ExprTools", "PrettyTables", "Printf", "Tables"]
@@ -750,10 +762,10 @@ version = "1.11.0"
 
 [[deps.VectorInterface]]
 deps = ["LinearAlgebra"]
-git-tree-sha1 = "616c7ddfed0c9e991602f247cb754b3d632dbc14"
+git-tree-sha1 = "b0edd801a466aaa6d80afeb3196e9de3892a93c3"
 registries = "General"
 uuid = "409d34a3-91d5-4945-b6ec-7529ddf182d8"
-version = "0.6.1"
+version = "0.7.1"
 
     [deps.VectorInterface.extensions]
     VectorInterfaceChainRulesCoreExt = "ChainRulesCore"

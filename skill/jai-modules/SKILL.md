@@ -266,14 +266,17 @@ reducer :: (acc: s32, v: s32, user: *void) -> s32 #c_call {           // callbac
   without a CPU guard). 0.2.032's `initialized` → `initialize` rename broke uniform (`uniform-regex-source`),
   jai-postgres and focus (`focus-editor-source`, GPL-3.0) the week it shipped: rename that argument in your copy
   (focus: 21 `New`/`NewArray` calls, then its release build works; forbear at 00d65b5: one call in forbear.jai).
-  0.3.003 made a backticked `defer`/`return` in a macro an error: stubborn and Jails (newest commits) stop there;
-  fix with `caller := #scope_caller` and `defer,scope(caller)` (jai-metaprogramming).
-- On 0.3.003 (newest commits, macOS arm64, 15 Dec 2026): jaison, jai-simplehttp (`jai-simplehttp-source`, needs
-  uniform), jai-xml (`jai-xml-source`; arm64 needs `(USE_SIMD_STRING_SEARCH = false)`), jai-csv (`jai-csv-source`),
-  uniform (with a fixed stubborn), focus (needs 0.3.001+), forbear (`forbear-source`, GUI: `jai generate.jai` builds
-  the native libraries, then `jai tests.jai -output_path .build`, 38 tests pass; Linux builds need the libEGL, libgbm
-  and libxkbcommon development links). Broken: stubborn (`stubborn-source`, backticked defer), hyperserve
-  (`hyperserve-source`, unfinished; "Identifier 'address' is used before its declaration."). jai-on-linux
+  0.3.003 made a backticked `defer`/`return` in a macro an error: Jails (newest commit) stops there, as stubborn
+  did until its update for 0.3.001 (18 Dec); fix with `caller := #scope_caller` and `defer,scope(caller)`
+  (jai-metaprogramming).
+- On 0.3.003 (newest commits, macOS arm64, 15 and 22 Dec 2026): jaison, jai-simplehttp (`jai-simplehttp-source`,
+  needs uniform), jai-xml (`jai-xml-source`; arm64 needs `(USE_SIMD_STRING_SEARCH = false)`), jai-csv
+  (`jai-csv-source`), stubborn (`stubborn-source`) and uniform (146 tests pass, no warnings), jai_parser
+  (`jai-parser-source`; its `cmd/` build needs jaison in the empty `cmd/modules/jaison` submodule), focus (needs
+  0.3.001+), forbear (`forbear-source`, GUI: `jai generate.jai` builds the native libraries, then
+  `jai tests.jai -output_path .build`, its tests pass; Linux builds need the libEGL, libgbm and libxkbcommon
+  development links). Broken: hyperserve (`hyperserve-source`, unfinished; "Identifier 'address' is used before its
+  declaration."). jai-on-linux
   (`jai-on-linux-source`, Linux bindings) was last checked on 0.2.032. Status table: reference/writing-modules.md
   §9. Find more: `awesome-jai`,
   `jai-community-wiki` (dated), `jai-encyclopedia-of-examples` (current); `the-way-to-jai` (Apache-2.0, dated
@@ -295,7 +298,7 @@ reducer :: (acc: s32, v: s32, user: *void) -> s32 #c_call {           // callbac
 | `visit_files(..., follow_symlinks = b)` | `visit_symlinks`, `follow_directory_symlinks` | 0.1.090 |
 | `#import "Tagged_Union"`, `bubble_sort`, `Swap` | language tagged unions, `quick_sort`, `swap` | 0.2.025, 0.2.022 |
 | `-plug Name` | `+Name` (jai-metaprogramming) | 0.2.012 |
-| `` `defer `` / `` `return `` / `` `push_context `` in a module's macros | `defer,scope(caller)` etc. with `caller := #scope_caller` (stubborn, Jails fail here) | error 0.3.003 |
+| `` `defer `` / `` `return `` / `` `push_context `` in a module's macros | `defer,scope(caller)` etc. with `caller := #scope_caller` (Jails fails here; stubborn before 18 Dec too) | error 0.3.003 |
 | `#import "nvtt"` | removed from the bundle; keep an old copy in your own `modules/` | 0.3.003 |
 | `file_open(...)` silent on failure on Windows | `log_errors` defaults to true on Windows too (it already did elsewhere); pass `log_errors = false` to stay quiet | 0.3.003 |
 

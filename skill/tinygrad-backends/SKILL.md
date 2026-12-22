@@ -5,11 +5,12 @@ description: tinygrad's back half at master (Dec 2026) — from a scheduled kern
 
 # tinygrad: codegen, optimization, renderers, runtimes
 
-Pinned and validated: tinygrad master `534569e` (15 Dec 2026); see **tinygrad** for the front half (Tensor, UOps and
+Pinned and validated: tinygrad master `e2ebbc5` (22 Dec 2026); see **tinygrad** for the front half (Tensor, UOps and
 rewrites, scheduling, TinyJit) and its version notes. "(verified)" = run on an Apple Silicon Mac (Metal Apple8) or,
 where it says so, on Linux with NVIDIA GPUs (RTX PRO Blackwell sm_120, H100 sm_90, B200 sm_100, Jetson AGX Orin sm_87;
-example 07) or an AMD Instinct MI350X (gfx950, ROCm 7.2.4 image; probe runs, 30 Nov 2026). At `534569e` the Mac, an
-RTX 5090 and the Jetson were re-run; H100, B200 and MI350X results are from the previous pin `20b7190` (29 Nov). Other
+example 07) or an AMD Instinct MI350X (gfx950, ROCm 7.2.4 image; probe runs, 30 Nov 2026). At `e2ebbc5` the Mac, an
+RTX PRO 2000 Blackwell laptop and the Jetson were re-run (`534569e`: an RTX 5090); H100, B200 and MI350X results are
+from the previous pin `20b7190` (29 Nov). Other
 AMD and all Qualcomm hardware claims are from the source. Library id:
 `tinygrad-source` (`tinygrad/codegen/`, `tinygrad/renderer/`, `tinygrad/runtime/`, `docs/runtime.md`,
 `docs/developer/`); the generated driver bindings (`runtime/autogen/`) are on disk for grep, not in the index.
@@ -25,12 +26,12 @@ AMD and all Qualcomm hardware claims are from the source. Library id:
 
 ```
 Tensor.realize → export → create_linear     LINEAR( CALL(SINK kernel AST, bufs…) … )                  [tinygrad skill]
-compile_linear → hcq_compile(linear, profile) (codegen/compile.py)
+compile_linear → lower_linear(linear, profile) (codegen/compile.py; named hcq_compile until 18 Dec)
   lower_and_compile: CALL(SINK) → CALL(PROGRAM(SINK, LINEAR, SOURCE, BINARY))   via to_program(ast, renderer)
      full_rewrite_to_sink: ~30 named graph_rewrite stages (≈45 rewrites per kernel incl. nested), apply_opts inside
      pack args → [ISA: instruction selection] → pm_to_program: linearize [ISA: + register allocation] → render →
      compile (ISA renderers assemble instead of render + compile)
-  sched_batches + pm_lower_call (codegen/hcq2.py): each batch of calls on an HCQ device → ONE host program
+  sched_batches (codegen/hcq2.py) + pm_lower_call (codegen/compile.py): each batch of HCQ calls → ONE host program
      'hcq_submit', compiled for host_of() (the CPU device) with its host renderer (TCC > LLVM > Clang)
 link_linear (hcq_link): ALLOCs → Buffers, addresses → constants, programs loaded       run_linear: pm_exec per CALL
 ```
@@ -55,9 +56,10 @@ ranges` → **`apply_opts`** (each SPLIT shows as `shift <axis> <amount> <type>`
 (UPCAST ranges become vectors) → `remove reduces` (REDUCE → accumulator loop; LOCAL/WARP reduce axes go through shared
 memory) → `add local buffers` → `group gpudims` → `expand broadcast / add loads` → `devectorize2` → `early symbolic` →
 `memory coalescing` (adjacent scalar accesses → float4/float2 when `supports_float4`; `DMC=1` turns it off) → `add
-images` → `extra symbolic` → `lower all index dtypes` → `final symbolic` → `cast float alu operands` → `early
-decompositions` → `late decompositions` (ops missing from `renderer.code_for_op`: MAX, shifts, integer division,
-EXP2/LOG2/SIN polynomials, SQRT; `TRANSCENDENTAL=2` forces them) → `decomp dtypes` (dtypes the renderer does not support
+images` → `extra symbolic` → `lower all index dtypes` → `final symbolic` → `prepare alu operands` (float casts;
+integer DIV/MOD by a divisor that may be 0 is guarded) → `early decompositions` → `late decompositions` (ops missing
+from `renderer.code_for_op`: MAX, shifts, integer division, EXP2/LOG2/SIN polynomials, SQRT; `TRANSCENDENTAL=2`
+forces them) → `decomp dtypes` (dtypes the renderer does not support
 or listed in `EMULATED_DTYPES` are emulated: long as int pairs, half/bf16/fp8 via float) → `move gates from index` →
 `final rewrite` (the renderer's `extra_matcher`) → `cast consts` → `add implicit barriers` → `range to special`
 (GLOBAL/LOCAL ranges → SPECIAL) → `add control flow` → `number variables`; then `pack args`, instruction selection for
@@ -144,7 +146,7 @@ DEV=CUDA, 2048³ → f32, TC=0 → TC=1 (`mma.sync.aligned.m16n8k16.row.col.f32.
 | RTX 5090 (sm_120) | 1222 → 280 µs (61.3 TFLOPS) | 2086 → 410 µs (41.9 TFLOPS) |
 | H100 SXM (sm_90) | 1328 → 291 µs (59.1 TFLOPS) | 2653 → 570 µs (30.1 TFLOPS) |
 | B200 (sm_100) | 1538 → 466 µs (36.9 TFLOPS) | 2612 → 607 µs (28.3 TFLOPS) |
-| Jetson AGX Orin (sm_87) | 14910 → 6571 µs (2.6 TFLOPS) | 29951 → 6292 µs (2.7 TFLOPS) |
+| Jetson AGX Orin (sm_87, MAXN, 22 Dec) | 15241 → 2998 µs (5.7 TFLOPS) | 29750 → 4254 µs (4.0 TFLOPS) |
 
 These are far below what Hopper/Blackwell reach with wgmma or tcgen05 (XLA's Triton GEMMs use them). On an AMD
 Instinct MI350X (gfx950, DEV=AMD, 4096³ → f32, best of 10) the CDNA4 MFMA path is competitive: f16 9698 → 408 µs
@@ -225,7 +227,8 @@ CUDA, HIP, NULL, METAL, CL; `HOST_DEVS` = CPU, PYTHON (direct calls) (`device.py
 
 HCQ is now compile-time encoding in the compiler (`codegen/hcq2.py`, moved from `runtime/support/` on 30 Nov 2026):
 `sched_batches` batches consecutive HCQ calls per queue (compute, copy) and turns byte-range hazards into barriers or
-signal waits; `pm_lower_call` applies `Compiled.pm_encode` rules, which turn each batch's commands (themselves UOps)
+signal waits; `pm_lower_call` (`codegen/compile.py`: encode, lower, lift) applies `Compiled.pm_encode` rules, which
+turn each batch's commands (themselves UOps)
 into command words through a device `QueueRenderer` (an `isel_matcher` + `assemble`; `HWQueue` is gone), then
 `Compiled.pm_lower`. The result is **one host program `hcq_submit`** compiled for the CPU device (`host_of()`) with its
 host renderer (`Device.target_for("CPU")` shows `hcq=TCC|LLVM|CLANG`, the first that loads) that writes the command
@@ -315,7 +318,7 @@ class ToyDevice(Compiled):                       # module tinygrad/runtime/ops_t
 | `tinygrad.engine.search` | `tinygrad.codegen.opt.search` | `ModuleNotFoundError` |
 | `ProgramSpec`, `CompiledRunner`, `ExecItem` | PROGRAM UOp + `ProgramInfo`; `compile_linear` / `link_linear` / `run_linear` | `ImportError: cannot import name 'ProgramSpec' from 'tinygrad.renderer'` (also for `ExecItem`/`CompiledRunner` from `tinygrad.engine.realize`) |
 | `Tensor.schedule()`, `kernelize()` | `Tensor.schedule_linear()`, `export`/`compile`/`run` | `AttributeError: 'Tensor' object has no attribute 'schedule'` |
-| `runtime.support.hcq` (`HCQCompiled`), `runtime.graph.hcq`, `runtime.support.hcq2`, `HWQueue` | `codegen.hcq2` (compiled host programs; `hcq_compile` is in `codegen.compile`) | `ModuleNotFoundError` |
+| `runtime.support.hcq` (`HCQCompiled`), `runtime.graph.hcq`, `runtime.support.hcq2`, `HWQueue` | `codegen.hcq2` (compiled host programs; `lower_linear`, formerly `hcq_compile`, is in `codegen.compile`) | `ModuleNotFoundError` |
 | `from tinygrad.helpers import HCQ_RUNTIME_DEV` | `tinygrad.device.host_of()` + `Device.target_for("CPU").get("hcq")` | `ImportError: cannot import name 'HCQ_RUNTIME_DEV' from 'tinygrad.helpers'` |
 | `METAL=1`, `CPU_LLVM=1`, `AMD_IFACE=PCI`, `EMULATE=AMD` | `DEV=METAL`, `DEV=CPU:LLVM`, `DEV=PCI+AMD`, `DEV=PYTHON::gfx1100` | `AssertionError: METAL=1 is deprecated, use DEV=METAL instead` (and similar) |
 | `Device.DEFAULT = "CPU"` | `with Context(DEV="CPU"):` | `AttributeError: setting Device.DEFAULT is deprecated, …` |

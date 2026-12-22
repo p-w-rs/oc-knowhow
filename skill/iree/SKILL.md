@@ -7,7 +7,8 @@ description: IREE 3.15 at expert level — the MLIR whole-program compiler and i
 
 Pinned and validated: `iree-base-compiler` / `iree-base-runtime` **3.15.0** (14 Dec 2026; IREE `d7527a5`, LLVM
 24.0.0git; Python ≥ 3.11; the compiler now also installs `iree-base-core`, so a `--no-deps` install or hand-written
-lock must add it) with JAX 0.12.1. "(verified)" = run on macOS arm64 (CPU and Metal) or, where it says so, on Linux with
+lock must add it) with JAX 0.12.2 (examples re-run 22 Dec on macOS and Linux CUDA; 0.12.1 before). "(verified)" =
+run on macOS arm64 (CPU and Metal) or, where it says so, on Linux with
 NVIDIA GPUs (x86-64 and aarch64) or an AMD Instinct MI350X (gfx950, `hip` driver); other GPU statements are from
 the source. Library ids: `iree-source` (website docs, compiler pipeline and dialects, codegen, target plugins, runtime
 headers, Python tools; pass implementations and the runtime's C sources are on disk for grep), `stablehlo-source`,

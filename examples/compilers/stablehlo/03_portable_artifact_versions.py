@@ -38,7 +38,7 @@ cur, mn = stablehlo.get_current_version(), stablehlo.get_minimum_version()
 reqs = {r.name: stablehlo.get_version_from_compatibility_requirement(r)
         for r in stablehlo.StablehloCompatibilityRequirement}
 print("current", cur, "minimum", mn, "api", stablehlo.get_api_version(), "requirements", reqs)
-assert cur == "1.25.3" and mn == "0.9.0" and reqs["WEEK_4"] == "1.22.0" and reqs["WEEK_12"] == "1.19.0"
+assert cur == "1.27.4" and mn == "0.9.0" and reqs["WEEK_4"] == "1.25.1" and reqs["WEEK_12"] == "1.20.0"
 
 BASIC = """
 func.func @main(%a: tensor<4xf32>, %b: tensor<4xf32>) -> tensor<4xf32> {
@@ -104,7 +104,8 @@ with make_ctx() as ctx:
     print("diagnostics:", diags)
     assert any("failed to convert VHLO to v1.19.0" in d for d in diags)
 
-# 5) exp2 (1.23.0) also fails for 1.22.0 (= JAX's WEEK_4 target!) unless the compatibility expander runs first
+# 5) exp2 (1.23.0) also fails for 1.22.0 (JAX's WEEK_4 target up to jaxlib 0.12.1) unless the compatibility expander
+#    runs first
 with make_ctx() as ctx:
     ctx.attach_diagnostic_handler(lambda d: True)  # silence
     try:
@@ -141,10 +142,18 @@ with make_ctx() as ctx:
 exp = jax.export.export(jax.jit(lambda x: jnp.exp2(x) * 2.0))(jax.ShapeDtypeStruct((4,), jnp.float32))
 print("jax.export calling_convention_version:", exp.calling_convention_version,
       "| artifact header:", header(exp.mlir_module_serialized))
-assert b"StableHLO_v1.22.0" in exp.mlir_module_serialized
+assert b"StableHLO_v1.25.1" in exp.mlir_module_serialized
 txt = exp.mlir_module()
-print("exp2 in jax export (expanded for 1.22.0 by XLA's serializer)?", "stablehlo.exp2" not in txt,
+# 1.25.1 has exp2, but JAX's own lowering still expands it for export (its 3-week forward-compatibility mode,
+# lax._exp2_lower); jax_export_ignore_forward_compatibility keeps the op
+print("exp2 expanded by JAX's export lowering?", "stablehlo.exp2" not in txt,
       [l.strip()[:90] for l in txt.splitlines() if "exponential" in l or "exp2" in l])
+assert "stablehlo.exp2" not in txt
+jax.config.update("jax_export_ignore_forward_compatibility", True)
+txt2 = jax.export.export(jax.jit(lambda x: jnp.exp2(x) * 2.0))(jax.ShapeDtypeStruct((4,), jnp.float32)).mlir_module()
+jax.config.update("jax_export_ignore_forward_compatibility", False)
+print("with export_ignore_forward_compatibility: stablehlo.exp2 kept?", "stablehlo.exp2" in txt2)
+assert "stablehlo.exp2" in txt2
 ser = exp.serialize()
 print("Exported.serialize():", len(ser), "bytes (flatbuffer wrapper); roundtrip:",
       jax.export.deserialize(ser).in_avals)

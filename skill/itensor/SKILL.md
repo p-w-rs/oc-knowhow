@@ -1,16 +1,17 @@
 ---
 name: itensor
-description: ITensor at implementation depth (Nov 2026) — the classic Julia stack (ITensors.jl 0.9.33 with NDTensors, ITensorMPS.jl 0.4.3, ITensorNetworks.jl 0.22.0, all in General), the 2025–26 rewrite (ITensorBase.jl 0.16.12 on TensorAlgebra.jl, GradedArrays.jl and MatrixAlgebraKit, only in the ITensor registry) and the frozen C++ ITensor v3 — why indices carry identity (ids, tags, prime levels, arrows; what == ignores), ITensor operations and their invariants, NDTensors storage types and storage-pair dispatch, the contraction path (labels → TTGT permute/reshape/gemm, ~0.4–1.4 µs per call depending on the machine, left fold vs sequence="automatic"), quantum-number block sparsity (flux, arrows, block-pair plans, threading), svd/qr/eigen/factorize and truncation semantics (relative discarded weight, the SVD → eigen switch above cutoff 1e-12, degenerate multiplets, the QN truncerr under-report), MPS gauge and DMRG internals (ProjMPO, KrylovKit eigsolve, replacebond!, noise), OpSum → MPO compilation (svdMPO, bond dimension 2 + rank, splitblocks), TDVP/TEBD/apply, belief propagation and simple update on general graphs, Zygote autodiff and its limits, GPU extensions, what the rewrite changes and why (named tensors over any array, convergence with TensorKit), design lessons for a successor library or tensor-network compiler, pitfalls, and updating old code (randomITensor, randomMPS, Sweeps). Load before writing, debugging, speeding up or explaining ITensor code, or before designing tensor-network software that learns from it.
+description: ITensor at implementation depth (Dec 2026) — the classic Julia stack (ITensors.jl 0.9.34 with NDTensors, ITensorMPS.jl 0.4.4, ITensorNetworks.jl 0.22.0, all in General), the 2025–26 rewrite (ITensorBase.jl 0.16.15 on TensorAlgebra.jl, GradedArrays.jl and MatrixAlgebraKit, only in the ITensor registry) and the frozen C++ ITensor v3 — why indices carry identity (ids, tags, prime levels, arrows; what == ignores), ITensor operations and their invariants, NDTensors storage types and storage-pair dispatch, the contraction path (labels → TTGT permute/reshape/gemm, ~0.4–1.4 µs per call depending on the machine, left fold vs sequence="automatic"), quantum-number block sparsity (flux, arrows, block-pair plans, threading), svd/qr/eigen/factorize and truncation semantics (relative discarded weight, the SVD → eigen switch above cutoff 1e-12, degenerate multiplets, the QN truncerr under-report), MPS gauge and DMRG internals (ProjMPO, KrylovKit eigsolve, replacebond!, noise), OpSum → MPO compilation (svdMPO, bond dimension 2 + rank, splitblocks), TDVP/TEBD/apply, belief propagation and simple update on general graphs, Zygote autodiff and its limits, GPU extensions, what the rewrite changes and why (named tensors over any array, convergence with TensorKit), design lessons for a successor library or tensor-network compiler, pitfalls, and updating old code (randomITensor, randomMPS, Sweeps). Load before writing, debugging, speeding up or explaining ITensor code, or before designing tensor-network software that learns from it.
 ---
 
 # ITensor: indices with identity, and the libraries built on them
 
-Pinned and validated (29 Nov 2026, pins moved 15 Dec): the **classic** stack ITensors.jl **0.9.33** (with NDTensors
-0.4.34), ITensorMPS.jl **0.4.3** and ITensorNetworks.jl **0.22.0** from Julia's General registry; the **rewrite**
-ITensorBase.jl **0.16.12** on TensorAlgebra.jl **0.23.27** and GradedArrays.jl **0.17.32** (resolving MatrixAlgebraKit
-0.6.15, TensorKit 0.17.5 and TensorOperations 5.8.5) from the ITensor registry; C++ ITensor **v3.2.0** (frozen).
+Pinned and validated (29 Nov 2026, pins moved 15 and 22 Dec): the **classic** stack ITensors.jl **0.9.34** (with
+NDTensors 0.4.35), ITensorMPS.jl **0.4.4** and ITensorNetworks.jl **0.22.0** from Julia's General registry; the
+**rewrite** ITensorBase.jl **0.16.15** on TensorAlgebra.jl **0.23.34** and GradedArrays.jl **0.17.46** (resolving
+MatrixAlgebraKit 0.6.15, TensorKit 0.17.5 and TensorOperations 5.8.6) from the ITensor registry; C++ ITensor
+**v3.2.0** (frozen).
 "(verified)" = run with this skill's examples (Julia 1.13.4) on an Apple silicon Mac (macOS arm64), an x86-64 PC
-(Linux) and a Jetson AGX Orin (Linux aarch64); the pins of 4 and 15 Dec were re-run on the Mac and the PC only.
+(Linux) and a Jetson AGX Orin (Linux aarch64); the pins of 4, 15 and 22 Dec were re-run on the Mac and the PC only.
 Timings are the Mac's unless a table names the platforms; "measured" = timed on the Mac outside the examples.
 The code at those tags is the reference; the paper (SciPost Phys. Codebases 4, 2022) has the concepts but dated APIs.
 "paper p.N" is a page of that published version (53 pages); the library's copy, `arxiv-2007-14822`, is arXiv v2 (59
@@ -25,14 +26,14 @@ fusing and scheduling contractions).
 
 | | Classic | Rewrite |
 |---|---|---|
-| Packages | ITensors 0.9.33 (+ NDTensors 0.4.34), ITensorMPS 0.4.3, ITensorNetworks 0.22.0 | ITensorBase 0.16.12, TensorAlgebra 0.23.27, GradedArrays 0.17.32, ITensorNetworksNext 0.11.3 |
+| Packages | ITensors 0.9.34 (+ NDTensors 0.4.35), ITensorMPS 0.4.4, ITensorNetworks 0.22.0 | ITensorBase 0.16.15, TensorAlgebra 0.23.34, GradedArrays 0.17.46, ITensorNetworksNext 0.11.5 |
 | Registry, status | General; maintained; the docs, examples and the 2026 ITensor school use it | ITensorRegistry only; experimental (on 15 Dec 149 registered versions of ITensorBase, 167 of TensorAlgebra, 176 of GradedArrays; new patch tags almost daily); not announced on itensor.org |
 | Tensors | NDTensors storage types (Dense, Diag, BlockSparse, …) over CPU or GPU vectors | `NamedTensor` over any `AbstractArray`, or a TensorKit `TensorMap` |
 | Symmetries | abelian QNs (U(1), Z_N), at most 4 named charges, arrows | any TensorKitSectors sector (U(1), SU(2), fermionic, anyonic), `dual` instead of arrows |
 | Algorithms | DMRG, TDVP, TEBD, OpSum → MPO/TTN, BP, simple update | contraction, factorizations, BP prototypes; no MPS algorithms |
 
 - Use the classic stack for calculations; use the rewrite to study the new design, non-abelian or fermionic symmetric
-  tensors and TensorKit interop, with exact pins (`ITensorBase = "=0.16.12"`): minor versions break APIs. Its tags
+  tensors and TensorKit interop, with exact pins (`ITensorBase = "=0.16.15"`): minor versions break APIs. Its tags
   are not co-installable: NamedDimsArrays 0.15.10 wants TensorAlgebra 0.9.6, BlockSparseArrays 0.10.40 SparseArraysBase
   0.9, FusionTensors GradedArrays 0.5.2, the legacy-API layer ITensorsITensorBaseCompat ITensorBase 0.10.9.
 - Install: `Pkg.add(["ITensors", "ITensorMPS"])`. Rewrite: `Pkg.Registry.add("General")`, then
@@ -425,7 +426,7 @@ gauge-aware rules.
 
 ## Old code to new
 
-| Old (paper, blog posts, model memory) | Classic 0.9.33 / ITensorMPS 0.4.3 | Rewrite (ITensorBase 0.16) |
+| Old (paper, blog posts, model memory) | Classic 0.9.34 / ITensorMPS 0.4.4 | Rewrite (ITensorBase 0.16) |
 |---|---|---|
 | `randomITensor`, `randomMPS(s, χ)`, `productMPS(s, st)`, `randomMPO` | `random_itensor`, `random_mps(s; linkdims = χ)`, `MPS(s, st)`, `random_mpo` (the old names still work) | `randn(i, j)`; no MPS (planned: `MPS(state, sites)`, `random_mps(...; maxdim)`) |
 | MPS code via `using ITensors` alone | `using ITensors, ITensorMPS` (moved in 2024) | — |

@@ -7,10 +7,16 @@ description: Profiling and memory allocators for C, C++ and Odin programs — Tr
 
 ## Ground truth first
 
-- Versions as of 4 Dec 2026 (verify): **Tracy v0.15.0** (2026-11-05, still the latest tag), **mimalloc v3.7.2**
+- Versions as of 22 Dec 2026 (verify): **Tracy v0.15.1** (2026-12-18; bug fixes on 0.15.0 of 2026-11-05:
+  GPU-zone thread mismatch, macOS getaddrinfo client deadlock, 32-bit alloc sizes, ARM64 Windows builds, simpler
+  Tracy Assist, `TRACY_HAS_CUSTOM_GETENV`; no client API change), **mimalloc v3.7.2**
   (2026-12-01; v2 line at v2.5.5, v1 at v1.15.5), **rpmalloc 2.0.1** (2026-07), **oskarnp/odin-tracy** at 307845d
-  (written for Tracy 0.14.1; upstream 33738e0 of 1 Dec moved to Tracy 0.15). conda-forge has `mimalloc 3.7.2` and
-  `tracy-profiler 0.14.1` (GUI) but **not 0.15**, and no rpmalloc. Client and server must be the
+  (written for Tracy 0.14.1; upstream 33738e0 of 1 Dec moved to Tracy 0.15). conda-forge has `mimalloc 3.7.2`, no
+  rpmalloc, and since Dec `tracy-profiler-gui` 0.15.1 (GUI) and `tracy-profiler` 0.15.1, but its `libTracyClient`
+  is built **without `TRACY_ENABLE`** (no `___tracy_*` C API exported: linking the C test fails with undefined
+  `___tracy_emit_zone_begin_callstack` …; checked on osx-arm64 and linux-64) and `tracy-profiler-capture` 0.15.1
+  does not solve (needs `libcapstone >=6.0.0a.4`, not on conda-forge): compile `TracyClient.cpp` and build the
+  capture tools from the tag yourself. Client and server must be the
   **same Tracy version** (the protocol changes; NEWS says breakages aren't listed), so build the capture tools from the
   same tag as `TracyClient.cpp`.
 - Reference library: `tracy-source` (public/ client headers, manual/tracy.tex, NEWS), `mimalloc-source` (include/,
@@ -23,7 +29,8 @@ description: Profiling and memory allocators for C, C++ and Odin programs — Tr
 ## Tracy: instrument
 
 - Client = one C++ file: `c++ -std=c++17 -O2 -DTRACY_ENABLE -c tracy/public/TracyClient.cpp` (3 s) and link it into
-  the app (link with `c++` plus `-lpthread`; older glibc may also need `-ldl`). **Define `TRACY_ENABLE` for every TU** that includes
+  the app (link with `c++` plus `-lpthread`; older glibc, incl. conda-forge's Linux sysroot, also needs `-ldl`,
+  else `undefined reference to symbol 'dladdr@@GLIBC_2.2.5'`). **Define `TRACY_ENABLE` for every TU** that includes
   Tracy headers; without it every macro compiles to nothing, which is how you ship.
 - C++ (`#include "tracy/Tracy.hpp"`): `ZoneScoped;` / `ZoneScopedN("name");` / `ZoneScopedNC("name", 0xff8000);`,
   `ZoneText(str, len)`, `ZoneValue(v)`, `FrameMark;` (end of frame) / `FrameMarkNamed("physics")`,
@@ -64,7 +71,8 @@ description: Profiling and memory allocators for C, C++ and Odin programs — Tr
   cmake -S tracy/capture   -B build-cap -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build-cap   # tracy-capture, tracy-capture-daemon
   cmake -S tracy/csvexport -B build-csv -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build-csv   # tracy-csvexport
   ```
-  Both built with conda-forge clang on macOS. Other tools in the repo: `merge/` (tracy-merge, 0.14+), `import/`
+  Both built with conda-forge clang on macOS (0.15.0 and 0.15.1) and gcc on Linux x86_64 (0.15.1; `tracy_c.c`
+  re-captured on both: 61–62 frames, same csvexport columns). Other tools in the repo: `merge/` (tracy-merge, 0.14+), `import/`
   (chrome/fuchsia JSON → .tracy), `update/` (upgrade old traces), `monitor/` (0.15, Linux: sampling profile of an
   uninstrumented program), `profiler/` (GUI, needs a display; 0.15 downloads pandoc at build time).
 - Capture (validated, same machine): start the capture first, then the app:

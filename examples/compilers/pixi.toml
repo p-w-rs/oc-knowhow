@@ -80,7 +80,7 @@ tabulate = "*"
 clang = "21.*"
 
 [feature.tinygrad.pypi-dependencies]
-tinygrad = { git = "https://github.com/tinygrad/tinygrad.git", rev = "534569e2e3e55abfd41f09e45629bd5b29100b37" }
+tinygrad = { git = "https://github.com/tinygrad/tinygrad.git", rev = "e2ebbc571973fa1a81614152e97f3149fd0fe2c9" }
 
 [feature.tinygrad.target.osx-arm64.activation.env]
 LLVM_PATH = "$CONDA_PREFIX/lib/libLLVM-21.dylib"
@@ -124,7 +124,7 @@ cuda-cudart = "*"
 cuda-cudart-dev = "*"
 libnvjitlink = "13.0.*"
 
-# OpenXLA: JAX 0.12.1 (built from XLA 97b8433 with StableHLO dc47f83) and IREE 3.15.
+# OpenXLA: JAX 0.12.2 (built from XLA b154f08 with StableHLO 0adc7cc) and IREE 3.15.
 [feature.openxla.dependencies]
 python-flatbuffers = "*"
 onnx = "*"
@@ -135,18 +135,18 @@ cxx-compiler = "*"
 XLA_PYTHON_CLIENT_PREALLOCATE = "false"
 
 [feature.openxla.pypi-dependencies]
-jax = "==0.12.1"
-jaxlib = "==0.12.1"
+jax = "==0.12.2"
+jaxlib = "==0.12.2"
 iree-base-compiler = "==3.15.0"
 iree-base-runtime = "==3.15.0"
 
 [feature.openxla.target.linux-64-cuda.pypi-dependencies]
-jax-cuda13-plugin = { version = "==0.12.1", extras = ["with-cuda"] }
-jax-cuda13-pjrt = "==0.12.1"
+jax-cuda13-plugin = { version = "==0.12.2", extras = ["with-cuda"] }
+jax-cuda13-pjrt = "==0.12.2"
 
 [feature.openxla.target.linux-aarch64-cuda.pypi-dependencies]
-jax-cuda13-plugin = { version = "==0.12.1", extras = ["with-cuda"] }
-jax-cuda13-pjrt = "==0.12.1"
+jax-cuda13-plugin = { version = "==0.12.2", extras = ["with-cuda"] }
+jax-cuda13-pjrt = "==0.12.2"
 
 # Tensor networks and the research-paper examples: plain numpy and scipy, plus contraction-order planners.
 [feature.tn.dependencies]

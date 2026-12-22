@@ -14,7 +14,7 @@ Reference library: `flatbuffers-source` (docs/source: schema, evolution, flatc, 
 `mcap-source` (MCAP well-known encodings registry + `python/mcap-protobuf-support`), `foxglove-schemas-source` (Foxglove message schemas in proto, fbs and ros2). `library_search` them for exact
 rules and signatures.
 
-## 0. Versions (as of 15 Dec 2026, verify)
+## 0. Versions (as of 22 Dec 2026, verify)
 
 | Tool | Version | Get it |
 |---|---|---|
@@ -23,7 +23,7 @@ rules and signatures.
 | Protobuf | **v36.2** (protoc 36.2 / Python 7.36.2, 17 Sep 2026); v37.0 in RC | conda-forge `libprotobuf` + `protobuf` (7.36.2 / `libprotoc 36.2` since Dec 2026; was 7.35.1, which the tests below used); PyPI `protobuf` (upb backend) |
 | nanopb | **0.4.9.3** (11 Nov 2026, security fixes for callbacks/oneofs/fixed arrays: upgrade) | PyPI `nanopb` = generator only; C runtime (`pb_encode.c`, …) from the git tag |
 | buf | v1.76.0 (GitHub, 3 Dec 2026); conda-forge `buf` 1.66.0 | `pixi exec --spec buf buf …` |
-| Foxglove schemas | `foxglove-schemas-protobuf` / `-flatbuffer` 0.4.0 (PyPI, Jul 2026), SDK 0.32.2 (`foxglove-sdk`, 9 Dec 2026; schemas unchanged since 0.32.1, which added `PackedElementField` `FLOAT16 = 9`, missing in the 0.4.0 packages) | ready-made PointCloud, FrameTransform, CompressedImage, Log … ; SDK Python: `foxglove.messages` (`foxglove.schemas` is deprecated) |
+| Foxglove schemas | `foxglove-schemas-protobuf` / `-flatbuffer` 0.4.0 (PyPI, Jul 2026), SDK 0.34.0 (`foxglove-sdk` on PyPI and crates.io, 18 Dec 2026; 0.33/0.34 change the bridge, Rust channels and remote data loaders only: `schemas/` byte-identical to 0.32.1, which added `PackedElementField` `FLOAT16 = 9`, missing in the 0.4.0 packages; MCAP test files and `foxglove.messages` checked with 0.34.0) | ready-made PointCloud, FrameTransform, CompressedImage, Log … ; SDK Python: `foxglove.messages` (`foxglove.schemas` is deprecated) |
 
 ## 1. Choosing
 

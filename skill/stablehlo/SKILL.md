@@ -5,9 +5,10 @@ description: StableHLO at expert level — the opset and its spec (types incl. f
 
 # StableHLO
 
-Pinned and validated (Nov 2026): openxla/stablehlo `dc47f83` = **StableHLO 1.25.3** (what jaxlib 0.12.1 and XLA
-`97b8433` were built with; release tags stop at v1.20.0), JAX/jaxlib 0.12.1, Shardy `57fffc2`, IREE 3.15.0.
-"(verified)" = run with jax/jaxlib 0.12.1 on macOS arm64; the examples also passed on Linux x86-64 and aarch64
+Pinned and validated (22 Dec 2026): openxla/stablehlo `0adc7cc` = **StableHLO 1.27.4** (what jaxlib 0.12.2 and XLA
+`b154f08` were built with; release tags stop at v1.20.0), JAX/jaxlib 0.12.2, Shardy `b0fe948`, IREE 3.15.0.
+"(verified)" = run with jax/jaxlib 0.12.2 (0.12.1 where a line says so) on macOS arm64; the examples also passed on
+Linux x86-64 and aarch64
 (Jetson) machines with NVIDIA GPUs (they pin the CPU where needed); everything else is read in the source at the pin.
 Related: **xla** and **iree** (the compilers that consume StableHLO), **tensor-compilers** (how it compares with TVM
 and tinygrad), **tvm-relax** (TVM's small StableHLO importer). Library ids: `stablehlo-source` (spec, docs, RFCs,
@@ -18,11 +19,12 @@ and tinygrad), **tvm-relax** (TVM's small StableHLO importer). Library ids: `sta
 
 - Versions on the machine (verified; run in the openxla environment, see the note at the end):
   `python -c "import jax, jaxlib; from jaxlib.mlir.dialects import stablehlo as s; print(jax.__version__,
-  s.get_current_version(), s.get_minimum_version(), s.get_api_version())"` → `0.12.1 1.25.3 0.9.0 9`.
+  s.get_current_version(), s.get_minimum_version(), s.get_api_version())"` → `0.12.2 1.27.4 0.9.0 9`.
 - Where to look, in `stablehlo-source` (grep, don't guess):
   - op definitions: `stablehlo/dialect/StablehloOps.td` (121 ops), types `Base.td`, attributes `StablehloAttrs.td`;
   - what changed when: the version log in `stablehlo/dialect/VhloDialect.td` (e.g. 1.15 `async_start`/`async_done`
-    and futures, 1.19 `collective_reduce`, 1.23 `exp2`/`log2`, 1.24 `fma`, 1.25 `f8E5M3FNU`);
+    and futures, 1.19 `collective_reduce`, 1.23 `exp2`/`log2`, 1.24 `fma`, 1.25 `f8E5M3FNU`, 1.26 `dot_general`
+    `ext_operands` with `block_scaling_config`/`sparsity_config` (`vhlo.dot_general_v3`), 1.27 f16/bf16 complex);
   - versions: `stablehlo/dialect/Version.h` / `Version.cpp`; passes: `stablehlo/transforms/Passes.td`,
     `transforms/optimization/Passes.td`, `conversions/{linalg,tosa}/transforms/Passes.td`;
   - semantics: `docs/spec.md` (constraints and examples per op). When docs and code disagree, the code wins:
@@ -101,15 +103,15 @@ Details that matter:
 ## Compatibility: serializing correctly
 
 Path (`stablehlo/dialect/Serialization.cpp`): `stablehlo-legalize-to-vhlo` → `vhlo-to-version{target}` → bytecode
-with producer `StableHLO_v<target>` (the requested patch is kept, e.g. `StableHLO_v1.25.3`, although the opset is
+with producer `StableHLO_v<target>` (the requested patch is kept, e.g. `StableHLO_v1.27.4`, although the opset is
 converted for `X.Y.0`) and the bytecode format of that version (`Version::getBytecodeVersion`: 6 for ≥ 0.15, 0 for
 0.9.x). Deserializing reverses it up to the current version.
 
 | Target | At the pin (verified) | Who uses it |
 |---|---|---|
-| `get_current_version()` | 1.25.3 | consumers of the same build only |
-| WEEK_4 | 1.22.0 | `jax.export` (`Exported.mlir_module_serialized`) |
-| WEEK_12 | 1.19.0 | XLA/PJRT's fallback when a plugin reports no version (`GetDefaultStablehloVersion` in `xla/pjrt/mlir_to_hlo.cc`; Shardy's own WEEK_12 is sdy 0.0.1) |
+| `get_current_version()` | 1.27.4 (jaxlib 0.12.1: 1.25.3) | consumers of the same build only |
+| WEEK_4 | 1.25.1 (jaxlib 0.12.1: 1.22.0) | `jax.export` (`Exported.mlir_module_serialized`) |
+| WEEK_12 | 1.20.0 (jaxlib 0.12.1: 1.19.0) | XLA/PJRT's fallback when a plugin reports no version (`GetDefaultStablehloVersion` in `xla/pjrt/mlir_to_hlo.cc`; Shardy's own WEEK_12 is sdy 0.0.1) |
 | `get_minimum_version()` | 0.9.0 | maximum forward compatibility |
 
 - A downgrade succeeds only if every op, attribute and type exists in the target **and new features keep their
@@ -126,7 +128,7 @@ converted for `X.Y.0`) and the bytecode format of that version (`Version::getByt
   `mhlo.frontend_attributes`, …), numerics (`result_accuracy` only *requests* an accuracy; honouring it is target
   dependent), deprecated ops, `custom_call` targets.
 - Identify an artifact without deserializing (verified): it starts with `ML\xEFR`, a version varint, then
-  `StableHLO_v1.22.0\0`.
+  `StableHLO_v1.25.1\0`.
 
 ## Python with jaxlib (all verified)
 
@@ -181,9 +183,10 @@ Python module, and its objects cannot be mixed with jaxlib's. Exchange text or b
 - Closed-over arrays larger than `jax_embedded_constants_max_bytes` (1024 bytes) become extra arguments tagged
   `jax.const = true` instead of constants (jax-source `docs/internals/constants.md`); `jax.export` embeds them.
 - `jax.export.export(jax.jit(f))(*avals)` → `Exported`: `mlir_module_serialized` is a VHLO portable artifact at
-  **WEEK_4 = 1.22.0** (verified), `calling_convention_version` 10 (supported 9…10), `in_avals`/`out_avals` (with
-  symbolic dims), `platforms`, `nr_devices`, `uses_global_constants`; `.mlir_module()` gives text,
-  `.serialize()` / `jax.export.deserialize()` wrap it in a FlatBuffer. `in_shardings_hlo` is unused since March 2026.
+  **WEEK_4 = 1.25.1** (verified; 1.22.0 up to jaxlib 0.12.1), `calling_convention_version` 10 (supported 9…10),
+  `in_avals`/`out_avals` (with symbolic dims), `platforms`, `nr_devices`, `uses_global_constants`; `.mlir_module()`
+  gives text, `.serialize()` / `jax.export.deserialize()` wrap it in a FlatBuffer. `in_shardings_hlo` is unused since
+  March 2026.
 - **JAX's own promise** for a serialized `Exported` (jax-source `docs/export/export.md`, "Compatibility guarantees"):
   `.deserialize` and `.call` work on a JAX up to **6 months newer** than the exporting one ("6 months backward
   compatibility", for archives) and up to **3 weeks older** ("3 weeks forward compatibility", for consumers deployed
@@ -196,10 +199,12 @@ Python module, and its objects cannot be mixed with jaxlib's. Exchange text or b
   asin, asinh, atanh, cosh, sinh, erf, erfc, mulhi, ragged_dot, top_k, scan become `stablehlo.composite "chlo.<op>"`
   with a `@chlo.<op>.impl` decomposition) → CHLO legalization → compatibility expander → CHLO and shape legalization →
   VHLO. JAX's backends set `serialize_with_sdy`, so `sdy.mesh`/`#sdy.sharding` stay native (downgraded to the Shardy
-  target); the Shardy round-trip export runs only without it. So (verified) `jnp.exp2` arrives as `exponential(x·ln 2)`
-  and `lax.top_k` as `stablehlo.composite "chlo.top_k"`. The same serializer is
-  `jax._src.lib._jax.mlir.serialize_portable_artifact(module, target)` (private; works on a copy, accepts CHLO) —
-  unlike the plain jaxlib binding above.
+  target); the Shardy round-trip export runs only without it. `lax.top_k` arrives as `stablehlo.composite
+  "chlo.top_k"` (verified). `jnp.exp2` still arrives as `exponential(x·ln 2)` although 1.25.1 has `exp2`: JAX's own
+  lowering (`_exp2_lower`) expands it whenever it lowers for export (`is_forward_compat()`), before XLA's serializer;
+  `jax.config.update("jax_export_ignore_forward_compatibility", True)` keeps `stablehlo.exp2` (verified, 0.12.2). The
+  same serializer is `jax._src.lib._jax.mlir.serialize_portable_artifact(module, target)` (private; works on a copy,
+  accepts CHLO) — unlike the plain jaxlib binding above.
 - Export refuses custom calls whose targets are not in `_CUSTOM_CALL_TARGETS_GUARANTEED_STABLE` ("Cannot serialize
   code with custom calls whose targets have no compatibility guarantees") unless you pass
   `disabled_checks=[jax.export.DisabledSafetyCheck.custom_call(name)]`.
@@ -279,9 +284,9 @@ Python module, and its objects cannot be mixed with jaxlib's. Exchange text or b
 | Message | Meaning, fix |
 |---|---|
 | `failed to legalize operation 'vhlo.fma_v1' that was explicitly marked illegal` … `failed to convert VHLO to v1.19.0` | an op or feature newer than the target: raise the target (≥ 1.24.0 for `fma`) or rewrite the op; the compatibility expander helps only for the five cases it rewrites |
-| `target version X is greater than current version 1.25.3` / `less than minimum supported 0.9.0` | fix the target `#.#.#` |
+| `target version X is greater than current version 1.27.4` / `less than minimum supported 0.9.0` | fix the target `#.#.#` |
 | `failed to legalize unresolved target materialization from ('tensor<4xf32>') to ('!vhlo.tensor_v1<...>')` | a foreign op (CHLO, shape, arith, sdy) is left: legalize it first, or `allow_other_dialects=True` |
-| `failed to deserialize portable artifact using StableHLO_v1.25.3` | the artifact is newer than this build, damaged, or not StableHLO |
+| `failed to deserialize portable artifact using StableHLO_v1.27.4` | the artifact is newer than this build, damaged, or not StableHLO |
 | `'stablehlo.add' op requires the same shape for all operands and results` | a verifier error: fix the types |
 | `Dialect `func' not found for custom op 'func.func'` | a context without the registry (recipe above) |
 | `dynamic result types are not supported at the moment` (process aborts) | the interpreter needs static shapes |

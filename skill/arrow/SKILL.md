@@ -13,15 +13,27 @@ Reference library: `arrow-format-source` (spec: `docs/source/format/*.rst`, `for
 `library_search query="ArrowArrayViewSetArray" sources=["nanoarrow-source"]` for exact signatures. Online:
 https://arrow.apache.org/docs/, https://arrow.apache.org/nanoarrow/, https://docs.rs/arrow.
 
-## 0. Versions (27 Nov 2026, verify)
+## 0. Versions (22 Dec 2026, verify)
 
-- **Arrow C++/pyarrow 26.0.1** (tag `apache-arrow-26.0.1`, PyPI 2026-11-03; conda-forge `pyarrow`/`libarrow`
-  26.0.1). Major release about every 3 months; C++ and Python move together.
+- **Arrow C++/pyarrow 27.0.0** (tag `apache-arrow-27.0.0`, 21 Dec 2026; PyPI wheels cp311–cp315 incl. free-threaded
+  for macOS arm64 and manylinux_2_28 x86_64/aarch64). conda-forge was still at `pyarrow`/`libarrow` **26.0.1** on
+  22 Dec (feedstock PRs open): `pixi add --pypi pyarrow==27.0.0` until it lands, and never mix a PyPI pyarrow with
+  conda `libarrow-*` packages in one env. Release cadence is irregular (26.0 Nov, 27.0 Dec); C++ and Python move
+  together. 27 changes that matter here: Parquet writes **V2 data pages by default** (§4), new `pc.list_contains`,
+  `pa.month_interval()`/`day_time_interval()` types, ORC `iter_batches`, CSV `pad_short_rows`, Python APIs
+  deprecated before 15.0 removed. Tested 27.0.0 vs 26.0.1 side by side (macOS arm64 and Linux x86_64): every
+  check in §1–§7 gave the same result.
 - **arrow-rs 60.2.0** (crates `arrow`, `parquet`, `arrow-flight`; tagged 2026-11-18, on crates.io 2026-11-21; own
   numbering, monthly). 60.2 breaking change: bloom filters on encrypted Parquet columns now error (§8).
-- **nanoarrow 0.9.0** (tag `apache-arrow-nanoarrow-0.9.0`; conda-forge `libnanoarrow` (C) and `nanoarrow` (Python)).
+- **nanoarrow 0.10.0** (tag `apache-arrow-nanoarrow-0.10.0`, 16 Dec 2026; conda-forge `libnanoarrow` (C) and
+  `nanoarrow` (Python) 0.10.0, no osx-64 build). 0.10 adds an IPC **writer** with LZ4/ZSTD
+  (`ArrowIpcWriterSetCompression`), dictionary batches and string/binary views in IPC, run-end encoded arrays in the
+  IPC reader, `ArrowSchemaSetNullability`, `ArrowArrayAppendStorageFromArrayView`, UTF-8 and view validation at
+  `NANOARROW_VALIDATION_LEVEL_FULL`, many overflow fixes (incl. flatcc's verifier CVE); `struct ArrowArrayView` is
+  unchanged.
 - Pixi: `pixi add pyarrow` gives core + Parquet + dataset + compute but **not Flight**: add `libarrow-flight`
-  (conda-forge also has `pyarrow-all` 26.0.1 with every component; not tried). Without it: `ImportError: The pyarrow installation is not built with support for
+  (conda-forge also has `pyarrow-all` 26.0.1 with every component; not tried). The PyPI wheel
+  includes Flight. Without it: `ImportError: The pyarrow installation is not built with support for
   'flight'`. `pyarrow.cffi` (for C Data tests from Python) needs `cffi`.
 
 ## 1. Memory model (spec: Columnar.rst)
@@ -64,8 +76,8 @@ https://arrow.apache.org/docs/, https://arrow.apache.org/nanoarrow/, https://doc
 
 - Polars exports `large_string` by default; `df.to_arrow(compat_level=pl.CompatLevel.newest())` gives
   `string_view` (no conversion on the Polars side). pyarrow handles both.
-- `torch.from_dlpack(pa_array)` works but warns "Exporting an unversioned DLPack capsule is deprecated"
-  (torch 2.14 / pyarrow 26); harmless for now.
+- `torch.from_dlpack(pa_array)` warned "Exporting an unversioned DLPack capsule is deprecated" with torch 2.14 /
+  pyarrow 26; with torch 2.15 and pyarrow 26 or 27 there is no warning (tested).
 - GPU: `__arrow_c_device_array__` exists (C Device Data Interface, `CDeviceDataInterface.rst`) for libraries
   that hand over CUDA buffers (cuDF).
 
@@ -123,8 +135,11 @@ pq.read_table("log.parquet", columns=["x"], filters=[("quality", ">", 90)])
   the ts-sorted file read 2 of 48 row groups (0.011 s); on a shuffled copy all 48 (0.21 s, see §9). Sort (or cluster) by the
   column you filter on most. `bloom_filter_options` and `write_page_index` help point lookups.
 - Timestamps: write ns or µs explicitly; `coerce_timestamps="us"` for old readers. Don't use INT96.
-- Other writer knobs (pyarrow 26): `max_rows_per_page`, `data_page_version="2.0"`, `store_schema`,
+- Other writer knobs (pyarrow 26/27): `max_rows_per_page`, `data_page_version`, `store_schema`,
   `use_content_defined_chunking` (dedup-friendly pages for content-addressed storage, e.g. Hugging Face Xet).
+- **pyarrow 27 writes V2 data pages by default** (tested: 27's default output is byte-identical to
+  `data_page_version="2.0"`, 26's to `"1.0"`; 2M rows: 19 432 345 vs 19 431 725 B; both versions read both).
+  Readers that predate V2 pages (old Spark/Hive/Impala, some embedded readers) need `data_page_version="1.0"`.
 
 ## 5. Datasets (`pyarrow.dataset`)
 
@@ -149,7 +164,8 @@ d.scanner(columns=[...], filter=f, batch_size=1 << 20).to_batches()   # streamin
 ## 6. Compute (`pyarrow.compute`)
 
 `pc.sum/mean/min_max/count_distinct`, `pc.filter`, `pc.take`, `pc.sort_indices`, `pc.cast`, `pc.if_else`,
-`pc.is_in`, `pc.strftime`, `pc.run_end_encode`, string kernels (`pc.utf8_*`, `pc.match_substring_regex`);
+`pc.is_in`, `pc.strftime`, `pc.run_end_encode`, `pc.list_contains` (27: `[[1,2],[3],None]`, 2 →
+`[True, False, None]`), string kernels (`pc.utf8_*`, `pc.match_substring_regex`);
 expressions `pc.field("x") > 0.5` work in `Table.filter` and dataset filters; `t.group_by("topic").aggregate([("x",
 "mean"), ("x", "count")])`; `t.join(other, keys="id")` (Acero). For anything beyond simple kernels use **polars**
 on the same buffers.
@@ -195,12 +211,14 @@ ArrowIpcInputStreamInitBuffer(&in, &buf); ArrowIpcArrayStreamReaderInit(&stream,
 Link: `-lnanoarrow_ipc_shared -lnanoarrow_shared` (conda-forge `libnanoarrow`, headers
 `include/nanoarrow/{nanoarrow.h,nanoarrow_ipc.h}`; no pkg-config or CMake files). Static:
 `-lnanoarrow_ipc_static -lnanoarrow_static -lflatccrt -lzstd -llz4` (else undefined `flatcc_builder_*`). The
-IPC reader decoded zstd-compressed pyarrow streams. Python wrapper: `nanoarrow` (`na.c_array`, `na.Array`).
+IPC reader decoded zstd-compressed pyarrow streams (0.9.0 and 0.10.0, with pyarrow 26 and 27; the C producer test
+gave identical results). Python wrapper: `nanoarrow` (`na.c_array`, `na.Array`).
 
 **Odin**: there is no vendor package; the structs are plain C and easy to fill by hand. Validated: an Odin shared
 library exported a 1M-row `{ts: tsn:, x: g with nulls, topic: u}` batch, pyarrow imported it,
 `validate(full=True)` passed, Polars grouped it, and the release callbacks freed everything; an Odin consumer
-summed a sliced pyarrow array (offset honoured).
+summed a sliced pyarrow array (offset honoured). Re-run 22 Dec on Linux x86_64 with nanoarrow 0.10.0 + pyarrow 27
+(and 0.9.0 + 26.0.1): same results.
 ```odin
 ArrowArray :: struct {
 	length, null_count, offset, n_buffers, n_children: i64,
@@ -255,7 +273,7 @@ array has `n_buffers = 1` (validity, may be NULL). Build: `odin build dir -build
   uniform encryption counts every column, so enable bloom filters only on unencrypted columns (tested: written and
   decrypted). Polars uses its own Arrow implementation (polars-arrow) but speaks the same C ABI.
 
-## 9. Measured (powerslabs: 24-core x86_64, 125 GB RAM, NVMe; pyarrow 26.0.1; warm page cache)
+## 9. Measured (Core Ultra 9 285K: 24-core x86_64, 125 GB RAM, NVMe; pyarrow 26.0.1; warm page cache)
 
 50M rows `{ts ns, topic dict<int8,string> (8 topics), x/y/z float64 random walk, quality uint8}` = 1700 MB.
 
@@ -293,6 +311,7 @@ counters or enums).
 ## 10. Pitfalls
 
 - `pyarrow` from conda-forge without `libarrow-flight` → no Flight. Mixing pip and conda pyarrow → ABI errors.
+- Parquet from pyarrow ≥ 27 uses V2 data pages; set `data_page_version="1.0"` for old readers (§4).
 - `to_numpy()` silently copies (and turns ints with nulls into floats) unless `zero_copy_only=True`.
 - Chunked columns: many consumers want one chunk (`combine_chunks()`), which copies.
 - `large_string` vs `string` vs `string_view` mismatches fail `Table.equals`/concat: `cast` first.

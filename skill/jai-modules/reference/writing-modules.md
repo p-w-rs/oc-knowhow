@@ -180,8 +180,8 @@ since 0.3.003): give the macro a `caller := #scope_caller` parameter and write `
 | Project | What | Status on 0.3.003 | Library id |
 |---|---|---|---|
 | rluba/jaison | JSON (generic and typed via Type_Info, member notes for renaming) | compiles, tests pass, 0 leaks | `jaison-source` |
-| rluba/uniform | Regular expressions (RE2-style NFA) | 146 tests pass once stubborn is fixed (backticked-declaration warnings) | `uniform-regex-source` |
-| rluba/stubborn | Compile-time test runner (`@Test` in `*.spec.jai`) | **fails**: one backticked `defer` (module.jai); the 2-line `defer,scope` fix above makes it work | `stubborn-source` |
+| rluba/uniform | Regular expressions (RE2-style NFA) | 146 tests pass, no warnings (updated for 0.3.001 on 17 Dec) | `uniform-regex-source` |
+| rluba/stubborn | Compile-time test runner (`@Test` in `*.spec.jai`) | works (updated for 0.3.001 on 18 Dec; its earlier commit failed on a backticked `defer`) | `stubborn-source` |
 | rluba/jai-csv | Typed CSV reader | imports cleanly | `jai-csv-source` |
 | rluba/hyperserve | HTTP server framework (author: unfinished) | updated for 0.3.001, needs rluba/wait_group; its example **fails** on 0.3.003 ("Identifier 'address' is used before its declaration.") | `hyperserve-source` |
 | smari/jai-xml | XML DOM parser | works; on Apple Silicon import with `(USE_SIMD_STRING_SEARCH = false)` (default uses x64 `#asm`) | `jai-xml-source` |

@@ -1,14 +1,15 @@
 ---
 name: xla
-description: OpenXLA's XLA compiler at implementation depth (Nov 2026, the commit jaxlib 0.12.1 was built from) — StableHLO → HLO conversion (where MHLO still lives, typed FFI custom calls), the HLO IR (modules, computations, instructions, shapes and minor-to-major layouts, fusion kinds and backend_config, async ops, replica groups, HloShardingV3), the pass framework (pipelines, fixed points, dumps, declarative pipelines), the XLA:CPU pipeline and runtime (YNNPACK library fusions, CpuInstructionFusion rules, MLIR/xtile emitters, thunks), the XLA:GPU pipeline (priority fusion and its cost model, Triton GEMM and softmax, cuBLASLt, cuDNN, NVIDIA's TensorIR backend, MLIR emitters and indexing maps, latency-hiding scheduler, rematerialization, buffer assignment, PTX → cubin providers, CUDA-graph command buffers), autotuning (config-assigner), effort levels and determinism, SPMD partitioning with Shardy, PJRT (C API, plugins, compile options, executable serialization), XLA FFI handlers, debugging with dumps and pass bisection from JAX, and updating knowledge from older docs. Load before reading HLO dumps, tuning or debugging XLA compiles, writing custom calls, or explaining how XLA works.
+description: OpenXLA's XLA compiler at implementation depth (Dec 2026, the commit jaxlib 0.12.2 was built from) — StableHLO → HLO conversion (where MHLO still lives, typed FFI custom calls), the HLO IR (modules, computations, instructions, shapes and minor-to-major layouts, fusion kinds and backend_config, async ops, replica groups, HloShardingV3), the pass framework (pipelines, fixed points, dumps, declarative pipelines), the XLA:CPU pipeline and runtime (YNNPACK library fusions, CpuInstructionFusion rules, MLIR/xtile emitters, thunks), the XLA:GPU pipeline (priority fusion and its cost model, Triton GEMM and softmax, cuBLASLt, cuDNN, NVIDIA's TensorIR backend, MLIR emitters and indexing maps, latency-hiding scheduler, rematerialization, buffer assignment, PTX → cubin providers, CUDA-graph command buffers), autotuning (config-assigner), effort levels and determinism, SPMD partitioning with Shardy, PJRT (C API, plugins, compile options, executable serialization), XLA FFI handlers, debugging with dumps and pass bisection from JAX, and updating knowledge from older docs. Load before reading HLO dumps, tuning or debugging XLA compiles, writing custom calls, or explaining how XLA works.
 ---
 
 # XLA (OpenXLA): StableHLO → HLO → executable
 
-Pinned and validated: XLA `97b8433` (17 Nov 2026), the commit jaxlib **0.12.1** was built from (JAX pins it in
-`MODULE.bazel`); StableHLO 1.25.3, Shardy `57fffc2`. "(verified)" = run with JAX on XLA:CPU on macOS arm64 and
-Ubuntu, and, in the GPU sections where it says so, with `jax-cuda13-plugin` 0.12.1 on NVIDIA GPUs: RTX PRO Blackwell
-(sm_120), H100 (sm_90), B200 (sm_100) and Jetson AGX Orin (sm_87); example 06 passed on sm_120, sm_90 and sm_100.
+Pinned and validated: XLA `b154f08` (18 Dec 2026), the commit jaxlib **0.12.2** was built from (JAX pins it in
+`MODULE.bazel`); StableHLO 1.27.4, Shardy `b0fe948`. "(verified)" = run with JAX on XLA:CPU on macOS arm64 and
+Ubuntu, and, in the GPU sections where it says so, with `jax-cuda13-plugin` on NVIDIA GPUs: RTX PRO Blackwell
+(sm_120), H100 (sm_90), B200 (sm_100) and Jetson AGX Orin (sm_87) with 0.12.1 (XLA `97b8433`); the 22 Dec re-run with
+0.12.2 covered all examples on macOS and on an RTX PRO 2000 Blackwell laptop (example 06 on sm_120).
 Other GPU statements are read in the source at the pin. Library ids: `xla-source` (docs, `xla/hlo`, `xla/service`,
 `xla/backends`, `xla/pjrt`, `xla/ffi`, `xla/AGENTS.md`), `jax-source` (lowering, `jax/_src/compiler.py`, plugins),
 `stablehlo-source`, `shardy-source`. Related: **stablehlo**, **iree**, **tensor-compilers** (vs TVM and tinygrad).
@@ -16,8 +17,9 @@ Other GPU statements are read in the source at the pin. Library ids: `xla-source
 ## Ground truth first
 
 - Versions (verified): `python -c "import jax, jaxlib.version as v; jax.print_environment_info(); print(v._git_hash)"`
-  → jax/jaxlib 0.12.1; `_git_hash` is the **JAX** commit; the XLA commit is in JAX's `MODULE.bazel`;
-  `jax._src.lib.xla_client._version` = 525.
+  → jax/jaxlib 0.12.2; `_git_hash` is the **JAX** commit (`bf35a67…`); the XLA commit is in JAX's `MODULE.bazel`;
+  `jax._src.lib.xla_client._version` = 539 (0.12.1: 525). jax 0.12.2 needs `ml_dtypes>=0.7.0` and no longer pulls
+  in scipy (a conda-forge `ml_dtypes` 0.6 in a Pixi env blocks the solve: update it too).
 - None of XLA's C++ tools (`hlo-opt`, `run_hlo_module`, `hlo_runner_main`) ship in the jaxlib wheel. Without a Bazel
   build, inspect XLA through JAX: dumps, `lower()`/`compile()` text, `cost_analysis()`, `memory_analysis()`.
 - Before writing XLA C++, read `xla/AGENTS.md` (Status macros, deterministic iteration, phase invariants, C++17,
@@ -372,7 +374,7 @@ module.before_optimizations.txt`, `hlo-opt --list-stages` / `--stage=hlo|llvm|pt
 
 ## Recognising and updating older knowledge
 
-| Old | Now (97b8433) |
+| Old | Now (b154f08) |
 |---|---|
 | StableHLO → MHLO → HLO | direct export; MHLO only for some CHLO and XLA-only ops |
 | GSPMD sharding propagation, `{devices=[4,2]<=[8]}` | Shardy `shardy-xla` inside the pipeline; HloShardingV3 `mesh[...]`; GSPMD fallback with a warning |

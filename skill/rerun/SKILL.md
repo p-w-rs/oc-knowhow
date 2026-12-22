@@ -1,6 +1,6 @@
 ---
 name: rerun
-description: Log, view and query robot data with Rerun (rerun.io, SDK 0.46) — data model (entities and entity paths, archetypes vs components, timelines with set_time/send_columns, static data, named transform frames), logging Points3D, Boxes3D, Transform3D, Pinhole, Image/DepthImage/EncodedImage, Scalars/SeriesLines, LineStrips3D, TextLog, Tensor, blueprints from code (rerun.blueprint views and layout), sinks (save .rrd, spawn, connect_grpc, serve_grpc, web viewer), the rerun CLI (rrd print/stats/verify/optimize/merge/filter/compare, mcap info/check/convert, rerun mcp for agents), reading recordings back as Arrow/DataFusion/Polars dataframes (RrdReader, Rerun DB Local catalog server + SQL, read_arrow streaming), MCAP import (ROS 2 and Foxglove protobuf to archetypes, reflection of custom protobuf/ros2msg), URDF/MJCF models, a tested Zenoh→Rerun bridge, headless screenshots for agents, memory limits and micro-batching. Load before logging to, viewing or querying Rerun data.
+description: Log, view and query robot data with Rerun (rerun.io, SDK 0.47) — data model (entities and entity paths, archetypes vs components, timelines with set_time/send_columns, static data, named transform frames), logging Points3D, Boxes3D, Transform3D, Pinhole, Image/DepthImage/EncodedImage, Scalars/SeriesLines, LineStrips3D, TextLog, Tensor, blueprints from code (rerun.blueprint views and layout), sinks (save .rrd, spawn, connect_grpc, serve_relay, web viewer), the rerun CLI (rrd print/stats/verify/optimize/merge/filter/compare, mcap info/check/convert, rerun mcp for agents), reading recordings back as Arrow/DataFusion/Polars dataframes (RrdReader, Rerun DB Local catalog server + SQL, read_arrow streaming), MCAP import (ROS 2 and Foxglove protobuf to archetypes, reflection of custom protobuf/ros2msg), URDF/MJCF models, a tested Zenoh→Rerun bridge, headless screenshots for agents, memory limits and micro-batching. Load before logging to, viewing or querying Rerun data.
 ---
 
 # Rerun
@@ -12,23 +12,24 @@ in **robot-serialization**. Environments: **pixi**. Plots for papers: **gnuplot*
 `rerun-python-source` (the `rerun_py/rerun_sdk/rerun` package with type hints, `docs/content`, `docs/snippets/all`,
 small `examples/python`) and the `rerun-docs` link: `library_search` there for exact signatures before writing code.
 
-## 0. Versions (as of 15 Dec 2026, verify at https://github.com/rerun-io/rerun/releases)
+## 0. Versions (as of 22 Dec 2026, verify at https://github.com/rerun-io/rerun/releases)
 
-- **0.46.1** (11 Dec 2026, a few hours after 0.46.0; 0.45.0 3 Dec, 0.44.0 25 Nov). Releases come every 1–2 weeks
+- **0.47.0** (18 Dec 2026; 0.46.1 11 Dec, 0.45.0 3 Dec, 0.44.0 25 Nov). Releases come every 1–2 weeks
   and the API moves: check `rr.__version__` and read the changelog (https://rerun.io/docs/changelog) before
   trusting older code. The SDK, viewer and `.rrd` must have the same minor version; `rerun rrd migrate` upgrades
-  old files. 0.46 supports Python 3.10 again.
-- Python: PyPI `rerun-sdk` (abi3 wheels, bundles the `rerun` CLI/viewer), conda-forge `rerun-sdk` (0.46.1 on
-  osx-arm64, linux-64 and linux-aarch64; linux-64 has lagged a patch release before: pin, else `pixi add --pypi
-  "rerun-sdk[catalog]==0.46.1"`). Rust: crates `rerun`/`rerun-cli` 0.46.1; the `oss_server` cargo feature is now
-  `db_local` (0.46), the server crate `re_db_local` (0.45).
+  old files. Python ≥ 3.10.
+- Python: PyPI `rerun-sdk` (abi3 wheels, bundles the `rerun` CLI/viewer), conda-forge `rerun-sdk` (0.47.0 on
+  osx-arm64, osx-64, linux-64, linux-aarch64 and win-64; linux-64 has lagged a patch release before: pin, else
+  `pixi add --pypi "rerun-sdk[catalog]==0.47.0"`). Rust: crates `rerun`/`rerun-cli` 0.47.0; the `oss_server` cargo
+  feature is `db_local` (0.46), the server crate `re_db_local` (0.45); 0.47 renamed `re_grpc_server`/`re_grpc_client`
+  to `re_relay_server`/`re_relay_client`.
   C++: CMake `FetchContent` of `https://github.com/rerun-io/rerun/releases/latest/download/rerun_cpp_sdk.zip` (pin
-  `/download/0.46.1/`), conda `librerun-sdk`, or vcpkg `rerun-sdk`. CLI alone: assets `rerun-cli-0.46.1-<target>`.
+  `/download/0.47.0/`), conda `librerun-sdk`, or vcpkg `rerun-sdk`. CLI alone: assets `rerun-cli-0.47.0-<target>`.
 - **Querying needs DataFusion**, which is *not* a default dependency: `ModuleNotFoundError: No module named
-  'datafusion'` from `store.reader()`. Since 0.46 the `catalog` extra takes any 54.x (`datafusion>=54,<55`; 0.45
-  pinned `==54.0.0`, whose conda-forge linux-64 builds need Python 3.11/3.14). Tested: Python 3.14 + conda-forge
-  `datafusion` 54.1.0 on osx-arm64 and linux-64 (54.1.0 is built for 3.11–3.14). conda-forge's latest is 55.0.0,
-  which the extra does not allow: pin `"datafusion>=54,<55"`.
+  'datafusion'` from `store.reader()`. Since 0.46 the `catalog` extra takes any 54.x (`datafusion>=54,<55`, still so
+  in 0.47; 0.45 pinned `==54.0.0`, whose conda-forge linux-64 builds need Python 3.11/3.14). Tested: Python 3.14 +
+  conda-forge `datafusion` 54.1.0 on osx-arm64 and linux-64 (54.1.0 is built for 3.11–3.14). conda-forge's latest
+  is 55.0.0, which the extra does not allow: pin `"datafusion>=54,<55"`.
 - Rerun DB env vars (0.46): `RERUN_DB_TOKEN` (old `REDAP_TOKEN` still read, with a warning),
   `RERUN_DB_CONNECTION_POOL_SIZE`, `RERUN_DB_LOCAL_CERT_PATH` (the `RERUN_REDAP_*` names no longer work).
 - **`rr.dataframe.load_recording(...).view(...).select()` is gone** (pre-0.30 API in blog posts and model memory).
@@ -60,14 +61,20 @@ small `examples/python`) and the `rerun-docs` link: `library_search` there for e
   (`rr.Clear(recursive=True)`, `rr.Clear.recursive()` emit a `DeprecationWarning`): log a flat clear on each path.
   0.46: a **static** `Clear` also hides that entity's earlier data in dataframe queries (tested with the changelog
   example: 0.45 returned 2 rows with the values, 0.46.1 one row with the cleared column null); log clears on a
-  timeline if you still want to read the data back.
+  timeline if you still want to read the data back. 0.47 (tested): a `Clear` on a timeline shows as **null** on its
+  own row (0.46: an empty list `[]`), so a "not null" filter drops that row and a pandas `ffill` after the query
+  carries old values past it: query with `fill_latest_at=True` (stops at the clear) or
+  `include_tombstone_columns=True`. An empty batch (`rr.Points2D.cleared()`) still reads as `[]`.
+  `rerun rrd migrate rec.rrd` (0.47) turns recursive clears into flat ones on every descendant with data (tested:
+  "rewrote 1 recursive clear(s), and added 2 flat clear(s) to 2 descendant(s)", keeps `rec.backup.rrd`;
+  `--keep-recursive-clears` skips it); a later release will remove recursive clears from the SDKs.
 
-## 2. Logging a robot (tested: `robot.py`, 100 frames, 1.4 MB `.rrd`; 0.46.1: 0.8 s M2 Max, 0.5 s Core Ultra 9 285K)
+## 2. Logging a robot (tested: `robot.py`, 100 frames, 1.4 MB `.rrd`; 0.47.0: 0.8 s M2 Max, 0.55 s 285K)
 
 ```python
 import numpy as np, rerun as rr, rerun.blueprint as rrb
 rr.init("my_robot", recording_id="run-001")             # same recording_id from several processes = one recording
-rr.save("robot.rrd", default_blueprint=blueprint)        # or rr.spawn(), rr.connect_grpc(url), rr.serve_grpc()
+rr.save("robot.rrd", default_blueprint=blueprint)        # or rr.spawn(), rr.connect_grpc(url), rr.serve_relay()
 rr.log("world", rr.ViewCoordinates.RIGHT_HAND_Z_UP, static=True)
 rr.log("world/robot/camera", rr.Pinhole(focal_length=100.0, width=160, height=120,
                                         camera_xyz=rr.ViewCoordinates.RDF), static=True)
@@ -96,6 +103,9 @@ transforms. 0.44: `UrdfTree.from_file_path(entity_path_prefix="a/b")` = two path
 joints compute transforms too: `joint.compute_transform([qw, qx, qy, qz])` for `ball`, 7 values (xyz + wxyz) for
 `free`, URDF `floating`/`planar`/`spherical` likewise; pass MuJoCo's `qpos` slice as it is. A single value now
 raises `ValueError: Joint "ball" takes 4 values (qw, qx, qy, qz), got 1` (was `NotImplementedError`).
+**0.47: `bool` parameters are keyword-only** (tested): `compute_transform(2.0, True)` → `TypeError: … takes 2
+positional arguments but 3 were given`, write `clamp=True`; same for `rr.AnyValues(drop_untyped_nones=…)`,
+`DynamicArchetype`, every batch's `strict`, `TensorData.numpy(force=)`, `DatasetEntry.do_maintenance(...)`.
 Prefer `EncodedImage`/`VideoStream` over raw `Image` for cameras: raw RGB at 30 Hz fills RAM in minutes.
 
 ## 3. Blueprints (layout from code)
@@ -113,6 +123,9 @@ rr.send_blueprint(blueprint)          # or default_blueprint= on init/save/spawn
 ```
 0.45: `TimePanel` no longer takes `play_state` and no panel takes `expanded=` (both `TypeError`; use `state=`);
 pause or seek from code with `ViewerClient.set_time(play_state="paused")` (§9).
+0.47 (tested): `rrb.TensorViewFit` and `TensorView(view_fit=)` are gone (`AttributeError`/`TypeError`); stretch with
+`visual_bounds=rrb.VisualBounds2D(fit="stretch")`, which `Spatial2DView` now accepts too ("fillkeepaspectratio" is
+the default; "original" has no replacement).
 Views: `Spatial3DView`, `Spatial2DView`, `TimeSeriesView`, `TextLogView`, `TensorView`, `DataframeView`,
 `BarChartView`, `MapView`, `GraphView`, `TextDocumentView`, `StateTimelineView`, `AudioView`, `RawDataView`,
 `TransformsView` (0.45: the frame tree, linked to the other views; `WebView` is experimental);
@@ -126,27 +139,34 @@ hold several: 0.44 `ds.register_blueprint(uri, "overview", set_default=False)` r
 
 | Goal | Code / command |
 |---|---|
-| File | `rr.save("x.rrd")` or `rr.set_sinks(rr.FileSink("x.rrd"), rr.GrpcServerSink())` (several at once) |
+| File | `rr.save("x.rrd")` or `rr.set_sinks(rr.FileSink("x.rrd"), rr.RelayServerSink())` (several at once) |
 | Local native viewer | `rr.spawn()` (port 9876; reuses a running viewer: its memory limit then stays) |
-| Remote viewer | `rr.connect_grpc("rerun+http://host:9876/proxy")`; viewer side `rerun` (listens on 9876) |
-| Serve from the robot | `uri = rr.serve_grpc()` (+ `rr.serve_web_viewer(connect_to=uri)`) ; viewers `rerun --connect <uri>` |
-| Web viewer for a file | `rerun --web-viewer --web-viewer-port 9090 --port 9877 --bind 127.0.0.1 robot.rrd` → open `http://127.0.0.1:9090/?url=rerun%2Bhttp%3A%2F%2F127.0.0.1%3A9877%2Fproxy` |
+| Remote viewer | `rr.connect_grpc("rerun+http://host:9876/relay")`; viewer side `rerun --bind 0.0.0.0` (listens on 9876) |
+| Serve from the robot | `uri = rr.serve_relay(bind_ip="0.0.0.0")` (+ `rr.serve_web_viewer(connect_to=uri)`) ; viewers `rerun --connect <uri>` |
+| Web viewer for a file | `rerun --web-viewer --web-viewer-port 9090 --port 9877 robot.rrd` → open `http://127.0.0.1:9090/?url=rerun%2Bhttp%3A%2F%2F127.0.0.1%3A9877%2Frelay` |
 | Native viewer for a file | `rerun robot.rrd` (also `.mcap`, images, meshes, URLs) |
 
-The web viewer is a ~70 MB wasm download, uses WebGPU in Chromium and (0.44) WebGL elsewhere (force it with
-`&renderer=webgl` or `--renderer webgl`), capped at 2.5 GB RAM. `--bind 0.0.0.0` (default) exposes the gRPC port to
-the LAN; hosts whose firewall drops inbound LAN ports need an SSH tunnel:
+**0.47 renames and new defaults (tested)**: the gRPC buffer server is now the **Rerun Relay**: `rr.serve_relay()`
+(old `serve_grpc()` still works with `DeprecationWarning: Renamed to serve_relay`), `rr.RelayServerSink`
+(`rr.GrpcServerSink` is a deprecated alias, `rerun.sinks.GrpcServerSink` is gone), `rerun --serve-relay` (old
+`--serve-grpc` warns), URLs end in **`/relay`** (`/proxy` still accepted; viewers older than 0.47 cannot open
+`/relay` URLs). **Everything listens on 127.0.0.1 by default** (viewer, `--serve-*`, `rerun server`,
+`serve_relay`, `serve_web_viewer`, `rr.server.Server`; checked with lsof/psutil: 0.46.1 listened on `*:9876`, 0.47.0
+on `127.0.0.1:9876`). Other machines, containers, WSL2 or VMs need `--bind 0.0.0.0` / `bind_ip="0.0.0.0"` /
+`rerun server --host 0.0.0.0` / `Server(host="0.0.0.0")`; SSH tunnels work without it:
 `ssh -L 9090:127.0.0.1:9090 -L 9877:127.0.0.1:9877 host`.
-**Busy ports (0.46, tested)**: Python `rr.serve_grpc()` / `rr.serve_web_viewer()` without a port take a free one
-when 9876/9090 is busy (WARN `Cannot use port 9876: Address already in use … uses port 54047 instead`), so connect
-to the URI `serve_grpc()` returns; an explicit busy port raises `RuntimeError: Failed to listen: Address already in
-use`. 0.45 only logged an ERROR, returned the `:9876` URI and lost the data. Rust/C++: `serve_grpc` returns an
-error; Rust chooses with `rerun::IfPortInUse::{Fail, UseFreePort}`.
+The web viewer is a ~70 MB wasm download, uses WebGPU in Chromium and (0.44) WebGL elsewhere (force it with
+`&renderer=webgl` or `--renderer webgl`), capped at 2.5 GB RAM.
+**Busy ports (0.46/0.47, tested)**: Python `rr.serve_relay()` / `rr.serve_web_viewer()` without a port take a free
+one when 9876/9090 is busy (WARN `Cannot use port 9876: Address already in use … uses port 54047 instead`), so
+connect to the URI `serve_relay()` returns; an explicit busy port raises `RuntimeError: Failed to listen: Address
+already in use`. 0.45 only logged an ERROR, returned the `:9876` URI and lost the data. Rust/C++: `serve_relay`
+returns an error; Rust chooses with `rerun::IfPortInUse::{Fail, UseFreePort}`.
 Flush before exit: `rr.disconnect()` or let the process end normally (the SDK flushes at exit; `kill -9` loses the
 open batch). Micro-batching: `RERUN_FLUSH_TICK_SECS` (0.2 s for files, 8 ms for network sinks),
 `RERUN_FLUSH_NUM_BYTES` (2 MiB).
 
-## 5. CLI (0.46.1, tested)
+## 5. CLI (0.47.0, tested)
 
 ```sh
 rerun rrd verify robot.rrd            # "1 file verified without error."
@@ -159,10 +179,12 @@ rerun rrd filter robot.rrd --drop-entity /world/robot/camera/rgb --drop-timeline
 rerun rrd compare a.rrd b.rrd         # compares chunk layout too: "Number of Chunks does not match: '526' vs. '20'"
                                       # after optimize (also with --unordered); NaN == NaN since 0.44
 rerun rrd split | route | migrate     # split on a timeline, rewrite stream metadata, upgrade old files
+                                      # (0.47 migrate also rewrites recursive clears, §1)
 rerun mcap info|check|convert in.mcap # §7
 rerun mcp                             # MCP server for agents (§9); was `rerun viewer-mcp` before 0.44
 rerun servers list|add <url>|remove <url>   # catalog servers shared by the viewer, the CLI and `rerun mcp`
-rerun server -d robot=./recordings    # "Rerun DB Local" (0.45 name): catalog server on 0.0.0.0:51234; catalog in
+rerun server -d robot=./recordings    # "Rerun DB Local" (0.45 name): catalog server on 127.0.0.1:51234 (0.47;
+                                      # was 0.0.0.0, --host 0.0.0.0 for other machines); catalog in
                                       # memory; --storage ALIAS=PATH / --default-storage keep staged files, --temporary
                                       # 0.46: --read-only-storage ALIAS=PATH (never written; dirs must not overlap)
 ```
@@ -179,16 +201,16 @@ sel = df.select("frame", "/telemetry/speed:Scalars:scalars", "/world/robot:Trans
 pdf = pl.from_arrow(sel.to_arrow_table())               # polars; .to_pandas() also works
 speed = pdf["/telemetry/speed:Scalars:scalars"].list.first()   # cells are lists
 ```
-Results: 100 rows, the 1000-point cloud of frame 50 came back intact, values matched (0.43.2 to 0.46.1). Warm
-(0.46.1, same as 0.45.0 side by side): `collect()` 7.4 ms M2 Max / 7.8 ms Core Ultra 9 285K, a 2-column query +
-Arrow 2.7 / 3.4 ms; `import datafusion` 0.5 s; the first query in a process 0.34 s (Mac) / 0.13–0.17 s (Linux).
+Results: 100 rows, the 1000-point cloud of frame 50 came back intact, values matched (0.43.2 to 0.47.0). Warm
+(0.47.0, same as 0.46.1 side by side): `collect()` 7.5 ms M2 Max / 7.5 ms Core Ultra 9 285K, a 2-column query +
+Arrow 2.7 / 4.3 ms; `import datafusion` 0.5 s; the first query in a process 0.35 s (Mac) / 0.15 s (Linux).
 The first run after installing took 36–43 s on the Mac (cold caches), later runs 0.8 s.
 `rerun.experimental.{RrdReader, Chunk, send_chunks}` are gone in 0.46 (`AttributeError`): use `rerun.chunk.*`
 and `rr.send_chunks`.
 
 Catalog server (many recordings, SQL; 0.45 calls it **Rerun DB Local**, the hosted one is Rerun DB):
 ```python
-with rr.server.Server(host="127.0.0.1", datasets={"robot": ["robot.rrd"]}) as server:   # default host 0.0.0.0!
+with rr.server.Server(datasets={"robot": ["robot.rrd"]}) as server:   # 0.47 default host 127.0.0.1 (was 0.0.0.0)
     client = server.client(); ds = client.get_dataset("robot")
     print(ds.info())                                    # segments, timelines with ranges, entity/column counts
     client.ctx.register_view("tele", ds.filter_contents("/telemetry/**").reader(index="sim_time"))
@@ -211,13 +233,15 @@ a store in the data source to register another one`), while `datasets=` at start
 'default' and 'ro' have overlapping directories`. New `ds.write_segments(path_or_chunks)`, `write_asset()`,
 `write_blueprint()` upload into a dataset (0.46.1 stores them under `__files__/`; not tested).
 `client.register_table()` and `create_table(url=)` now warn `DeprecationWarning` (no replacement yet).
+0.47 (tested): `client.get_storage_locations()` has `file_default_alias` and `table_default_alias`;
+`.default_alias` warns `DeprecationWarning`. `TableEntry.append` no longer hangs on reader errors.
 The catalog itself stays in memory: IDs change on restart.
 
 ## 7. MCAP import (tested with a 7-channel file from robot-serialization)
 
 `rerun file.mcap` opens it directly; `rerun mcap convert in.mcap -o out.rrd --application-id robot` (0.04 s for 270
-messages, 0.09 s via `pixi run`; without the id it warns `Application ID requires migration to an entry name`)
-writes an `.rrd`. Options:
+messages, 0.09–0.10 s via `pixi run` (0.46.1, 0.47.0); without the id it warns `Application ID requires
+migration to an entry name`) writes an `.rrd`. Options:
 `-d/--decoder` (attachments, foxglove, metadata, protobuf, raw, recording_info, ros2_reflection, ros2msg, schema,
 stats, urdf), `-y/-n` topic regexes (RE2), `--start-time/--end-time`, `--recover` (no footer),
 `--timestamp-offset-ns`, `--timeline-type duration`. Python: `rerun.chunk.McapReader(path).stream().write_rrd(out)`,
@@ -226,7 +250,7 @@ or `rr.log_file_from_path("x.mcap")`. `rerun mcap check` reports per-channel sta
 | Channel | Result in Rerun |
 |---|---|
 | `foxglove.FrameTransform` (protobuf) | `Transform3D` with `parent_frame`/`child_frame` |
-| `foxglove.PointCloud` (protobuf) | `Points3D` + `InstancePoses3D` + `CoordinateFrame`; make `pose.position` present (`pc.pose.position.SetInParent()`): with only `pose.orientation` set the `.rrd` gets null `InstancePoses3D:translations` and `rerun rrd verify` fails (`Expected non-nullable data`; 0.43.2 to 0.46.1) |
+| `foxglove.PointCloud` (protobuf) | `Points3D` + `InstancePoses3D` + `CoordinateFrame`; make `pose.position` present (`pc.pose.position.SetInParent()`): with only `pose.orientation` set the `.rrd` gets null `InstancePoses3D:translations` and `rerun rrd verify` fails (`Expected non-nullable data`; 0.43.2 to 0.47.0) |
 | `foxglove.CompressedImage`, `foxglove.Log` | `EncodedImage`, `TextLog` |
 | custom protobuf `robot.v1.RobotFrame` | reflected: column `/robot/frame_pb:robot.v1.RobotFrame:message` (Arrow struct mirroring the message) |
 | custom `ros2msg` + `cdr` | reflected: `/robot/frame_cdr:robot_msgs.msg.RobotFrame:message` — **only if the schema text includes every dependency**, down to `builtin_interfaces/Time`; otherwise WARN `cannot be resolved by reflection` and raw bytes |
@@ -242,7 +266,7 @@ docs tree again: `convert/` (MCAP, URDF, MJCF, lenses), `log/`, `process/`, `man
 (`data-model/overview.md`, `entities.md`, `query-semantics.md`; `log/updates-and-clears.md`;
 `manage/register-recordings.md`, `storage-locations.md`, `write-data.md`; `convert/rrd-cli.md`).
 
-## 8. Zenoh → Rerun bridge (tested: 180/180 samples, 3 encodings, Mac and Linux, 0.43.2 to 0.46.1)
+## 8. Zenoh → Rerun bridge (tested: 180/180 samples, 3 encodings, Mac and Linux, 0.43.2 to 0.47.0)
 
 ```python
 q = queue.Queue(maxsize=1000)
@@ -256,7 +280,7 @@ def worker():                                       # one thread owns the Rerun 
         rr.set_time("robot_time", timestamp=np.datetime64(frame.stamp_ns, "ns"))
         rr.log("world/robot", rr.Transform3D(translation=…, quaternion=[qx, qy, qz, qw]))
         rr.log(f"world/robot/cloud_{key.rsplit('/', 1)[-1]}", rr.Points3D(frame.points))
-rr.init("zenoh_bridge"); rr.set_sinks(rr.FileSink("live.rrd"), rr.GrpcServerSink())
+rr.init("zenoh_bridge"); rr.set_sinks(rr.FileSink("live.rrd"), rr.RelayServerSink())   # 0.46: GrpcServerSink
 sub = session.declare_subscriber("robot/**", on_sample)
 ```
 Use the **message's** timestamp as the timeline (not receive time) so recordings from several robots line up;
@@ -278,13 +302,13 @@ with Viewer.spawn(headless=True, extra_args=["--window-size", "1280x720"]) as vi
     viewer.save_screenshot("all.png"); viewer.save_screenshot("3d.png", view_id=view.id)
     rec.disconnect()
 ```
-Tested 0.46.1: the Python client took 4.3 s (M2 Max) / 3.9 s (Linux) and wrote a 1280×720 PNG with the layout.
-Pitfalls: `--screenshot-to` captures as soon as the first frames load (0.45.0 and 0.46.1 alike: Mac frame 6 with
-19/20 chunks, Linux frame 3 with 5/20 and empty views): use the Python client and wait, or a blueprint with a
-fixed time. On
+Tested 0.46.1 and 0.47.0: the Python client took 4.3 s (M2 Max) / 3.9 s (Linux) and wrote a 1280×720 PNG with
+the layout. Pitfalls: `--screenshot-to` captures as soon as the first frames load (0.45.0 to 0.47.0 alike: Mac
+frame 6 with 19/20 chunks, Linux frame 3 with 5/20 and empty views): use the Python client and wait, or a
+blueprint with a fixed time. On
 Linux use `env -u DISPLAY` when an SSH X11 `DISPLAY` is set (`X11 connection rejected because of wrong
 authentication`; 0.43.2 then never exited, 0.44.0 did). Look at screenshots with the image reader instead of
-guessing. Client extras: `list_view_types()` (14 in 0.45/0.46, incl. `Transforms`),
+guessing. Client extras: `list_view_types()` (14 in 0.45/0.46, incl. `Transforms`; 15 in 0.47, adds `Web`),
 `get_settings()`/`set_settings({...})` (persists), and (0.45, tested)
 `viewer.set_time("frame", sequence=50, play_state="paused")` to seek or pause; 0.46
 `viewer.set_blueprint(bp, mode="partial")` changes only the given fields (not tested).
@@ -295,7 +319,9 @@ allow/deny lists, e.g. `mcp__rerun__viewer_get_state`; `--endpoint http://127.0.
 `viewer_connect`; 0.45 `--viewer-id <id>` pins the one viewer it may drive); `catalog_*` tools list and SQL-query
 datasets, viewer optional (`--catalog-url`, `--catalog-read-only`; writes ask first). A stale `viewer-mcp` config
 now fails at once (0.45: exit 1, `` `rerun viewer-mcp` has moved to `rerun mcp` ``; 0.44 opened a viewer instead).
-The viewer also has an experimental agent panel.
+The viewer also has an experimental agent panel. 0.47 (not tested): `viewer_open_web` opens a web viewer the agent
+controls; viewer-control JSON (incl. MCP results) returns 64-bit integers as decimal strings (`"sequence": "7"`);
+the typed Python viewer API still returns `int`.
 
 ## 10. Memory and performance
 
@@ -317,7 +343,11 @@ The viewer also has an experimental agent panel.
    `relation=rr.TransformRelation.ChildFromParent`, `rerun-loader-*` executables → `rerun-importer-*`; 0.46:
    `ViewerClient` → `rr.Viewer`, `rerun.experimental` chunk aliases removed, busy gRPC port = free port or error,
    static clears apply in queries, `register(store=)`, `RERUN_DB_*` env vars, `oss_server` → `db_local`,
-   `DataloaderMetrics` → `DataLoaderMetrics`, `Curation.from_source(spans=)` removed → `.filter_spans()`).
+   `DataloaderMetrics` → `DataLoaderMetrics`, `Curation.from_source(spans=)` removed → `.filter_spans()`; 0.47:
+   servers listen on 127.0.0.1, `serve_grpc`/`GrpcServerSink`/`--serve-grpc` → `serve_relay`/`RelayServerSink`/
+   `--serve-relay` and `/proxy` → `/relay`, keyword-only `bool` parameters, a timeline `Clear` reads as null,
+   `rrd migrate` rewrites recursive clears, `TensorViewFit` → `VisualBounds2D(fit=)`, `file_/table_default_alias`,
+   C++ timestamps only from `system_clock`, Rust viewer callbacks take `&ViewerEvent`).
 2. Static for constants, timelines for everything else; one thread sets time and logs (or pass explicit `TimeColumn`s).
 3. Put the blueprint in the file (`default_blueprint=`) so screenshots and colleagues see the intended layout.
 4. Verify outputs: `rerun rrd verify`, `rrd stats`, a dataframe query, a headless screenshot.

@@ -5,13 +5,14 @@ description: tinygrad as it is today (master, Dec 2026), its philosophy and its 
 
 # tinygrad: philosophy and the front half
 
-Pinned and validated: tinygrad master `534569e` (15 Dec 2026). The package still says `0.14.0`, but PyPI 0.14.0 (Aug
-2026) is 1667 commits older; blog posts, tinygrad-notes, the 2024 intro slides and model memory describe the
+Pinned and validated: tinygrad master `e2ebbc5` (22 Dec 2026). The package still says `0.14.0`, but PyPI 0.14.0 (Aug
+2026) is 1711 commits older; blog posts, tinygrad-notes, the 2024 intro slides and model memory describe the
 LazyBuffer/ShapeTracker era (see the last section before trusting a snippet). "(verified)" = run at the pin on an
 Apple Silicon Mac (default device METAL; CPU and PYTHON also work); the examples also passed on Linux x86-64 with
 NVIDIA RTX Blackwell GPUs (RTX PRO and GeForce; default device NV there), on H100 and B200 cloud GPUs and on a Jetson
 AGX Orin (aarch64; the last three through DEV=CUDA), and on an AMD Instinct MI350X (default device AMD there). At
-`534569e` the Mac, an RTX 5090 and the Jetson were re-run; the H100, B200 and MI350X runs are from `20b7190` (29 Nov).
+`e2ebbc5` the Mac, an RTX PRO 2000 Blackwell laptop and the Jetson were re-run (`534569e`, 15 Dec: an RTX 5090); the
+H100, B200 and MI350X runs are from `20b7190` (29 Nov).
 Library ids: `tinygrad-source` (the code: it is the
 reference; docs incl. `env_vars.md`, `abstractions3.py`, `abstractions4.py`, `developer/`), `tinygrad-intro-slides`
 (the stated philosophy; dated internals). Related: **tinygrad-backends** (codegen, opts/BEAM, tensor cores,
@@ -72,7 +73,7 @@ Tensor.realize(*ts)                                    tensor.py
 │     get_kernel_graph (codegen/rangeify.py)   insert stages → add/push ranges (movement ops → RANGE index math) →
 │                                              count buffers → STAGE → STORE → split kernels: CALL(SINK(KernelInfo), …)
 │     create_schedule (codegen/__init__.py)    RAW/WAR toposort → LINEAR(CALL, …); memory_plan_rewrite (codegen/memory.py)
-│   compile_linear (codegen/compile.py)        hcq_compile: per kernel opts/BEAM, ~30 named codegen rewrite stages,
+│   compile_linear (codegen/compile.py)        lower_linear: per kernel opts/BEAM, ~30 named codegen rewrite stages,
 │                                              render, compile; batch HCQ calls into host programs (tinygrad-backends)
 └ Tensor.run(linear, externs) = run_linear(link_linear(…))   engine/realize.py
 ```

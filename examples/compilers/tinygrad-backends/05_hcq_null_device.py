@@ -1,8 +1,8 @@
 # env: tinygrad
 # needs: metal
-# Shows: HCQ (hardware command queues) at this commit. compile_linear → hcq_compile(linear) (codegen/compile.py):
+# Shows: HCQ (hardware command queues) at this commit. compile_linear → lower_linear(linear) (codegen/compile.py; hcq_compile until 22 Dec):
 #   1. lower_and_compile: every kernel CALL(SINK) becomes CALL(PROGRAM(SINK, LINEAR, SOURCE, BINARY)) for the device's renderer;
-#   2. sched_batches + pm_lower_call (codegen/hcq2.py): the run of calls for an HCQ device becomes ONE host program 'hcq_submit',
+#   2. sched_batches (codegen/hcq2.py) + pm_lower_call (codegen/compile.py: encode, lower, lift): the run of calls for an HCQ device becomes ONE host program 'hcq_submit',
 #      compiled for the host (host_of() = the CPU device) with the CPU target's host renderer (props hcq=…: TCC > LLVM > Clang,
 #      the first that loads; LLVM on this Mac). It encodes the command buffer, waits on/bumps the timeline and rings the queue;
 #      HCQInfo keeps per-kernel metadata.
@@ -14,7 +14,7 @@ from tinygrad import Device
 from tinygrad.device import host_of
 from tinygrad.helpers import Context, ansistrip
 from tinygrad.uop.ops import Ops
-from tinygrad.codegen.compile import lower_and_compile, hcq_compile
+from tinygrad.codegen.compile import lower_and_compile, lower_linear
 
 def show(lin, profile=False):
   kern = lower_and_compile(lin)                                   # step 1: kernels
@@ -22,7 +22,7 @@ def show(lin, profile=False):
     p = c.src[0]
     print(f"  kernel CALL -> PROGRAM {ansistrip(p.src[0].arg.name):28s} target={str(p.arg.target):24s} binary={p.src[3].arg[:4]!r} "
           f"global={p.arg.global_size} local={p.arg.local_size} WMMA uops={sum(u.op is Ops.WMMA for u in p.src[1].src)}")
-  batch = hcq_compile(lin, profile)                               # steps 1+2: one host program per batch
+  batch = lower_linear(lin, profile)                              # steps 1+2: one host program per batch
   calls = [c.without_after for c in batch.src]
   assert len(calls) == 1 and calls[0].arg.hcq is not None, "the whole batch is one CALL with HCQInfo"
   host, info = calls[0].src[0], calls[0].arg.hcq

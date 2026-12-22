@@ -2623,12 +2623,12 @@
     },
     {
       "id": "rerun-python-source",
-      "title": "Rerun 0.46.1: Python SDK, docs and snippets",
+      "title": "Rerun 0.47.0: Python SDK, docs and snippets",
       "authors": "Rerun",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/rerun-io/rerun/tar.gz/refs/tags/0.46.1",
-      "version": "0.46.1",
+      "url": "https://codeload.github.com/rerun-io/rerun/tar.gz/refs/tags/0.47.0",
+      "version": "0.47.0",
       "paths": [
         "rerun_py/rerun_sdk/rerun",
         "docs/content",
@@ -2773,12 +2773,12 @@
     },
     {
       "id": "foxglove-schemas-source",
-      "title": "Foxglove SDK schemas (sdk/v0.32.2)",
+      "title": "Foxglove SDK schemas (sdk/v0.34.0)",
       "authors": "Foxglove",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/foxglove/foxglove-sdk/tar.gz/refs/tags/sdk/v0.32.2",
-      "version": "sdk/v0.32.2",
+      "url": "https://codeload.github.com/foxglove/foxglove-sdk/tar.gz/refs/tags/sdk/v0.34.0",
+      "version": "sdk/v0.34.0",
       "paths": [
         "schemas/README.md",
         "schemas/proto",
@@ -2797,12 +2797,12 @@
     },
     {
       "id": "arrow-format-source",
-      "title": "Apache Arrow columnar format spec (26.0.1)",
+      "title": "Apache Arrow columnar format spec (27.0.0)",
       "authors": "Apache Arrow",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/apache/arrow/tar.gz/refs/tags/apache-arrow-26.0.1",
-      "version": "apache-arrow-26.0.1",
+      "url": "https://codeload.github.com/apache/arrow/tar.gz/refs/tags/apache-arrow-27.0.0",
+      "version": "apache-arrow-27.0.0",
       "paths": [
         "docs/source/format",
         "format",
@@ -2823,12 +2823,12 @@
     },
     {
       "id": "arrow-python-docs",
-      "title": "pyarrow user guide (26.0.1)",
+      "title": "pyarrow user guide (27.0.0)",
       "authors": "Apache Arrow",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/apache/arrow/tar.gz/refs/tags/apache-arrow-26.0.1",
-      "version": "apache-arrow-26.0.1",
+      "url": "https://codeload.github.com/apache/arrow/tar.gz/refs/tags/apache-arrow-27.0.0",
+      "version": "apache-arrow-27.0.0",
       "paths": [
         "docs/source/python",
         "LICENSE.txt"
@@ -2844,12 +2844,12 @@
     },
     {
       "id": "nanoarrow-source",
-      "title": "nanoarrow 0.9.0 (C)",
+      "title": "nanoarrow 0.10.0 (C)",
       "authors": "Apache Arrow",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/apache/arrow-nanoarrow/tar.gz/refs/tags/apache-arrow-nanoarrow-0.9.0",
-      "version": "apache-arrow-nanoarrow-0.9.0",
+      "url": "https://codeload.github.com/apache/arrow-nanoarrow/tar.gz/refs/tags/apache-arrow-nanoarrow-0.10.0",
+      "version": "apache-arrow-nanoarrow-0.10.0",
       "paths": [
         "src/nanoarrow",
         "README.md",
@@ -3243,12 +3243,12 @@
     },
     {
       "id": "joltc-source",
-      "title": "JoltC C API (commit 429235d)",
+      "title": "JoltC C API (commit 8414e61)",
       "authors": "SecondHalfGames",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/SecondHalfGames/JoltC/tar.gz/429235de52d20e547cb41cfa5f602986f16c85cb",
-      "version": "429235d",
+      "url": "https://codeload.github.com/SecondHalfGames/JoltC/tar.gz/8414e61af94516ade274e88e5b65591354f2d05a",
+      "version": "8414e61",
       "paths": [
         "JoltC",
         "HelloWorld/main.cpp",
@@ -3336,12 +3336,12 @@
     },
     {
       "id": "tracy-source",
-      "title": "Tracy profiler v0.15.0",
+      "title": "Tracy profiler v0.15.1",
       "authors": "Bartosz Taudul",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/wolfpld/tracy/tar.gz/refs/tags/v0.15.0",
-      "version": "v0.15.0",
+      "url": "https://codeload.github.com/wolfpld/tracy/tar.gz/refs/tags/v0.15.1",
+      "version": "v0.15.1",
       "paths": [
         "public/tracy",
         "public/common/TracyVersion.hpp",
@@ -3459,12 +3459,12 @@
     },
     {
       "id": "libsodium-source",
-      "title": "libsodium 1.0.22 (headers)",
+      "title": "libsodium 1.0.23 (headers)",
       "authors": "Frank Denis",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/jedisct1/libsodium/tar.gz/refs/tags/1.0.22-RELEASE",
-      "version": "1.0.22-RELEASE",
+      "url": "https://codeload.github.com/jedisct1/libsodium/tar.gz/refs/tags/1.0.23-RELEASE",
+      "version": "1.0.23-RELEASE",
       "paths": [
         "src/libsodium/include",
         "ChangeLog",
@@ -3874,12 +3874,12 @@
     },
     {
       "id": "mujoco-source",
-      "title": "MuJoCo 4.1.0 (manual, headers, Python bindings, MJX)",
+      "title": "MuJoCo 4.2.0 (manual, headers, Python bindings, MJX)",
       "authors": "Google DeepMind",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/google-deepmind/mujoco/tar.gz/refs/tags/4.1.0",
-      "version": "4.1.0",
+      "url": "https://codeload.github.com/google-deepmind/mujoco/tar.gz/refs/tags/4.2.0",
+      "version": "4.2.0",
       "paths": [
         "doc",
         "include/mujoco",
@@ -3910,12 +3910,12 @@
     },
     {
       "id": "mujoco-warp-source",
-      "title": "MuJoCo Warp v4.1.0",
+      "title": "MuJoCo Warp v4.2.0",
       "authors": "Google DeepMind",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/google-deepmind/mujoco_warp/tar.gz/refs/tags/v4.1.0",
-      "version": "v4.1.0",
+      "url": "https://codeload.github.com/google-deepmind/mujoco_warp/tar.gz/refs/tags/v4.2.0",
+      "version": "v4.2.0",
       "paths": [
         "mujoco_warp",
         "README.md",
@@ -3933,12 +3933,12 @@
     },
     {
       "id": "mujoco-menagerie",
-      "title": "MuJoCo Menagerie v2026.12.0 (robot models)",
+      "title": "MuJoCo Menagerie v2026.12.3 (robot models)",
       "authors": "Google DeepMind",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/google-deepmind/mujoco_menagerie/tar.gz/refs/tags/v2026.12.0",
-      "version": "v2026.12.0",
+      "url": "https://codeload.github.com/google-deepmind/mujoco_menagerie/tar.gz/refs/tags/v2026.12.3",
+      "version": "v2026.12.3",
       "paths": [
         "README.md",
         "LICENSE"
@@ -3955,12 +3955,12 @@
     },
     {
       "id": "genesis-source",
-      "title": "Genesis v1.6.0",
+      "title": "Genesis v1.7.0",
       "authors": "Genesis-Embodied-AI",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/Genesis-Embodied-AI/Genesis/tar.gz/refs/tags/v1.6.0",
-      "version": "v1.6.0",
+      "url": "https://codeload.github.com/Genesis-Embodied-AI/Genesis/tar.gz/refs/tags/v1.7.0",
+      "version": "v1.7.0",
       "paths": [
         "genesis/options",
         "genesis/engine/entities",
@@ -3990,12 +3990,12 @@
     },
     {
       "id": "isaacsim-source",
-      "title": "Isaac Sim v6.2.0 (repo: skills, examples, extension API docs)",
+      "title": "Isaac Sim v6.3.0 (repo: skills, examples, extension API docs)",
       "authors": "NVIDIA",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/isaac-sim/IsaacSim/tar.gz/refs/tags/v6.2.0",
-      "version": "v6.2.0",
+      "url": "https://codeload.github.com/isaac-sim/IsaacSim/tar.gz/refs/tags/v6.3.0",
+      "version": "v6.3.0",
       "paths": [
         "skills",
         "source/standalone_examples",
@@ -4021,12 +4021,12 @@
     },
     {
       "id": "isaaclab-source",
-      "title": "Isaac Lab v3.0.0",
+      "title": "Isaac Lab v3.1.0",
       "authors": "NVIDIA",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/isaac-sim/IsaacLab/tar.gz/refs/tags/v3.0.0",
-      "version": "v3.0.0",
+      "url": "https://codeload.github.com/isaac-sim/IsaacLab/tar.gz/refs/tags/v3.1.0",
+      "version": "v3.1.0",
       "paths": [
         "docs/source",
         "skills",
@@ -4066,12 +4066,12 @@
     },
     {
       "id": "mujoco-playground-source",
-      "title": "MuJoCo Playground v1.1.0 (with reaf-sim)",
+      "title": "MuJoCo Playground v1.1.1 (with reaf-sim)",
       "authors": "Google DeepMind",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/google-deepmind/mujoco_playground/tar.gz/refs/tags/v1.1.0",
-      "version": "v1.1.0",
+      "url": "https://codeload.github.com/google-deepmind/mujoco_playground/tar.gz/refs/tags/v1.1.1",
+      "version": "v1.1.1",
       "paths": [
         "mujoco_playground",
         "third_party/reaf_sim/reaf",
@@ -4276,12 +4276,12 @@
     },
     {
       "id": "tinygrad-source",
-      "title": "tinygrad master (commit 534569e, 15 Dec 2026: source and docs)",
+      "title": "tinygrad master (commit e2ebbc5, 22 Dec 2026: source and docs)",
       "authors": "tiny corp and tinygrad contributors",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/tinygrad/tinygrad/tar.gz/534569e2e3e55abfd41f09e45629bd5b29100b37",
-      "version": "534569e",
+      "url": "https://codeload.github.com/tinygrad/tinygrad/tar.gz/e2ebbc571973fa1a81614152e97f3149fd0fe2c9",
+      "version": "e2ebbc5",
       "paths": [
         "README.md",
         "AGENTS.md",
@@ -4316,12 +4316,12 @@
     },
     {
       "id": "stablehlo-source",
-      "title": "StableHLO 1.25.3 (commit dc47f83: spec, docs, RFCs, dialects, interpreter, passes)",
+      "title": "StableHLO 1.27.4 (commit 0adc7cc: spec, docs, RFCs, dialects, interpreter, passes)",
       "authors": "OpenXLA StableHLO contributors",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/openxla/stablehlo/tar.gz/dc47f8376b3f31b1009860083efe615ca7810928",
-      "version": "dc47f83",
+      "url": "https://codeload.github.com/openxla/stablehlo/tar.gz/0adc7ccf1168dca01f08876e7cc3810eea3977e8",
+      "version": "0adc7cc",
       "paths": [
         "README.md",
         "LICENSE",
@@ -4349,16 +4349,16 @@
       ],
       "status": "current",
       "useFor": "the StableHLO specification (docs/spec.md: semantics, constraints and examples per op), compatibility guarantees and VHLO, dynamism, quantization, the reference interpreter, the ODS definitions of StableHLO, CHLO and VHLO ops (.td), passes (transforms/Passes.td), conversions to linalg and TOSA, RFCs",
-      "note": "The commit jaxlib 0.12.1 and XLA 97b8433 were built with (release tags stop at v1.20.0). stablehlo/tests (.mlir files: syntax examples for every op and pass) is kept on disk for grep in the oc-knowhow data folder."
+      "note": "The commit jaxlib 0.12.2 and XLA b154f08 were built with (release tags stop at v1.20.0). stablehlo/tests (.mlir files: syntax examples for every op and pass) is kept on disk for grep in the oc-knowhow data folder."
     },
     {
       "id": "xla-source",
-      "title": "OpenXLA XLA (commit 97b8433, the jaxlib 0.12.1 build: docs, HLO, compiler passes, CPU and GPU backends, PJRT, FFI)",
+      "title": "OpenXLA XLA (commit b154f08, the jaxlib 0.12.2 build: docs, HLO, compiler passes, CPU and GPU backends, PJRT, FFI)",
       "authors": "OpenXLA XLA contributors",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/openxla/xla/tar.gz/97b8433b3ed82b78b742f751d2c7f510e5d78d25",
-      "version": "97b8433",
+      "url": "https://codeload.github.com/openxla/xla/tar.gz/b154f08806fae95cdfba6c91c33957ce190d6003",
+      "version": "b154f08",
       "paths": [
         "docs",
         "LICENSE",
@@ -4450,7 +4450,7 @@
       ],
       "status": "current",
       "useFor": "HLO IR and its text format, the StableHLO to HLO translation, pass pipelines (service/gpu/gpu_compiler.cc, service/cpu/cpu_compiler.cc), fusion and the MLIR-based emitters (backends/gpu, codegen), Triton and autotuning, SPMD partitioning, layout and buffer assignment, scheduling, the CPU and GPU thunk runtimes, the PJRT C API, XLA FFI custom calls; docs incl. operation semantics, HLO dumps, emitters, indexing maps and flags",
-      "note": "Pinned to what jaxlib 0.12.1 was built from (XLA has no release tags). The index covers the docs, HLO, the main passes, the GPU and CPU backends, code generation, PJRT and FFI; the rest of the listed folders (tests, expanders, libraries, PJRT clients) is kept on disk for grep in the oc-knowhow data folder (references/xla-source/)."
+      "note": "Pinned to what jaxlib 0.12.2 was built from (XLA has no release tags). The index covers the docs, HLO, the main passes, the GPU and CPU backends, code generation, PJRT and FFI; the rest of the listed folders (tests, expanders, libraries, PJRT clients) is kept on disk for grep in the oc-knowhow data folder (references/xla-source/)."
     },
     {
       "id": "iree-source",
@@ -4534,12 +4534,12 @@
     },
     {
       "id": "jax-source",
-      "title": "JAX 0.12.1 (export, lowering to StableHLO, the compile path)",
+      "title": "JAX 0.12.2 (export, lowering to StableHLO, the compile path)",
       "authors": "JAX authors (Google)",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/jax-ml/jax/tar.gz/refs/tags/jax-v0.12.1",
-      "version": "jax-v0.12.1",
+      "url": "https://codeload.github.com/jax-ml/jax/tar.gz/refs/tags/jax-v0.12.2",
+      "version": "jax-v0.12.2",
       "paths": [
         "README.md",
         "LICENSE",
@@ -4577,12 +4577,12 @@
     },
     {
       "id": "shardy-source",
-      "title": "Shardy (commit 57fffc2: the sdy sharding dialect, propagation, MPMD)",
+      "title": "Shardy (commit b0fe948: the sdy sharding dialect, propagation, MPMD)",
       "authors": "OpenXLA Shardy contributors",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/openxla/shardy/tar.gz/57fffc23dfdf139b80013ad681701cee59c22f96",
-      "version": "57fffc2",
+      "url": "https://codeload.github.com/openxla/shardy/tar.gz/b0fe9487666f4827cd31699d2c08e30bec3e9ef5",
+      "version": "b0fe948",
       "paths": [
         "README.md",
         "LICENSE",
@@ -4602,7 +4602,7 @@
       ],
       "status": "current",
       "useFor": "how sharding is expressed next to StableHLO (sdy.sharding, meshes and axes), sharding propagation, import and export passes, the MPMD dialect docs",
-      "note": "The commit XLA 97b8433 uses; JAX enables Shardy by default."
+      "note": "The commit XLA b154f08 uses; JAX enables Shardy by default."
     },
     {
       "id": "arxiv-1802-04799",
@@ -4744,7 +4744,7 @@
       "authors": "tinygrad (slides from Code Europe 2024 in the tinygrad repository)",
       "year": 2024,
       "kind": "pdf",
-      "url": "https://raw.githubusercontent.com/tinygrad/tinygrad/20b719058ac0713cf732724274e79d757526f0ff/docs/tinygrad_intro.pdf",
+      "url": "https://raw.githubusercontent.com/tinygrad/tinygrad/e2ebbc571973fa1a81614152e97f3149fd0fe2c9/docs/tinygrad_intro.pdf",
       "license": "MIT (tinygrad repository)",
       "fields": [
         "compilers",
@@ -4768,7 +4768,7 @@
       ],
       "status": "current",
       "useFor": "reading MLIR IR (StableHLO, IREE, XLA dumps): operations, regions and blocks, SSA values, attributes and types, dialects, the generic and custom assembly forms",
-      "note": "Live documentation of MLIR main, newer than the LLVM revision jaxlib 0.12.1 was built with; fine for concepts and syntax."
+      "note": "Live documentation of MLIR main, newer than the LLVM revision jaxlib 0.12.2 was built with; fine for concepts and syntax."
     },
     {
       "id": "mlir-ods",
@@ -4897,12 +4897,12 @@
     },
     {
       "id": "jai-parser-source",
-      "title": "jai_parser, a Jai lexer and parser in Jai (commit 67919fa)",
+      "title": "jai_parser, a Jai lexer and parser in Jai (commit 0654df5)",
       "authors": "Patrik Smělý (SogoCZE)",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/SogoCZE/jai_parser/tar.gz/67919fa143b0359993dc3319de980321773080a0",
-      "version": "67919fa",
+      "url": "https://codeload.github.com/SogoCZE/jai_parser/tar.gz/0654df5e02556aeaf10e7b90a6cbebd34e4a2538",
+      "version": "0654df5",
       "paths": [
         "readme.md",
         "module.jai",
@@ -4961,12 +4961,12 @@
     },
     {
       "id": "uniform-regex-source",
-      "title": "uniform, regular expressions for Jai (commit 9059cd1)",
+      "title": "uniform, regular expressions for Jai (commit ffb1ed6)",
       "authors": "Raphael Luba",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/rluba/uniform/tar.gz/9059cd1dd192158cb068cbf41b49c9a08c61ac7f",
-      "version": "9059cd1",
+      "url": "https://codeload.github.com/rluba/uniform/tar.gz/ffb1ed6de28893933554f3d088cdb333bc75464d",
+      "version": "ffb1ed6",
       "paths": [
         "readme.md",
         "module.jai",
@@ -4999,12 +4999,12 @@
     },
     {
       "id": "stubborn-source",
-      "title": "stubborn, compile-time test runner and matchers for Jai (commit a74d422)",
+      "title": "stubborn, compile-time test runner and matchers for Jai (commit a18db92)",
       "authors": "Raphael Luba",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/rluba/stubborn/tar.gz/a74d422f6290ca734e13510b827824b843bd0a42",
-      "version": "a74d422",
+      "url": "https://codeload.github.com/rluba/stubborn/tar.gz/a18db92546268d11e045cf164c7930c606194760",
+      "version": "a18db92",
       "paths": [
         "readme.md",
         "module.jai",
@@ -5055,12 +5055,12 @@
     },
     {
       "id": "hyperserve-source",
-      "title": "hyperserve, HTTP server framework for Jai (commit 91ad765)",
+      "title": "hyperserve, HTTP server framework for Jai (commit c1644e2)",
       "authors": "Raphael Luba",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/rluba/hyperserve/tar.gz/91ad7651cabdc009a3b7aefb78cc79ca0db966d4",
-      "version": "91ad765",
+      "url": "https://codeload.github.com/rluba/hyperserve/tar.gz/c1644e2bd5e745f0f37f0d9eb107d3eca0f2ed59",
+      "version": "c1644e2",
       "paths": [
         "readme.md",
         "module.jai",
@@ -5288,12 +5288,12 @@
     },
     {
       "id": "forbear-source",
-      "title": "forbear, immediate-mode GUI library for Jai (commit 2bc31e9)",
+      "title": "forbear, immediate-mode GUI library for Jai (commit deb4614)",
       "authors": "Gabriel Miranda",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/gabrielmfern/forbear/tar.gz/2bc31e9888aa7c3a864488d0d6ace125c0082719",
-      "version": "2bc31e9",
+      "url": "https://codeload.github.com/gabrielmfern/forbear/tar.gz/deb4614db7483a80ba3235ddfb20aecb9ed0f18a",
+      "version": "deb4614",
       "paths": [
         "README.md",
         "LICENSE",
@@ -6409,12 +6409,12 @@
     },
     {
       "id": "itensors-source",
-      "title": "ITensors.jl v0.9.33 (incl. NDTensors)",
+      "title": "ITensors.jl v0.9.34 (incl. NDTensors)",
       "authors": "M. Fishman, E. M. Stoudenmire and contributors",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/ITensor/ITensors.jl/tar.gz/refs/tags/v0.9.33",
-      "version": "v0.9.33",
+      "url": "https://codeload.github.com/ITensor/ITensors.jl/tar.gz/refs/tags/v0.9.34",
+      "version": "v0.9.34",
       "paths": [
         "README.md",
         "LICENSE",
@@ -6444,12 +6444,12 @@
     },
     {
       "id": "itensormps-source",
-      "title": "ITensorMPS.jl v0.4.3",
+      "title": "ITensorMPS.jl v0.4.4",
       "authors": "M. Fishman, E. M. Stoudenmire and contributors",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/ITensor/ITensorMPS.jl/tar.gz/refs/tags/v0.4.3",
-      "version": "v0.4.3",
+      "url": "https://codeload.github.com/ITensor/ITensorMPS.jl/tar.gz/refs/tags/v0.4.4",
+      "version": "v0.4.4",
       "paths": [
         "README.md",
         "LICENSE",
@@ -6538,12 +6538,12 @@
     },
     {
       "id": "itensorbase-source",
-      "title": "ITensorBase.jl v0.16.12 (the ITensor rewrite)",
+      "title": "ITensorBase.jl v0.16.15 (the ITensor rewrite)",
       "authors": "ITensor developers",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/ITensor/ITensorBase.jl/tar.gz/refs/tags/v0.16.12",
-      "version": "v0.16.12",
+      "url": "https://codeload.github.com/ITensor/ITensorBase.jl/tar.gz/refs/tags/v0.16.15",
+      "version": "v0.16.15",
       "paths": [
         "README.md",
         "LICENSE",
@@ -6569,12 +6569,12 @@
     },
     {
       "id": "tensoralgebra-source",
-      "title": "TensorAlgebra.jl v0.23.27",
+      "title": "TensorAlgebra.jl v0.23.34",
       "authors": "ITensor developers",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/ITensor/TensorAlgebra.jl/tar.gz/refs/tags/v0.23.27",
-      "version": "v0.23.27",
+      "url": "https://codeload.github.com/ITensor/TensorAlgebra.jl/tar.gz/refs/tags/v0.23.34",
+      "version": "v0.23.34",
       "paths": [
         "README.md",
         "LICENSE",
@@ -6600,12 +6600,12 @@
     },
     {
       "id": "gradedarrays-source",
-      "title": "GradedArrays.jl v0.17.32",
+      "title": "GradedArrays.jl v0.17.46",
       "authors": "ITensor developers",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/ITensor/GradedArrays.jl/tar.gz/refs/tags/v0.17.32",
-      "version": "v0.17.32",
+      "url": "https://codeload.github.com/ITensor/GradedArrays.jl/tar.gz/refs/tags/v0.17.46",
+      "version": "v0.17.46",
       "paths": [
         "README.md",
         "LICENSE",
@@ -6693,12 +6693,12 @@
     },
     {
       "id": "itensornetworksnext-source",
-      "title": "ITensorNetworksNext.jl v0.11.3",
+      "title": "ITensorNetworksNext.jl v0.11.5",
       "authors": "ITensor developers",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/ITensor/ITensorNetworksNext.jl/tar.gz/refs/tags/v0.11.3",
-      "version": "v0.11.3",
+      "url": "https://codeload.github.com/ITensor/ITensorNetworksNext.jl/tar.gz/refs/tags/v0.11.5",
+      "version": "v0.11.5",
       "paths": [
         "README.md",
         "LICENSE",
@@ -6888,12 +6888,12 @@
     },
     {
       "id": "tensoroperations-source",
-      "title": "TensorOperations.jl v5.8.5",
+      "title": "TensorOperations.jl v5.8.6",
       "authors": "L. Devos, M. Van Damme, J. Haegeman",
       "year": 2026,
       "kind": "source-tree",
-      "url": "https://codeload.github.com/QuantumKitHub/TensorOperations.jl/tar.gz/refs/tags/v5.8.5",
-      "version": "v5.8.5",
+      "url": "https://codeload.github.com/QuantumKitHub/TensorOperations.jl/tar.gz/refs/tags/v5.8.6",
+      "version": "v5.8.6",
       "paths": [
         "README.md",
         "LICENSE.md",

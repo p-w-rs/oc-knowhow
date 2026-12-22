@@ -1,9 +1,9 @@
 ---
 name: genesis
-description: Simulate robots and soft matter with Genesis (genesis-world 1.6.x, Quadrants kernels) — install with Pixi (Python 3.12+, torch CUDA wheels incl. Blackwell sm_120, glibc and undeclared-dependency pitfalls), gs.init backends (gpu/cuda/cpu/metal, precision, performance_mode), Scene and options (SimOptions dt/substeps, RigidOptions, MPM/SPH/PBD/FEM options, couplers), entities from morphs (URDF, MJCF, Mesh, Plane, Box, Capsule, Ellipsoid, Terrain, USD) and materials (rigid, MPM elastic/plastic/sand/snow/liquid, SPH, PBD cloth/liquid, FEM elastic/muscle), batched environments (scene.build n_envs, envs_idx), PD control (set_dofs_kp/kv, control_dofs_position/velocity/force), IK and motion planning, sensors attached through entities and links (IMU, contact, raycaster/lidar, tactile) and cameras (rasterizer incl. fisheye, ray tracer, batch renderer, headless EGL, macOS), measured throughput and VRAM, differentiable simulation, and when to choose Genesis vs MuJoCo or Isaac Sim. Load before writing or debugging Genesis code.
+description: Simulate robots and soft matter with Genesis (genesis-world 1.7.x, Quadrants kernels) — install with Pixi (Python 3.12+, torch CUDA wheels incl. Blackwell sm_120, glibc and undeclared-dependency pitfalls), gs.init backends (gpu/cuda/cpu/metal, precision, performance_mode), Scene and options (SimOptions dt/substeps, RigidOptions, MPM/SPH/PBD/FEM options, couplers), entities from morphs (URDF, MJCF, Mesh, Plane, Box, Capsule, Ellipsoid, Terrain, USD) and materials (rigid, MPM elastic/plastic/sand/snow/liquid, SPH, PBD cloth/liquid, FEM elastic/muscle), batched environments (scene.build n_envs, envs_idx), PD control (set_dofs_kp/kv, control_dofs_position/velocity/force), IK and motion planning, sensors attached through entities and links (IMU, contact, raycaster/lidar, tactile) and cameras (rasterizer incl. fisheye, ray tracer, batch renderer, headless EGL, macOS), measured throughput and VRAM, differentiable simulation, and when to choose Genesis vs MuJoCo or Isaac Sim. Load before writing or debugging Genesis code.
 ---
 
-# Genesis 1.6
+# Genesis 1.7
 
 Genesis (Genesis-Embodied-AI, Apache-2.0) is a Python physics platform whose solvers (rigid, MPM, SPH, PBD, FEM,
 couplers) are written in **Quadrants** (the project's Taichi successor) and run on CUDA, AMD, Metal or CPU, with
@@ -14,19 +14,19 @@ The reference library holds `genesis-source` (the `genesis/` package, `examples/
 there for option fields and method signatures, e.g. `library_search query="RigidOptions max_collision_pairs"
 sources=["genesis-source"]`. Read `examples/` at the tag before inventing calls; the API changes between minors.
 
-## 0. Ground truth first (as of 15 Dec 2026, verify)
+## 0. Ground truth first (as of 22 Dec 2026, verify)
 
 | Item | State |
 |---|---|
-| Version | **genesis-world 1.6.0** (15 Dec 2026; PyPI), GitHub tag `v1.6.0`; validated 15 Dec back to back with 1.5.0 on an RTX 5090, an RTX PRO 2000 Blackwell laptop GPU and an M2 Max (Metal and CPU): same rigid results and speed, kernels build 25–40 % faster, setters cheaper, rendering works on macOS (§4). 1.6.0: faster rigid Newton solver on large contact islands and convex collision, `get_contacts(envs_idx=)`, `DiffuseSurface` opacity modes (breaking), fixes for partial resets, hibernation and gradients. 1.5.1 (11 Dec): rasterizer overhaul (metals, glass, water, transparent shadows; breaking), terrain contact rework (breaking), spot lights, normal/occlusion maps, fisheye cameras (§4), contact islands in the debug view, sensors added through their entity or link (§4), `gs.indices` selectors, `Capsule`/`Ellipsoid` morphs (§3), scene export and trajectory recording for all entities. 1.5.0 changes: URDF `effort` 0 or missing = unbounded (§3), a debug view replaces `vis_mode` (§3), thin-lens `lens=` (§4), cheaper setters without `skip_forward` (§5), dynamic visual textures. 1.4.7: non-rigid fixes, deterministic mode for all solvers. Releases every 1–3 weeks; read `RELEASE.md` ("Breaking" sections; 1.5.0's misses the `skip_forward` removal). |
+| Version | **genesis-world 1.7.0** (19 Dec 2026; PyPI), GitHub tag `v1.7.0` (the repository is now `Genesis-Embodied-AI/genesis-world`); validated 22 Dec back to back with 1.6.0 on an RTX 5090, an RTX PRO 2000 Blackwell laptop GPU and an M2 Max (Metal and CPU): same rigid results, renders and Go2 speed, the RL loop with reads and resets a little faster (§5). 1.7.0: a batched GPU motion planner replaces `plan_path`'s planner (breaking; joint or Cartesian goals, held entities, §1), batched `detect_collision` (breaking), non-convex collision meshes fused and checked as closed solids at build (breaking), sensors split into handle and array storage (breaking; faster IMU, contact, tactile, raycaster stepping), sensors survive export, pickling and checkpoints, exact frictionless contact (`friction=0.0`), IMU fixes on rotating links, partial-reset fixes, a dielectric default ground surface. 1.6.0 (15 Dec): faster rigid Newton solver on large contact islands and convex collision, `get_contacts(envs_idx=)`, `DiffuseSurface` opacity modes (breaking), fixes for partial resets, hibernation and gradients. 1.5.1 (11 Dec): rasterizer overhaul (metals, glass, water, transparent shadows; breaking), terrain contact rework (breaking), spot lights, normal/occlusion maps, fisheye cameras (§4), contact islands in the debug view, sensors added through their entity or link (§4), `gs.indices` selectors, `Capsule`/`Ellipsoid` morphs (§3), scene export and trajectory recording for all entities. 1.5.0 changes: URDF `effort` 0 or missing = unbounded (§3), a debug view replaces `vis_mode` (§3), thin-lens `lens=` (§4), cheaper setters without `skip_forward` (§5), dynamic visual textures. 1.4.7: non-rigid fixes, deterministic mode for all solvers. Releases every 1–3 weeks; read `RELEASE.md` ("Breaking" sections; 1.5.0's misses the `skip_forward` removal). |
 | Python | **3.12–3.14** (`>=3.12,<3.15`; 1.4.6 dropped 3.10 and 3.11). |
-| Kernel language | `quadrants` 1.5.0 (pinned `==1.5.0` by 1.5.1 and 1.6.0; 1.4.0 for 1.4.7–1.5.0; pulled automatically). Kernels compile on first use and are cached in `$XDG_CACHE_HOME/quadrants` (default `~/.cache`; persistent since 1.4.5): Go2 × 4096 on the RTX 5090 built in 23 s cold and 9 s cached (1.5.0: 36 s and 12.5 s); another `n_envs` compiles again. Taichi is gone: old `ti.*` snippets do not apply. |
-| torch | Not a declared dependency: install a CUDA build yourself. Since 1.5.1 (read in `__init__.py`) `gs.init` checks the minimum per backend: 2.8 for CPU and NVIDIA, 2.11 for AMD, 2.12 for Apple Metal (1.5.0 raised at `import genesis` below 2.8). Blackwell (RTX 50xx, RTX PRO, sm_120) needs cu128+ wheels; validated with `torch 2.15.0+cu132`, and with PyPI `torch 2.15.0` on macOS, whose wheels need macOS ≥ 14 (Pixi: `[system-requirements] macos = "14.0"`, else "no wheels with a matching platform tag (macosx_13_0_arm64)"). |
+| Kernel language | `quadrants` 1.6.0 (pinned `==1.6.0` by 1.7.0; 1.5.0 for 1.5.1–1.6.0, 1.4.0 for 1.4.7–1.5.0; pulled automatically). Kernels compile on first use and are cached in `$XDG_CACHE_HOME/quadrants` (default `~/.cache`; persistent since 1.4.5): Go2 × 4096 on the RTX 5090 built in 23–24 s cold and 9.5 s cached with 1.6.0 and 1.7.0 (1.5.0: 36 s and 12.5 s); another `n_envs` compiles again. quadrants 1.6.0 has macOS wheels for **macOS 15+ only** (`macosx_15_0_arm64`; 1.5.0: 13+). Taichi is gone: old `ti.*` snippets do not apply. |
+| torch | Not a declared dependency: install a CUDA build yourself. Since 1.5.1 (read in `__init__.py`) `gs.init` checks the minimum per backend: 2.8 for CPU and NVIDIA, 2.11 for AMD, 2.12 for Apple Metal (1.5.0 raised at `import genesis` below 2.8). Blackwell (RTX 50xx, RTX PRO, sm_120) needs cu128+ wheels; validated with `torch 2.15.0+cu132`, and with PyPI `torch 2.15.0` on macOS, whose wheels need macOS ≥ 14; with 1.7.0 quadrants needs macOS ≥ 15 (Pixi: `[system-requirements] macos = "15.0"`; with "14.0": "quadrants==1.6.0 has no wheels with a matching platform tag (e.g., `macosx_14_0_arm64`)"; with the default 13: the same for torch). |
 | Extras pulled | `mujoco` (MJCF and URDF parsing; `mujoco>=3.2.5`, so a fresh install now gets 4.1.0: on 4 Dec the bundled Go2 URDF and the Menagerie Go2 MJCF loaded, got the same force ranges and ended at the same base height with 4.1.0 as with a pinned 4.0.1, CPU backend), `gs-madrona` (batch renderer, Linux x86_64), `pymeshlab`, `coacd`, `tetgen`, `libigl`, OpenCV, PyAV (video encoding; 1.5.0 dropped moviepy). The env is ~7.5 GB. |
 | Docs | https://genesis-world.readthedocs.io (user guide), `examples/` (tutorials, locomotion/go2_*.py, speed_benchmark, sensors, rendering, coupling, deformable). |
 
 Pixi workspace that works (91 s install, 7.5 GB; on macOS `platforms = ["osx-arm64"]`, plain PyPI `torch`, and the
-`macos = "14.0"` system requirement: 217 s, 1.8 GB):
+`macos = "15.0"` system requirement for 1.7.0: 217 s, 1.8 GB):
 ```toml
 [workspace]
 channels = ["conda-forge"]
@@ -35,7 +35,7 @@ platforms = [{ platform = "linux-64", cuda = "13.0", glibc = "2.35" }]   # glibc
 python = "3.12.*"
 [pypi-dependencies]
 torch = { version = "==2.15.0", index = "https://download.pytorch.org/whl/cu132" }
-genesis-world = "==1.6.0"
+genesis-world = "==1.7.0"
 pillow = "*"
 ```
 Install pitfalls found:
@@ -43,7 +43,7 @@ Install pitfalls found:
    (manylinux_2_28_x86_64)` → declare the host's glibc (`ldd --version`) on the platform.
 2. 1.4.6 only: `import genesis` → `ModuleNotFoundError: No module named 'matplotlib'` (imported by
    `genesis/utils/hybrid.py`, missing from the requirements) → add it. 1.4.7 imports it lazily; the env above
-   (1.5.0 and 1.6.0) has no matplotlib and ran everything in this skill.
+   (1.5.0–1.7.0) has no matplotlib and ran everything in this skill.
 3. Over `ssh -X`, `DISPLAY` is set and rendering tries X11 (`X11 connection rejected because of wrong
    authentication`). Run headless jobs with `env -u DISPLAY …`: Genesis then uses EGL (falls back to OSMesa only if
    no libEGL and no display; `PYOPENGL_PLATFORM` overrides).
@@ -81,29 +81,35 @@ rgb, depth, seg, normal = cam.render(rgb=True, depth=True, segmentation=True)
   (`Joint.named(…)`, `Joint.between(start, end)`, `Link.named`, `Dof.at`, `Entity.named`) are for entity specs and
   sensor options only: `robot.get_dofs_position(gs.indices.Joint.named(…))` raises `Expecting integer indices for
   \`idx_local\`` (tested).
-- Planning: `robot.inverse_kinematics(link=ee, pos=…, quat=…)` (batched), `robot.plan_path(qpos_goal=…, num_waypoints=…)`
-  (OMPL-style, see `examples/tutorials/IK_motion_planning_grasp.py`).
+- Planning: `robot.inverse_kinematics(link=ee, pos=…, quat=…)` (batched), `robot.plan_path(qpos_goal=…, num_waypoints=…)`.
+  1.7.0 replaced the planner behind `plan_path` with a batched GPU planner: a joint goal (`qpos_goal`, `[n_qs]` or
+  `[B, n_qs]`) or a Cartesian one (`goal_link=`, `goal_pos=`, `goal_quat=`), `safety_margin=` (m), `envs_idx=`,
+  `with_entity=`/`ee_link_name=` and `attach_held_entities=True` for carried objects; paths are certified
+  collision-free along their continuous sweep (read in the 1.7.0 source, not run; examples
+  `examples/tutorials/IK_motion_planning_grasp.py`, `examples/rigid/motion_planning_clutter.py`).
+  `detect_collision` is batched too (torch output, padded mode, per-env).
 - Bundled go2 warns `Neutral robot position (qpos0) exceeds joint limits` (harmless).
 
-## 2. Measured (Go2 from §1, 1.6.0 and 1.5.0 back to back, 15 Dec 2026)
+## 2. Measured (Go2 from §1, 1.7.0 and 1.6.0 back to back, 22 Dec 2026)
 
-| Run | build 1.6.0 (1.5.0) | steps | 1.6.0 env-steps/s | 1.5.0 env-steps/s | peak VRAM (nvidia-smi) |
+| Run | build 1.7.0 (1.6.0) | steps | 1.7.0 env-steps/s | 1.6.0 env-steps/s | peak VRAM (nvidia-smi) |
 |---|---|---|---|---|---|
-| RTX 5090, 16 envs | 31.1 s cold (43.2 s) | 100 | 16 k | 19 k | 1.7–2.0 GB |
-| RTX 5090, 4096 envs | 23.2 s cold, 9.4 s cached (35.7, 12.5 s) | 500 | **2.76–2.82 M** | 2.79–2.80 M | 2.4–2.6 GB |
-| RTX 5090, 16384 envs (27 Nov, 1.5.0) | 37.2 s | 500 | — | **5.15 M** (1.4.7: 4.95 M) | 5.0 GB |
-| CPU backend (Core Ultra 9 285K), 64 envs | 18.4 s (25.7 s) | 200 | 58 k | 56 k | — |
-| RTX PRO 2000 Blackwell laptop, 16 envs | 64.2 s cold (104.5 s) | 100 | 13 k | 14 k | 0.34 GB |
-| RTX PRO 2000 Blackwell laptop, 4096 envs | 47.3 s cold, 19.7 s cached (85.5, 27.0 s) | 500 | 1.34 M | 1.34 M | 1.16 GB |
-| RTX PRO 2000 Blackwell laptop, 16384 envs | 47.6 s (84.6 s) | 500 | 1.54 M | 1.56 M | 3.5 GB |
-| CPU backend (Core Ultra 7 265H), 64 envs | 41.3 s (70.4 s) | 200 | 24 k | 23 k | — |
-| M2 Max, Metal, 1024 envs | 29.3 s (43.3 s) | 200 | 183 k | 168 k | — |
-| M2 Max, CPU backend, 64 envs | 22.4 s (35.1 s) | 200 | 44 k | 43 k | — |
+| RTX 5090, 16 envs | 26.9 s cold (27.4 s) | 100 | 16 k | 15 k | 1.6–1.7 GB |
+| RTX 5090, 4096 envs | 23.7 s cold, 9.5 s cached (23.3, 9.5 s) | 500 | **2.75–2.86 M** | 2.74–2.84 M | 2.4 GB |
+| RTX 5090, 16384 envs | 22.7 s (22.8 s) | 500 | **4.93 M** | 4.97 M (1.5.0 on 27 Nov: 5.15 M) | 4.8 GB |
+| CPU backend (Core Ultra 9 285K), 64 envs | 15.8 s (16.5 s) | 200 | 58 k | 58 k | — |
+| RTX PRO 2000 Blackwell laptop, 16 envs | 40.5 s cold (91.7 s) | 100 | 14 k | 18 k | 0.44 GB |
+| RTX PRO 2000 Blackwell laptop, 4096 envs | 28.8 s cold, 10.7 s cached (31.9, 12.1 s) | 500 | 1.06–1.31 M | 1.20–1.25 M | 1.16 GB |
+| RTX PRO 2000 Blackwell laptop, 16384 envs | 47.2 s (28.6 s) | 500 | 1.53 M | (0.92 M, GPU shared) | 3.6 GB |
+| CPU backend (Core Ultra 7 265H), 64 envs | 39.2 s (40.5 s) | 200 | 24 k | 24 k | — |
+| M2 Max, Metal, 1024 envs | 32.1 s cold, 10.9 s cached (30.3, 22.2 s) | 200 | 136–177 k | 150–187 k | — |
+| M2 Max, CPU backend, 64 envs | 23.3 s (27.1 s) | 200 | 44 k | 43 k | — |
 
-Two 4096 runs per version (order 1.5.0, 1.6.0, 1.6.0, 1.5.0); base z 0.256 and contact forces alike in all; on the 5090
-16384 envs were skipped (above 3 GB on a shared GPU); 1.4.7 and 1.4.6 (27 and 13 Nov) gave the same 4096 speed. The
-Mac ran under a load of 3–7 from other jobs. Go2 at dt 0.02 with 2 substeps (physics at 0.01 s), so per step it does
-about 1/5 of the work of MuJoCo's go2 at 0.002 s. MJWarp 4.1.0 ran the same robot at 5.1–8.8 M steps/s (**mujoco**).
+Two 4096 (Mac: 1024) runs per version (order 1.6.0, 1.7.0, 1.7.0, 1.6.0); base z 0.256 and contact forces alike in
+all; 1.5.0, 1.4.7 and 1.4.6 (15 Dec, 27 and 13 Nov) gave the same 4096 speed. Single runs vary by ±10 % on the laptop
+GPU (another job shared it during the 1.6.0 16384 run) and by ±15 % on the Mac (load 5–7 from other jobs): no
+difference between 1.6.0 and 1.7.0 beyond that. Go2 at dt 0.02 with 2 substeps (physics at 0.01 s), so per step it does
+about 1/5 of the work of MuJoCo's go2 at 0.002 s. MJWarp 4.2.0 ran the same robot at 10–17 M steps/s (**mujoco**).
 Compare frameworks at equal physics dt, solver iterations and contact settings, and measure on your own scene:
 `examples/speed_benchmark/franka.py` claims 43 M FPS for a Franka with 30 000 envs (a no-contact best case; 32 M with
 the arm in floor contact).
@@ -171,12 +177,13 @@ few envs only), fewer cameras, primitive collision geometry (`convexify`, `decim
   `draw_debug=True` on a sensor (camera sensors too since 1.5.0) draws its readings in the viewer and debug cameras.
   `robot.get_contacts(envs_idx=[1])` (1.6.0) reads the contacts of some envs only (shape `(1, n_contacts, 3)`; tested).
 - Cameras: `scene.add_camera(...)` uses the scene renderer: `gs.renderers.Rasterizer()` (OpenGL; first render of a
-  process 1.5–4.7 s on Linux with 1.6.0, 0.12–0.3 s with 1.5.0 once its caches are warm; 1.5.1 overhauled it: metals,
-  glass, water, transparent shadows, spot lights, normal and occlusion maps), `RayTracer()` (LuisaRender path tracer,
-  needs its own build; `spp`, `denoise`), `BatchRenderer()` (Madrona, many envs at once for vision RL; also fisheye).
+  process 1.4–3.7 s on Linux with 1.6.0 and 1.7.0, 0.12–0.3 s with 1.5.0 once its caches are warm; 1.5.1 overhauled
+  it: metals, glass, water, transparent shadows, spot lights, normal and occlusion maps), `RayTracer()` (LuisaRender
+  path tracer, needs its own build; `spp`, `denoise`), `BatchRenderer()` (Madrona, many envs at once for vision RL;
+  also fisheye).
   **macOS**: rasterizer cameras fail with 1.5.0 (`AttributeError: dlsym(…, glDrawElementsInstancedBaseInstance): symbol
   not found`, then `TypeError: argument must be callable or integer function address`, on the Metal and CPU backends);
-  1.6.0 renders (2.0 s first render on an M2 Max; tested). Fisheye (1.5.1, rasterizer):
+  1.6.0 and 1.7.0 render (2.0 s first render on an M2 Max; tested). Fisheye (1.5.1, rasterizer):
   `add_camera(model="fisheye", fov=180, …)` (equidistant; `fov` spans the inscribed circle) or
   `lens=gs.options.FisheyeLens(intrinsics=K, distortion=(k1, k2, k3, k4))` from an OpenCV Kannala–Brandt calibration
   (`FisheyeLens.equidistant(res, fov)`; rendered on Linux and macOS, tested);
@@ -197,12 +204,13 @@ few envs only), fewer cameras, primitive collision geometry (`convexify`, `decim
   tolerance, integrator, impratio, noslip_iterations, enable_mujoco_compatibility)` before comparing to MuJoCo.
   `use_hibernation` sleeps resting bodies. `substeps` multiply cost.
 - Setters between steps (resets, domain randomization): since 1.5.0 derived quantities (link poses, …) are refreshed
-  lazily when read. Measured with Go2 × 4096 on the 5090 (one run each, 1.4.7 → 1.5.0 → 1.6.0): `set_qpos` on all
-  envs 0.125 → 0.039 → 0.023 ms; a setter followed by a read 0.13 → 0.125 → 0.112 ms; an RL step with six reads and
-  2 % resets 1.66 → 1.54 → 1.69 ms (on the laptop GPU 3.38 → 3.86 ms: 1.6.0 was ~10 % slower here, while a bare step
-  was 1–2 % faster). **`skip_forward=` is gone** from `set_pos`, `set_quat`, `set_qpos`,
-  `set_dofs_velocity`, `zero_all_dofs_velocity` (`TypeError` on 1.5.0; not in the release notes): delete the argument
-  when porting. Solver getters take `copy=False` for a zero-copy view
+  lazily when read. Measured with Go2 × 4096 on the 5090 (1.4.7 → 1.5.0 → 1.6.0 → 1.7.0): `set_qpos` on all
+  envs 0.125 → 0.039 → 0.023 → 0.025 ms; a setter followed by a read 0.13 → 0.125 → 0.112 → 0.116 ms. An RL step with
+  six reads and 2 % resets (22 Dec, 1.5.0/1.6.0/1.7.0 interleaved, two runs each): 1.54 → 1.70 → 1.63–1.64 ms, while a
+  bare step went 1.19 → 1.16 → 1.15 ms: the 1.6.0 slowdown of this loop is real (+10 %) and 1.7.0 recovers about half
+  of it (laptop GPU: 3.84 ms on both 1.6.0 and 1.7.0, 1.5.0 3.38 ms on 15 Dec). **`skip_forward=` is gone** from
+  `set_pos`, `set_quat`, `set_qpos`, `set_dofs_velocity`, `zero_all_dofs_velocity` (`TypeError` on 1.5.0; not in the
+  release notes): delete the argument when porting. Solver getters take `copy=False` for a zero-copy view
   (`scene.sim.rigid_solver.get_links_pos(copy=False)`); a setter does not update a view: it showed the old pose until
   a getter or `scene.step()` ran.
 - GPU results are deterministic only with `use_deterministic_algorithms` on (the default, except that

@@ -31,7 +31,7 @@ for name, m, depth, loc in stages:
 names = [ansistrip(s[0]) for s in stages]
 order = ["load collapse", "split ranges", "initial symbolic", "simplify ranges", "postopt symbolic", "expander", "remove reduces",
          "add local buffers", "group gpudims", "*** expand broadcast / add loads", "devectorize2", "early symbolic", "memory coalescing",
-         "add images", "extra symbolic", "lower all index dtypes", "final symbolic", "cast float alu operands", "early decompositions",
+         "add images", "extra symbolic", "lower all index dtypes", "final symbolic", "prepare alu operands", "early decompositions",
          "late decompositions", "decomp dtypes", "move gates from index", "final rewrite", "cast consts", "add implicit barriers",
          "range to special", "add control flow", "number variables", "linearize/render"]
 assert [n for n in names if n in order] == order, "stage order changed"

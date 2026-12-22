@@ -7,7 +7,7 @@ description: Research frontier of tensor compilers (2023–2026) for anyone buil
 
 Twelve recent papers attack what TVM, tinygrad, XLA and IREE still do badly, read here for the *what* and the *why* so
 the ideas can be reused or rebuilt: per paper the problem, idea, mechanism, evidence with caveats, code, and where the
-idea already lives in the pinned systems (TVM 0.27.0.post1, tinygrad `534569e`, XLA `97b8433`, IREE 3.15.0; see
+idea already lives in the pinned systems (TVM 0.27.0.post1, tinygrad `e2ebbc5`, XLA `b154f08`, IREE 3.15.0; see
 **tensor-compilers**). "(verified)" = checked by the NumPy examples (macOS arm64, Linux x86-64 and aarch64), or read
 in the pinned source trees.
 "p.N" = PDF page of the published version (arXiv for HARDBOILED and FlashFuser); the arXiv copies of TorchSparse++,
@@ -303,7 +303,7 @@ target in any of the four (verified for TVM). The ideas transfer: partition type
 
 ## Coverage matrix: which pinned system already does each idea (read in the pinned sources; — = not found)
 
-| Idea (paper) | TVM 0.27 | tinygrad `534569e` | XLA `97b8433` | IREE 3.15 |
+| Idea (paper) | TVM 0.27 | tinygrad `e2ebbc5` | XLA `b154f08` | IREE 3.15 |
 |---|---|---|---|---|
 | layout algebra over data and threads (Graphene, Tilus) | yes, for hand-written kernels: TIRx `TileLayout` | — (index arithmetic) | minor-to-major in HLO; register layouts inside Triton and emitters | MMA layout attributes, encodings |
 | sub-byte and custom types (Tilus, Ladder) | int4, fp4, fp6, e8m0; block-scaled `GemmAsync` | fp8 only, no sub-byte dtypes | s1/s2/s4, u1/u2/u4, fp4, fp6, fp8, e8m0, block-scaling rewriter; no 3/5/6/7-bit | narrow-integer emulation pass |

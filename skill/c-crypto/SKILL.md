@@ -7,10 +7,12 @@ description: Practical cryptography in C (and from Odin) with Monocypher (single
 
 ## Ground truth first
 
-- Versions as of Nov 2026 (verify with `git ls-remote --tags`): **Monocypher 4.0.3** (2026-06-15; fixes a timing leak in
-  EdDSA/Ed25519 signing, so upgrade from 4.0.2), **libsodium 1.0.22** (tags `1.0.22` and `1.0.22-RELEASE`; adds ML-KEM768,
-  X-Wing `crypto_kem_*` and SHA-3). conda-forge has `libsodium` 1.0.22 (`pixi add libsodium`, then
-  `pkg-config --cflags --libs libsodium`). Monocypher has no conda-forge package: vendor `src/monocypher.{c,h}` (and
+- Versions as of 22 Dec 2026 (verify with `git ls-remote --tags`): **Monocypher 4.0.3** (2026-06-15; fixes a timing
+  leak in EdDSA/Ed25519 signing, so upgrade from 4.0.2), **libsodium 1.0.23** (tag `1.0.23-RELEASE`, 21 Dec 2026;
+  adds post-quantum signatures ML-DSA-44 and SLH-DSA-SHA2-128s, SHA-256 with x86 SHA-NI / ARMv8 SHA2 instructions,
+  drops WASI; 1.0.22 added ML-KEM768, X-Wing `crypto_kem_*` and SHA-3). conda-forge still had `libsodium` 1.0.22 on
+  22 Dec (`pixi add libsodium`, then `pkg-config --cflags --libs libsodium`); for 1.0.23 build the tag with Pixi's
+  `c-compiler` + `make`: `./configure --prefix=$PWD/../sodium && make -j8 && make install` (~30 s on M2 Max). Monocypher has no conda-forge package: vendor `src/monocypher.{c,h}` (and
   `src/optional/monocypher-ed25519.{c,h}` for Ed25519/SHA-512).
 - Library references: `monocypher-source` (`src/`, `doc/*.3monocypher` man pages with examples) and
   `libsodium-source` (`src/libsodium/include/sodium/*.h`). `library_search` them for exact signatures and sizes
@@ -35,7 +37,8 @@ libsodium `crypto_aead_xchacha20poly1305_ietf_encrypt_detached` (ciphertext and 
 `ciphertext || tag` (+16 bytes). `crypto_blake2b_keyed` == `crypto_generichash`. Monocypher `crypto_argon2` with
 `CRYPTO_ARGON2_ID`, lanes 1 == `crypto_pwhash(..., crypto_pwhash_ALG_ARGON2ID13)` with the same memory (KiB = blocks)
 and passes. `crypto_ed25519_sign` (optional/) is verified by `crypto_sign_verify_detached`, and the same 32-byte seed
-gives the same Ed25519 key in both. Odin `core:crypto` matched Monocypher on all of these too.
+gives the same Ed25519 key in both. Odin `core:crypto` matched Monocypher on all of these too. Re-run with
+libsodium 1.0.23 on M2 Max, Core Ultra 9 285K and Jetson AGX Orin: all 24 checks pass, as with 1.0.22.
 **Monocypher's main `crypto_eddsa_*` is EdDSA with BLAKE2b, not Ed25519**: different public key, libsodium rejects
 the signature. Use `crypto_ed25519_*` from `optional/` whenever anything else must verify.
 
@@ -60,7 +63,7 @@ crypto_verify16(a, b) /* 0 equal, constant time; also 32, 64 */; crypto_wipe(sec
 - No RNG, no malloc inside (Argon2 takes your work area), no error codes except unlock/check. The 24-byte XChaCha nonce
   may be random; the `djb`/`ietf` variants (8/12-byte nonces) must use counters (doc `crypto_aead_lock(3)`).
 
-## libsodium 1.0.22 (validated)
+## libsodium 1.0.22 / 1.0.23 (validated)
 
 ```c
 if (sodium_init() < 0) abort();               /* once, before anything; thread-safe afterwards */
@@ -81,6 +84,21 @@ sodium_memzero(p, n); sodium_memcmp(a, b, n); sodium_malloc/sodium_free (guard p
   and TCP-like streams, not for UDP.
 - Post-quantum: `crypto_kem_keypair/enc/dec` is X-Wing (ML-KEM768 + X25519; pk 1216 B, ciphertext 1120 B, both
   fit one ENet packet). Not exercised in these tests.
+- Post-quantum signatures (1.0.23, tested): `crypto_pqsign_mldsa44_{keypair,seed_keypair,detached,detached_ctx,
+  verify_detached,verify_detached_ctx}` (pk 1312 B, sk 2560 B, sig 2420 B, seed 32 B, context ≤ 255 B; a signature
+  made with a context fails plain `verify_detached`) and `crypto_pqsign_slhdsa_sha2128s_*` (same names; pk 32 B,
+  sk 64 B, sig 7856 B, seed 48 B). Measured on 1200-byte messages (keygen / sign / verify):
+
+  | Machine | ML-DSA-44 | SLH-DSA-SHA2-128s |
+  |---|---|---|
+  | Mac M2 Max | 84 / 127 / 39 µs | 7.3 / 50 / 0.05 ms |
+  | Core Ultra 9 285K | 56 / 139 / 70 µs | 8.5 / 66 / 0.06 ms |
+  | Jetson AGX Orin (busy, load 12) | 117 / 265 / 85 µs | 22 / 167 / 0.16 ms |
+
+  ML-DSA-44 suits handshakes (the 2420-byte signature needs ENet fragmentation, sent reliable anyway); SLH-DSA
+  signs too slowly for per-session use: firmware and release signing. Neither is in Monocypher or Odin's
+  `core:crypto` interop tested here. `sodium_runtime_has_shani()` / `sodium_runtime_has_armsha2()` (1.0.23) were 1
+  on the 285K and on M2 Max/Orin respectively; SHA-256 of 1200 B: 0.26 µs (285K), 0.53 µs (M2 Max), 1.2 µs (Orin).
 
 ## Speed (validated, 1200-byte packet / 1 MiB bulk, single core)
 
@@ -90,14 +108,16 @@ sodium_memzero(p, n); sodium_memcmp(a, b, n); sodium_malloc/sodium_free (guard p
 | Core Ultra 9 285K | 1.75 / 0.84 µs | 0.79 / 2.40 (AVX2) | 14.1 GB/s | 23 / 15 ms |
 | Jetson AGX Orin | 4.4 / 4.2 µs | 0.33 / 0.32 | 2.8 GB/s | 34 / 53 ms |
 
-So per-packet AEAD costs a few µs: fine for game/robot traffic (10k packets/s ≈ 4% of an Orin core). For bulk data on
-CPUs with AES instructions, `crypto_aead_aegis256_*` (32 B key, 32 B nonce) is 5–20× faster.
+libsodium 1.0.23 gave the same bulk numbers on all three (22 Dec: M2 Max 0.53, 285K 2.38, Orin 0.32 GB/s; AEGIS-256
+8.5 / 14.5 / 3.4 GB/s, the Orin under load). So per-packet AEAD costs a few µs: fine for game/robot traffic
+(10k packets/s ≈ 4% of an Orin core). For bulk data on CPUs with AES instructions, `crypto_aead_aegis256_*` (32 B key, 32 B nonce) is 5–20× faster.
 
 ## Encrypting ENet traffic (tested design)
 
 ENet has no security (see c-networking). Validated with zpl-c/enet v2.7.0, re-run 27 Nov 2026 with v2.7.2 (loopback:
 Mac 12/12, Linux 11/12 runs; the one failure was packet loss, see 6) and 4 Dec with v2.7.3 (Mac 12/12, Linux 12/12;
-2.7.3 changes only the iOS build): `tests/enet_secure.c` (both AEAD backends),
+2.7.3 changes only the iOS build), and 22 Dec with libsodium 1.0.22 and 1.0.23 (loopback, 12/12 each on M2 Max,
+Core Ultra 9 285K and Jetson AGX Orin): `tests/enet_secure.c` (both AEAD backends),
 1000 reliable + 1000 unsequenced 500-byte packets echoed, loopback on Mac and Linux and Mac → Jetson over a VPN
 tunnel (RTT 66 ms), with and without simulated loss.
 
