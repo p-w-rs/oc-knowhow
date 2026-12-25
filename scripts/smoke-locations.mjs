@@ -33,7 +33,7 @@ await writeFile(path.join(data, "settings.json"), JSON.stringify({ ...Object.fro
 await writeFile(path.join(data, "refs.json"), JSON.stringify({ sources: [] }))
 // A second copy of the plugin, like a newly installed release (its dependencies are shared).
 const second = path.join(base, "plugin-copy")
-for (const part of ["package.json", "plugin", "skill", "examples", "dist", "references.json"]) await cp(path.join(root, part), path.join(second, part), { recursive: true })
+for (const part of ["package.json", "plugin", "skill", "examples", "gui", "references.json"]) await cp(path.join(root, part), path.join(second, part), { recursive: true })
 await symlink(path.join(root, "node_modules"), path.join(second, "node_modules"))
 
 const configPath = path.join(home, "config", "opencode", "opencode.json")

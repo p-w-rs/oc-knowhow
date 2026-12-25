@@ -1,0 +1,16 @@
+#:schema ../node_modules/@opencode/plugin-gui/gui-experimental/plugin.schema.json
+id = "oc-knowhow"
+name = "Know-how"
+version = "1.15.0"
+contract = "1.22"
+entry = "init.ts"
+description = "The Know-how settings: skill groups, the Jai folder and the private reference library"
+capabilities = ["server-rpc"]
+license = "UNLICENSED"
+
+[[settings_search]]
+id = "knowhow"
+page = "knowhow"
+title = "Know-how"
+description = "Skills and the reference library for data science, figures, machine learning, tensor compilers, seL4, Odin, Jai, robotics and C libraries"
+keywords = "oc-knowhow sel4 odin jai zenoh mcap statistics datasets gnuplot diagrams library references tvm tinygrad xla iree tensor network itensor"
