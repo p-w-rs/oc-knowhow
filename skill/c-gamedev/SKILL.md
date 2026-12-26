@@ -1,7 +1,7 @@
 ---
 name: c-gamedev
-description: Game and simulation building blocks in C and Odin — flecs (ECS), Jolt Physics via JoltC, meshoptimizer (LODs, meshlets), ufbx (FBX) and cgltf (glTF). Load before writing ECS, physics, mesh-processing or asset-loading code.
-keywords: v4, world, components, systems, pipeline, phases, queries, observers, relationships, pairs, prefabs, IsA, hierarchies, multithreading, reflection, REST, API, explorer, 5.6, layers, shapes, bodies, stepping, job, system, cross-platform, determinism, 1.3, indexing, vertex, cache, overdraw, fetch, optimization, simplification, index, codecs, gltfpack, EXT_meshopt_compression, decoding, OBJ, loading, axis, unit, conversion, triangulation, skinning, animation, evaluation, baking, 2.0, parse, buffers, validate, accessors, vendor, builds, through, Pixi, measured, numbers, pitfalls
+description: Game and simulation building blocks in C and Odin — entity-component systems with flecs v4 (systems, queries, observers, relationships, prefabs), physics with Jolt through JoltC (layers, shapes, bodies, stepping, determinism), mesh optimization, LODs, meshlets and compression with meshoptimizer and gltfpack, loading FBX and OBJ with ufbx (units, skinning, animation) and glTF with cgltf. Load before writing ECS, physics, mesh-processing or asset-loading code.
+keywords: world, components, pipeline, phases, pairs, IsA, hierarchies, multithreading, reflection, REST, API, explorer, 5.6, job, system, cross-platform, 1.3, indexing, vertex, cache, overdraw, fetch, simplification, index, codecs, EXT_meshopt_compression, decoding, axis, unit, conversion, triangulation, evaluation, baking, 2.0, parse, buffers, validate, accessors, vendor, builds, Pixi, measured, numbers, pitfalls
 ---
 
 # C game building blocks: flecs, Jolt, meshoptimizer, ufbx, cgltf

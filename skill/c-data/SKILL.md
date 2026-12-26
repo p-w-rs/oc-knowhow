@@ -1,7 +1,7 @@
 ---
 name: c-data
-description: Fast data handling in C and Odin — yyjson (JSON), xxHash (hashing), zstd and lz4 (compression, streaming, dictionaries), with measured ratios and speeds. Load before parsing JSON, hashing or compressing data in C or Odin.
-keywords: read, write, in-situ, pointer, iteration, mutable, documents, JSON5, flags, write_buf, XXH3_64bits, XXH3_128bits, seeds, state, XXH_INLINE_ALL, simple, advanced, API, levels, negative, ZSTD_compressStream2, pledged, size, checksums, multithreading, ZSTD_c_nbWorkers, jobSize, ZDICT_trainFromBuffer, train, frame, format, LZ4_compress_default, LZ4_compress_HC, lz4frame, ratio, speed, real, binary, sensor, log, lz4hc, SoA, delta, byte-shuffle, preprocessing, GB, relation, MCAP, chunk, conda-forge, packages, core, encoding, hash, compress, vendor, foreign, import, shim
+description: Fast data handling in C and Odin — JSON with yyjson (reading, writing, in-situ parsing, JSON pointer, mutable documents), hashing with xxHash (XXH3, seeds, streaming), compression with zstd (levels, streaming, multithreading, trained dictionaries) and lz4 (fast, HC, frames), measured ratios and speeds on JSON and sensor logs, preprocessing that compresses better, Odin's core and vendor equivalents and foreign imports. Load before parsing JSON, hashing or compressing data in C or Odin.
+keywords: read, write, iteration, JSON5, flags, write_buf, XXH3_64bits, XXH3_128bits, state, XXH_INLINE_ALL, simple, advanced, API, negative, ZSTD_compressStream2, pledged, size, checksums, ZSTD_c_nbWorkers, jobSize, ZDICT_trainFromBuffer, train, frame, format, LZ4_compress_default, LZ4_compress_HC, lz4frame, ratio, speed, real, binary, log, lz4hc, SoA, delta, byte-shuffle, GB, relation, MCAP, chunk, conda-forge, packages, encoding, hash, compress, import, shim
 ---
 
 # C data: yyjson, xxHash, zstd, lz4

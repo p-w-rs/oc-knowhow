@@ -9,7 +9,7 @@ import { compareJai, detectJai, detectJails, JAI_LIBRARY, jaiSkillNote, jaiSourc
 import { folderSources, Library, libraryId, type LibrarySpec, type Progress, type SyncReport } from "./library.js"
 import { downloadReferences, downloadRunning, loadReferences, lockDownloads, readDownloadErrors, referenceSources, referenceStates, REFERENCES_LIBRARY, refreshReferences, type DownloadTools } from "./references.js"
 import { KnowhowRpc, type StateView } from "./rpc.js"
-import { dataDirectory, DEFAULTS, GROUPS, PLUGIN_ID, SettingsStore, VERSION, type Group } from "./settings.js"
+import { coalesced, dataDirectory, DEFAULTS, GROUPS, PLUGIN_ID, SettingsStore, VERSION, type Group } from "./settings.js"
 import { ToolEnv } from "./toolenv.js"
 
 export { PLUGIN_ID, VERSION }
@@ -94,7 +94,7 @@ const JAILS_QUERY = fileURLToPath(new URL("../scripts/jails-query.mjs", import.m
 const syncedAt: Map<string, { key: string; at: number }> = ((globalThis as Record<symbol, unknown>)[Symbol.for("oc-knowhow.synced")] ??= new Map()) as Map<string, { key: string; at: number }>
 const specsKey = (specs: readonly LibrarySpec[]) => JSON.stringify(specs.map(spec => [spec.id, spec.sources.map(source => [source.id, source.path ?? source.url ?? "", source.version ?? "", source.status ?? ""])]))
 /** Pointer for the agent: verified sources beat memory for anything quoted or cited. */
-export const LIBRARY_HINT = "Reference library (oc-knowhow): before you quote, cite, or state exact wording, numbers, assumptions or syntax from a standard, paper, manual or textbook, check it with library_search (then library_read) and cite the section it returns. Prefer that over memory or web search; say so when the library has nothing."
+export const LIBRARY_HINT = "Reference library (oc-knowhow): before you quote, cite, or state exact wording, numbers, assumptions or syntax from a standard, paper, manual or textbook, check it with library_search (then library_read) and cite the section it returns. Prefer that over memory or web search; say so when the library has nothing. When a skill covers the topic, load the skill first: it has the tested answers and names the sources to search."
 const warn = (message: string, error?: unknown) => console.warn(`[${PLUGIN_ID}] ${message}${error ? `: ${error instanceof Error ? error.message : String(error)}` : ""}`)
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value)
 const blocked = (error: unknown) => record(error) && (error.name === "Permission.BlockedError" || (record(error.error) && error.error._tag === "Permission.BlockedError"))
@@ -387,8 +387,7 @@ export function createPlugin(): Plugin.Plugin {
       }
 
       // ---- Settings and the installed Jai compiler ----
-      let reloading: Promise<void> | undefined
-      const reload = () => { reloading ??= Promise.all([toolsReady ? ctx.tool.reload() : undefined, skillReady ? ctx.skill.reload() : undefined]).then(() => {}).catch(error => problems.report("reload failed", error)).finally(() => { reloading = undefined }); return reloading }
+      const reload = coalesced(() => Promise.all([toolsReady ? ctx.tool.reload() : undefined, skillReady ? ctx.skill.reload() : undefined]), error => problems.report("reload failed", error))
       const librarySettings = (current: typeof DEFAULTS) => JSON.stringify([current.folders, current.jai, current.jaiRoot ?? ""])
       let lastLibrary = librarySettings(settings.current())
       const redetect = async () => {

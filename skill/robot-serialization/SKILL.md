@@ -1,7 +1,7 @@
 ---
 name: robot-serialization
-description: Choose, define and evolve robot message formats — FlatBuffers, Protobuf (nanopb, buf), ROS 2 CDR, JSON — sent over Zenoh and recorded to MCAP for Foxglove and Rerun, with measured sizes and speeds. Load before designing a message schema, choosing a serialization format, or putting custom messages on Zenoh or into MCAP.
-keywords: ship, flatc, schemas, tables, structs, builders, zero-copy, reads, verifiers, evolution, rules, conform, flatcc, C++, Python, Rust, bfbs, reflection, proto3, editions, protoc, well-known, types, packed, repeated, fields, field-number, FileDescriptorSets, MCUs, options, lint, breaking, XCDR1, layout, ros2msg, sending, them, payload, bytes, Encoding, application, suffix, key, conventions, recording, so, can, decode, FileDescriptorSet, flatbuffer, size, speed, comparison, pose, 1000-point, cloud, calling, Odin
+description: Choose, define, evolve and ship robot message formats — FlatBuffers (flatc, flatcc, tables and structs, verifiers, evolution rules, .bfbs), Protobuf (protoc, field numbers, FileDescriptorSets, nanopb for microcontrollers, buf), ROS 2 CDR (XCDR1 layout, ros2msg schemas) and JSON; encodings when sending over Zenoh, recording to MCAP so Foxglove and Rerun decode it, measured sizes and speeds. Load before designing a message schema, choosing a serialization format, or putting custom messages on Zenoh or into MCAP.
+keywords: builders, zero-copy, reads, conform, C++, Python, Rust, reflection, proto3, editions, well-known, types, packed, repeated, fields, field-number, MCUs, options, lint, breaking, them, payload, bytes, Encoding, application, suffix, key, conventions, can, FileDescriptorSet, flatbuffer, size, speed, comparison, pose, 1000-point, cloud, calling, Odin
 ---
 
 # Robot message serialization

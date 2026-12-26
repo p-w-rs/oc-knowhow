@@ -4,7 +4,7 @@ import { homedir } from "node:os"
 import { isAbsolute, join } from "node:path"
 
 export const PLUGIN_ID = "oc-knowhow"
-export const VERSION = "1.16.0"
+export const VERSION = "1.16.1"
 
 export const dataDirectory = (configured?: string) => configured ?? join(process.env.XDG_DATA_HOME || join(homedir(), ".local", "share"), PLUGIN_ID)
 
@@ -21,6 +21,22 @@ export const GROUPS = {
   sel4: ["sel4", "sel4-microkit", "sel4-sddf", "sel4-userland", "sel4-verification"],
 } as const
 export type Group = keyof typeof GROUPS
+
+/** Runs `work` once at a time. A call during a run makes it run again, so a change made meanwhile is never missed. */
+export function coalesced(work: () => Promise<unknown>, failed: (error: unknown) => void): () => Promise<void> {
+  let running: Promise<void> | undefined
+  let again = false
+  return () => {
+    again = true
+    return running ??= (async () => {
+      while (again) {
+        again = false
+        try { await work() } catch (error) { failed(error) }
+      }
+      running = undefined
+    })()
+  }
+}
 
 export interface LibraryFolder { readonly path: string; readonly name: string }
 export interface Settings {
@@ -64,10 +80,16 @@ export function normalizeSettings(raw: unknown, base: Settings = DEFAULTS): Sett
   return result as unknown as Settings
 }
 
+/**
+ * Changes with every write; "" without the file. The time alone is not enough: on Linux two writes a few milliseconds
+ * apart can carry the same one, but each write is a new file (temporary, then renamed), so its number differs.
+ */
+const fileVersion = (path: string) => { try { const { mtimeMs, ino, size } = statSync(path); return `${mtimeMs}:${ino}:${size}` } catch { return "" } }
+
 /** `<data>/settings.json`, shared by every OpenCode server on this computer. */
 export class SettingsStore {
   #value: Settings = DEFAULTS
-  #mtime = -1
+  #version = "unread"
   private constructor(readonly path: string) {}
 
   static async open(directory: string): Promise<SettingsStore> {
@@ -78,11 +100,10 @@ export class SettingsStore {
   }
 
   current(): Settings {
-    let mtime = 0
-    try { mtime = statSync(this.path).mtimeMs } catch {}
-    if (mtime !== this.#mtime) {
-      this.#mtime = mtime
-      try { this.#value = mtime ? normalizeSettings(JSON.parse(readFileSync(this.path, "utf8"))) : DEFAULTS } catch { this.#value = DEFAULTS }
+    const version = fileVersion(this.path)
+    if (version !== this.#version) {
+      this.#version = version
+      try { this.#value = version ? normalizeSettings(JSON.parse(readFileSync(this.path, "utf8"))) : DEFAULTS } catch { this.#value = DEFAULTS }
     }
     return this.#value
   }
