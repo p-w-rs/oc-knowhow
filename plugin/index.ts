@@ -422,7 +422,7 @@ export function createPlugin(): Plugin.Plugin {
       }
       const needLibrary = () => { if (!lib) throw new Error("The reference library could not start on this server; see Recent problems.") ; return lib }
       try {
-        registrations.push(await ctx.rpc.register(KnowhowRpc, {
+        registrations.push(await ctx.rpc.register(KnowhowRpc, withMessages({
           state: async () => state(),
           update: async (input: unknown) => { await settings.update(input); await reload(); return state() },
           addFolder: async (input: unknown) => {
@@ -447,7 +447,7 @@ export function createPlugin(): Plugin.Plugin {
           downloadReferences: async () => { needLibrary().downloadReferences(); return state() },
           reindex: async () => { needLibrary().changed(); return state() },
           installSearch: async () => { needLibrary().installSearch(); return state() },
-        } as never))
+        }) as never))
       } catch (error) { problems.report("settings page not available", error) }
       return cleanup
     },
@@ -499,3 +499,15 @@ class ProblemLog {
 }
 
 export default createPlugin()
+
+/** Answers a failed RPC call with its message (shown in Settings) instead of the server's generic "RPC call failed". */
+function withMessages<T extends Record<string, (input: never, context?: never) => Promise<unknown>>>(handlers: T): T {
+  return Object.fromEntries(Object.entries(handlers).map(([name, handler]) => [name, async (input: never, context?: { error?: (type: "failed", message: string, data?: unknown) => unknown }) => {
+    try { return await handler(input) }
+    catch (error) {
+      if (!context?.error) throw error
+      const message = error instanceof Error ? error.message : String(error)
+      return context.error("failed", message, { message })
+    }
+  }])) as T
+}

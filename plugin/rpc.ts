@@ -5,18 +5,20 @@ import type { Progress, SyncReport } from "./library.js"
 import type { Settings } from "./settings.js"
 
 const output = {} as const
+/** A handler that throws answers with its message (shown to the user), not the server's generic "RPC call failed". */
+const errors = { failed: { type: "object" } } as const
 const object = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false }) as const
 
 export const KnowhowRpc = {
   id: "oc-knowhow.admin",
   methods: {
-    state: { input: object({}), output },
-    update: { input: object({ ml: { type: "boolean" }, datascience: { type: "boolean" }, figures: { type: "boolean" }, odin: { type: "boolean" }, robotics: { type: "boolean" }, clibs: { type: "boolean" }, jai: { type: "boolean" }, compilers: { type: "boolean" }, sel4: { type: "boolean" }, jaiRoot: { type: ["string", "null"], maxLength: 4000 }, library: { type: "boolean" }, autoDownload: { type: "boolean" } }), output },
-    addFolder: { input: object({ path: { type: "string", minLength: 1, maxLength: 4000 }, name: { type: "string", maxLength: 80 } }, ["path"]), output },
-    removeFolder: { input: object({ path: { type: "string", minLength: 1, maxLength: 4000 } }, ["path"]), output },
-    downloadReferences: { input: object({}), output },
-    reindex: { input: object({}), output },
-    installSearch: { input: object({}), output },
+    state: { input: object({}), output, errors },
+    update: { input: object({ ml: { type: "boolean" }, datascience: { type: "boolean" }, figures: { type: "boolean" }, odin: { type: "boolean" }, robotics: { type: "boolean" }, clibs: { type: "boolean" }, jai: { type: "boolean" }, compilers: { type: "boolean" }, sel4: { type: "boolean" }, jaiRoot: { type: ["string", "null"], maxLength: 4000 }, library: { type: "boolean" }, autoDownload: { type: "boolean" } }), output, errors },
+    addFolder: { input: object({ path: { type: "string", minLength: 1, maxLength: 4000 }, name: { type: "string", maxLength: 80 } }, ["path"]), output, errors },
+    removeFolder: { input: object({ path: { type: "string", minLength: 1, maxLength: 4000 } }, ["path"]), output, errors },
+    downloadReferences: { input: object({}), output, errors },
+    reindex: { input: object({}), output, errors },
+    installSearch: { input: object({}), output, errors },
   },
   events: {},
 } as const satisfies Rpc.PortableDefinition
