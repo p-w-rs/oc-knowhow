@@ -105,7 +105,7 @@ qemu-system-aarch64 -M virt -cpu cortex-a72 -nographic -semihosting -kernel kern
 - x86_64 kernels: `freestanding_amd64_sysv` + `-disable-red-zone` (interrupts clobber the red zone) +
   `-reloc-mode:static`; boot via Multiboot2/Limine; also kernel-mode code must avoid SSE until you enable it.
 - Also link freestanding objects into ordinary C programs (plugins, kernels' userland tests): validated on Linux
-  x86_64 (clang and gcc, dev-2026-12 and 12a) and aarch64 (gcc; Jetson AGX Orin, 13 Nov, not re-run). macOS `ld` rejects
+  x86_64 (clang and gcc, dev-2026-12 and 12a) and aarch64 (gcc; Jetson AGX Orin, both, 26 Dec). macOS `ld` rejects
   ELF objects (`unknown file type`). Today's Linux compilers
   link PIE by default, and the default (non-PIC) `freestanding_amd64_sysv` object fails there with `relocation
   R_X86_64_32S against .rodata can not be used when making a PIE object` (conda-forge gcc, system clang 23 and gcc;

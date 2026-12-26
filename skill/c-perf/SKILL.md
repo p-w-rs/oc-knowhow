@@ -172,9 +172,9 @@ keywords: programs, 0.15, TracyClient.cpp, TRACY_ENABLE, ZoneScoped, FrameMark, 
   exported plain symbols keep the old ABI (deprecated), so C code written for 3.7.1 must add the old size, and FFI
   bindings must name `mi_rezalloc_sized`/`mi_rezalloc_aligned_sized` to get the new behaviour (checked from Odin).
   `mi_free_size(_aligned)` became `mi_free_sized(_aligned)` (old names kept). All of this is the same in 3.7.3.
-- **3.7.3** (validated on macOS and Linux unless marked; no API removed):
+- **3.7.3** (validated on macOS, Linux x86_64 and a Jetson AGX Orin unless marked; no API removed):
   - **Large blocks grow in place.** Two arrays grown in turn with `mi_realloc`, 1 MiB at a time to 256 MiB: 1000 → 39 ms
-    (M2 Max), 2340 → 170 ms (285K); 13 of 510 reallocs moved the block (3.7.2: 174).
+    (M2 Max), 2340 → 170 ms (285K), 5090 → 183 ms (Jetson); 13 of 510 reallocs moved the block (3.7.2: 174).
   - `mi_malloc_reserve(size, reserve)` (also `mi_zalloc_reserve`, `mi_heap_*`) reserves address space so that
     `mi_realloc` up to `reserve` stays in place: 0 moves, 1000 B → 512 MiB kept its address. It is a hint ("if
     possible"), so always use the returned pointer. It is for pointer stability, not speed: no faster than plain
@@ -182,6 +182,7 @@ keywords: programs, 0.15, TracyClient.cpp, TRACY_ENABLE, ZoneScoped, FrameMark, 
   - New options `MIMALLOC_REMAP_THRESHOLD` (default 32 MiB; 0 = off) and `MIMALLOC_OS_EXTEND` (default 1) control this.
   - `fork` handlers now take mimalloc's locks, but forking **while other threads allocate is still unsafe**: in 6 runs
     of up to 2000 forks with 4 busy threads, 21 children hung or crashed on macOS and 3 on Linux (3.7.2: 20 and 6).
+    One run of 2000 on the Jetson: none (3.7.2: 1), too few to call it safe.
     Upstream's own test pauses the other threads first (500 forks, no failure): do that, or `exec` right after `fork`.
   - Read, not tested: delayed reuse of freed blocks moved from `MI_SECURE=BASIC` to `ON`, `-DMI_FREE_BATCH=OFF`, USDT
     probes on Linux, an official `mimalloc` crate (version 3) on crates.io.
@@ -242,6 +243,8 @@ cross-thread. Median of 3 runs, M ops/s in total (peak RSS).
   RSS is the same (Linux 24 thr 261 MiB both), and preloading gains as much. It now about matches rpmalloc
   in the same session (Mac 12 thr 589; Linux 8/16/24 thr 760/1331/1742), which still uses less memory
   on Linux (200 MiB at 24 threads). The Mac was loaded (load average 4–7).
+  The gain is smaller on a Jetson AGX Orin (26 Dec): 1/4/8/12 threads 54/150/272/361 → 63/156/298/411
+  (glibc 16/29/57/80; rpmalloc 58/133/261/385, and there with **more** memory: 262 vs 142 MiB at 12 threads).
 
 ## Measured: Odin allocators
 

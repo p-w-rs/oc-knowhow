@@ -11,8 +11,9 @@ keywords: programs, official, dev-YYYY-MM, LLVM, linker, per-OS, needs, packages
 - Odin ships monthly **dev-YYYY-MM** tags (hotfix suffix `a`, `b`…), no semver, and the language and `core:` still
   change between them (breaking-change list at the top of every release note). Validated here: **dev-2026-12a**
   (2026-12-24; LLVM backend 20.1.8) on macOS arm64 and Linux x86_64 on 25 Dec 2026, side by side with dev-2026-12
-  (1 Dec; a Jetson AGX Orin last ran dev-2026-11a). **Both print `dev-2026-12-nightly` and have `ODIN_VERSION ==
-  "dev-2026-12"`**: tell them apart by the hash (`0cb00f8` = 12a, `709b1cf` = 12; `ODIN_VERSION_HASH` in code).
+  (1 Dec); on a Jetson AGX Orin (26 Dec) the language, `#soa`, C interop, `odin test` and mixed-object checks.
+  **Both print `dev-2026-12-nightly` and have `ODIN_VERSION == "dev-2026-12"`**: tell them apart by the
+  hash (`0cb00f8` = 12a, `709b1cf` = 12; `ODIN_VERSION_HASH` in code).
   Verify; don't trust these. Check `odin version`, then read the release notes
   (https://github.com/odin-lang/Odin/releases) for every tag between the code's tag and yours.
 - **The source is the documentation.** Signatures, defaults and doc comments live in `$(odin root)/core`, `base`,

@@ -13,7 +13,7 @@ LazyBuffer/ShapeTracker era (see the last section before trusting a snippet). "(
 Apple Silicon Mac (default device METAL; CPU and PYTHON also work); the examples also passed on Linux x86-64 with
 NVIDIA RTX Blackwell GPUs (RTX PRO and GeForce; default device NV there), on H100 and B200 cloud GPUs and on a Jetson
 AGX Orin (aarch64; the last three through DEV=CUDA), and on an AMD Instinct MI350X (default device AMD there). At
-`c93099d` the Mac and an RTX 5090 were re-run; the RTX PRO 2000 Blackwell laptop and Jetson runs are from `e2ebbc5`
+`c93099d` the Mac, an RTX 5090 and the Jetson were re-run; the RTX PRO 2000 Blackwell laptop runs are from `e2ebbc5`
 (22 Dec), the H100, B200 and MI350X runs from `20b7190` (29 Nov).
 Library ids: `tinygrad-source` (the code: it is the
 reference; docs incl. `env_vars.md`, `abstractions3.py`, `abstractions4.py`, `developer/`), `tinygrad-intro-slides`

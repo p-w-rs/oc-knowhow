@@ -105,6 +105,7 @@ ZSTD_decompressStream(dctx, &ob, &in);                 /* loop while in.pos < in
   table is 1.11.1): same ratios; block and HC speeds within ~9% (noise). **Frames with a content checksum got faster**:
   decompression 2557 → 3153 MB/s (Mac), 2799 → 3817 (285K); compression 782 → 861 and 885 → 997. On the sensor log
   below, frame decompression rose 27–42% on the Mac and about 2× on the 285K.
+  Jetson AGX Orin (26 Dec): JSON frames 1187 → 1858 MB/s, sensor log about 1.8×; block and HC decompression unchanged.
 - **zstd 1.6.0 vs 1.5.7** (3 interleaved runs each): ratios identical; conda-forge builds ±3% on the Mac, decompression
   +2–3% on the 285K. Built from source with one compiler (clang 21 or 23, make or CMake), 1.6.0 **decompressed 10–16%
   slower on the M2 Max** (JSON level 3 ≈ 2400 → 2050 MB/s, also `zstd -b3 -T1`); disabling only its new AArch64
@@ -154,7 +155,7 @@ size_t o = out_cap, i = fc; LZ4F_decompress(dx, out, &o, fdst, &i, NULL);   /* l
   optional checksums, linked/independent blocks; it is what MCAP's `lz4` chunk compression uses.
 - When: lz4 decompresses 2–3× faster than zstd and compresses ~as fast as zstd at negative levels; zstd 1–3 gives a much
   better ratio for similar compress speed. lz4hc is for write-once/read-many (slow compress, fastest decompress).
-- **1.12.0 fixes** (both reproduced with 1.11.1 and gone in 1.12.0, Mac and Linux):
+- **1.12.0 fixes** (both reproduced with 1.11.1 and gone in 1.12.0; Mac, Linux x86_64, Jetson):
   - `LZ4_DECOMPRESS_INPLACE_MARGIN` was too small since 1.11.0 (`+32`, now `+65`): 3176 of 196 945 small random blocks
     failed to decode in place. It is a macro, so **recompile** code that decompresses in place.
   - `LZ4F_decompress` lost history of **linked** blocks when the output buffer directly follows the context's internal

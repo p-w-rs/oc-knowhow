@@ -9,8 +9,8 @@ keywords: master, Dec, 2026, scheduled, machine, device, ordered, rewrite, full_
 Pinned and validated: tinygrad 0.15.0 = `c93099d` (25 Dec 2026); see **tinygrad** for the front half (Tensor, UOps and
 rewrites, scheduling, TinyJit) and its version notes. "(verified)" = run on an Apple Silicon Mac (Metal Apple8) or,
 where it says so, on Linux with NVIDIA GPUs (RTX PRO Blackwell sm_120, H100 sm_90, B200 sm_100, Jetson AGX Orin sm_87;
-example 07) or an AMD Instinct MI350X (gfx950, ROCm 7.2.4 image; probe runs, 30 Nov 2026). At `c93099d` the Mac and an
-RTX 5090 were re-run; RTX PRO 2000 Blackwell laptop and Jetson results are from `e2ebbc5` (22 Dec), H100, B200 and
+example 07) or an AMD Instinct MI350X (gfx950, ROCm 7.2.4 image; probe runs, 30 Nov 2026). At `c93099d` the Mac, an
+RTX 5090 and the Jetson were re-run; RTX PRO 2000 Blackwell laptop results are from `e2ebbc5` (22 Dec), H100, B200 and
 MI350X results from `20b7190` (29 Nov). Other
 AMD and all Qualcomm hardware claims are from the source. Library id:
 `tinygrad-source` (`tinygrad/codegen/`, `tinygrad/renderer/`, `tinygrad/runtime/`, `docs/runtime.md`,
@@ -147,7 +147,10 @@ DEV=CUDA, 2048³ → f32, TC=0 → TC=1 (`mma.sync.aligned.m16n8k16.row.col.f32.
 | RTX 5090 (sm_120; 25 Dec) | 1325 → 278 µs (61.8 TFLOPS) | 2226 → 411 µs (41.8 TFLOPS; median of 8 runs, 398–439 µs) |
 | H100 SXM (sm_90) | 1328 → 291 µs (59.1 TFLOPS) | 2653 → 570 µs (30.1 TFLOPS) |
 | B200 (sm_100) | 1538 → 466 µs (36.9 TFLOPS) | 2612 → 607 µs (28.3 TFLOPS) |
-| Jetson AGX Orin (sm_87, MAXN, 22 Dec) | 15241 → 2998 µs (5.7 TFLOPS) | 29750 → 4254 µs (4.0 TFLOPS) |
+| Jetson AGX Orin (sm_87, MAXN, 26 Dec, best of 200) | 14877 → 2681 µs (6.4 TFLOPS) | 29675 → 4232 µs (4.1 TFLOPS) |
+
+On the Jetson time at least 200 calls: best-of-10 runs of example 07 gave 2.8–10.6 ms for the same f16 kernel, best of
+200 stayed within 2% over 12 runs (`e2ebbc5` and `c93099d` generate identical source and are equally fast).
 
 These are far below what Hopper/Blackwell reach with wgmma or tcgen05 (XLA's Triton GEMMs use them). On an AMD
 Instinct MI350X (gfx950, DEV=AMD, 4096³ → f32, best of 10) the CDNA4 MFMA path is competitive: f16 9698 → 408 µs

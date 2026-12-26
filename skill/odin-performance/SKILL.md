@@ -7,8 +7,8 @@ keywords: mem.Allocator, Allocator_Mode, writing, own, proc, context.allocator, 
 # Odin performance and memory
 
 Validated with Odin **dev-2026-12a** (25 Dec 2026) on macOS arm64 (M2 Max) and Linux x86_64 (Core Ultra 9 285K),
-side by side with dev-2026-12 (a Jetson AGX Orin last ran dev-2026-11a): every allocator below was compiled
-and run (`-vet -strict-style`, `-o:speed`). Names and signatures move
+side by side with dev-2026-12 (on a Jetson AGX Orin, 26 Dec, only the arena and call timings): every allocator
+below was compiled and run (`-vet -strict-style`, `-o:speed`). Names and signatures move
 between monthly releases: before writing code, check the exact proc in `$(odin root)/core/mem/allocators.odin`,
 `core/mem/virtual/arena.odin`, `base/runtime/core.odin` (or `library_search` the pinned core sources). Verify; don't
 trust these. The odin skill covers the toolchain; odin-targets covers freestanding/WASM memory.
@@ -118,6 +118,7 @@ defer {
   (~63 ms) on the M2 Max. Single-thread `vmem` bump allocation into a fresh arena (page faults included) 11 → 7–9.5 ns
   (M2 Max; 6 ns with `.Single_Thread`), 31 → 23 ns (285K; 19 ns), vs `mem.Arena` over a pre-touched buffer 4–5 / 9 ns.
   dev-2026-12a (25 Dec): 285K `vmem` 22 → 20 ns, `.Single_Thread` 19 → 14 ns, `mem.Arena` 9 → 3 ns; M2 Max unchanged;
+  Jetson AGX Orin (26 Dec) 25 → 23, 16 → 15 and 11 → 10 ns;
   the shared-arena and per-thread timings overlap or are too noisy to rank.
 
 ## Avoiding hidden allocations
@@ -144,7 +145,8 @@ defer {
   `restrict`; range loops over them skip the overlap check (`sum_into :: proc(#no_alias out: []f32, a: []f32)` ran).
 - dev-2026-12a passes parameters over 16 bytes (by-value `#soa[]` slices too) by a `noalias` pointer, so loops stop
   reloading their columns: a two-column `#soa[]` update over 1 Mi elements 0.61 → 0.21 ms (M2 Max), 0.43 → 0.16 ms
-  (285K). The caller copies a large argument when something could change it during the call.
+  (285K), 1.07 → 0.57 ms (Jetson AGX Orin). The caller copies a large argument when something could
+  change it during the call.
 - Hot/cold splitting, indices (`u32`) instead of pointers, `bit_set` flags instead of bools, `#packed`/`bit_field`
   for wire formats, `#align(64)` on per-thread structs to avoid false sharing; `@(align=N)` works on variables since
   dev-2026-11.
@@ -194,6 +196,8 @@ saxpy :: proc(a: f32, x, y: []f32) #no_bounds_check { … simd.fused_mul_add(sim
   4.8 → 3.6 ms (285K); `json.parse`, `fmt.bprintf`, string sort and `fib` within 1–6%. At `-o:none`, `json.parse`
   74 → 60 / 46 → 40 ms and string sort 70 → 48 / 21 → 18 ms, but the matrix calls got slower on the M2 Max (11 → 17
   ms). The release note's 12% at `-o:speed` was measured on Windows; these programs gained less on macOS and Linux.
+  Jetson AGX Orin (26 Dec), same pattern: matrix calls 13.1 → 10.0 ms, the others within 3%; at `-o:none` `json.parse`
+  184 → 157, string sort 185 → 139, matrix calls 19.3 → 20.8 ms.
 - Inspect output: `-build-mode:asm` (`.S`) or `-build-mode:llvm-ir -out:dir/`, or objdump the binary.
 
 ## Profiling and benchmarking
