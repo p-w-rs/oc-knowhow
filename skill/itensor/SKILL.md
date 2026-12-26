@@ -1,18 +1,18 @@
 ---
 name: itensor
 description: ITensor in Julia (ITensors.jl, ITensorMPS.jl, ITensorNetworks.jl, the ITensorBase.jl rewrite) and C++ — index identity (tags, prime levels, arrows), contraction and its cost, quantum-number block sparsity, SVD and truncation semantics, MPS gauge, DMRG internals, OpSum to MPO, TDVP and TEBD, belief propagation, autodiff, GPU, updating old code (randomITensor, randomMPS, Sweeps), lessons for new libraries. Load before writing, debugging, speeding up or explaining ITensor code.
-keywords: implementation, depth, Dec, 2026, classic, stack, 0.9.34, NDTensors, 0.4.4, 0.22.0, General, 2025, 26, 0.16.15, TensorAlgebra.jl, GradedArrays.jl, MatrixAlgebraKit, registry, frozen, v3, indices, carry, ids, ignores, operations, their, invariants, storage, types, storage-pair, dispatch, path, labels, TTGT, permute, reshape, gemm, 0.4, 1.4, µs, call, depending, machine, left, fold, sequence=automatic, flux, block-pair, plans, threading, qr, eigen, factorize, relative, discarded, weight, switch, above, cutoff, 1e-12, degenerate, multiplets, QN, truncerr, under-report, ProjMPO, KrylovKit, eigsolve, replacebond, noise, compilation, svdMPO, bond, dimension, rank, splitblocks, apply, simple, update, graphs, Zygote, limits, extensions, changes, named, tensors, over, any, array, convergence, TensorKit, design, successor, library, tensor-network, compiler, pitfalls, designing, software, learns
+keywords: implementation, depth, Dec, 2026, classic, stack, 0.9.34, NDTensors, 0.4.4, 0.22.0, General, 2025, 26, 0.16.18, TensorAlgebra.jl, GradedArrays.jl, MatrixAlgebraKit, registry, frozen, v3, indices, carry, ids, ignores, operations, their, invariants, storage, types, storage-pair, dispatch, path, labels, TTGT, permute, reshape, gemm, 0.4, 1.4, µs, call, depending, machine, left, fold, sequence=automatic, flux, block-pair, plans, threading, qr, eigen, factorize, relative, discarded, weight, switch, above, cutoff, 1e-12, degenerate, multiplets, QN, truncerr, under-report, ProjMPO, KrylovKit, eigsolve, replacebond, noise, compilation, svdMPO, bond, dimension, rank, splitblocks, apply, simple, update, graphs, Zygote, limits, extensions, changes, named, tensors, over, any, array, convergence, TensorKit, design, successor, library, tensor-network, compiler, pitfalls, designing, software, learns
 ---
 
 # ITensor: indices with identity, and the libraries built on them
 
-Pinned and validated (29 Nov 2026, pins moved 15 and 22 Dec): the **classic** stack ITensors.jl **0.9.34** (with
+Pinned and validated (29 Nov 2026, pins moved 15, 22 and 25 Dec): the **classic** stack ITensors.jl **0.9.34** (with
 NDTensors 0.4.35), ITensorMPS.jl **0.4.4** and ITensorNetworks.jl **0.22.0** from Julia's General registry; the
-**rewrite** ITensorBase.jl **0.16.15** on TensorAlgebra.jl **0.23.34** and GradedArrays.jl **0.17.46** (resolving
+**rewrite** ITensorBase.jl **0.16.18** on TensorAlgebra.jl **0.23.35** and GradedArrays.jl **0.17.47** (resolving
 MatrixAlgebraKit 0.6.15, TensorKit 0.17.5 and TensorOperations 5.8.6) from the ITensor registry; C++ ITensor
 **v3.2.0** (frozen).
 "(verified)" = run with this skill's examples (Julia 1.13.4) on an Apple silicon Mac (macOS arm64), an x86-64 PC
-(Linux) and a Jetson AGX Orin (Linux aarch64); the pins of 4, 15 and 22 Dec were re-run on the Mac and the PC only.
+(Linux) and a Jetson AGX Orin (Linux aarch64); the pins of 4 to 25 Dec were re-run on the Mac and the PC only.
 Timings are the Mac's unless a table names the platforms; "measured" = timed on the Mac outside the examples.
 The code at those tags is the reference; the paper (SciPost Phys. Codebases 4, 2022) has the concepts but dated APIs.
 "paper p.N" is a page of that published version (53 pages); the library's copy, `arxiv-2007-14822`, is arXiv v2 (59
@@ -27,14 +27,14 @@ fusing and scheduling contractions).
 
 | | Classic | Rewrite |
 |---|---|---|
-| Packages | ITensors 0.9.34 (+ NDTensors 0.4.35), ITensorMPS 0.4.4, ITensorNetworks 0.22.0 | ITensorBase 0.16.15, TensorAlgebra 0.23.34, GradedArrays 0.17.46, ITensorNetworksNext 0.11.5 |
-| Registry, status | General; maintained; the docs, examples and the 2026 ITensor school use it | ITensorRegistry only; experimental (on 15 Dec 149 registered versions of ITensorBase, 167 of TensorAlgebra, 176 of GradedArrays; new patch tags almost daily); not announced on itensor.org |
+| Packages | ITensors 0.9.34 (+ NDTensors 0.4.35), ITensorMPS 0.4.4, ITensorNetworks 0.22.0 | ITensorBase 0.16.18, TensorAlgebra 0.23.35, GradedArrays 0.17.47, ITensorNetworksNext 0.11.5 (install and load together; verified on the Mac) |
+| Registry, status | General; maintained; the docs, examples and the 2026 ITensor school use it | ITensorRegistry only; experimental (on 25 Dec 155 registered versions of ITensorBase, 175 of TensorAlgebra, 191 of GradedArrays; new patch tags almost daily); not announced on itensor.org |
 | Tensors | NDTensors storage types (Dense, Diag, BlockSparse, …) over CPU or GPU vectors | `NamedTensor` over any `AbstractArray`, or a TensorKit `TensorMap` |
 | Symmetries | abelian QNs (U(1), Z_N), at most 4 named charges, arrows | any TensorKitSectors sector (U(1), SU(2), fermionic, anyonic), `dual` instead of arrows |
 | Algorithms | DMRG, TDVP, TEBD, OpSum → MPO/TTN, BP, simple update | contraction, factorizations, BP prototypes; no MPS algorithms |
 
 - Use the classic stack for calculations; use the rewrite to study the new design, non-abelian or fermionic symmetric
-  tensors and TensorKit interop, with exact pins (`ITensorBase = "=0.16.15"`): minor versions break APIs. Its tags
+  tensors and TensorKit interop, with exact pins (`ITensorBase = "=0.16.18"`): minor versions break APIs. Its tags
   are not co-installable: NamedDimsArrays 0.15.10 wants TensorAlgebra 0.9.6, BlockSparseArrays 0.10.40 SparseArraysBase
   0.9, FusionTensors GradedArrays 0.5.2, the legacy-API layer ITensorsITensorBaseCompat ITensorBase 0.10.9.
 - Install: `Pkg.add(["ITensors", "ITensorMPS"])`. Rewrite: `Pkg.Registry.add("General")`, then
@@ -345,8 +345,9 @@ ITensorBase).
   `matricizeopview`, `allocate_output`, `unmatricize`): a dense array becomes a reshape view when its dimensions are
   already in order, others are copied, GradedArrays fuses sectors. 0.23.17 also folds conjugation into contraction:
   `contractop(op1, a1, labels1, op2, a2, labels2)` with `op` = `identity` or `conj`, and a lazy `ConjArray`
-  (`conjed(a)`) that is permuted, matricized or contracted without materializing the conjugate. Factorizations:
-  matricize by a bipartition → MatrixAlgebraKit → unmatricize.
+  (`conjed(a)`) that is permuted, matricized or contracted without materializing the conjugate; since
+  ITensorBase 0.16.17 `conjed(a)` also takes named tensors, so `conjed(a) * b` skips the copy of `conj(a) * b`
+  (verified). Factorizations: matricize by a bipartition → MatrixAlgebraKit → unmatricize.
 - **GradedArrays**: a sector is a unit range whose length is its dimension (`U1`, `Z{N}`, `SU2`, `SU{N}`, `fZ2`,
   `fU1 = U1 × fZ2`, any TensorKitSectors sector "such as the anyons"); `Index([U1(0) => 2, U1(1) => 3])`; `dual`
   replaces arrows: `conj(x) * y` contracts, two non-dual copies error "Contracted axes do not match" (verified). A
@@ -354,7 +355,9 @@ ITensorBase).
   codomain and a domain group, so it can also be read as a map between spaces" (0.17.24–0.17.32 docstring): one
   matricized buffer in TensorKit's layout, block diagonal over coupled sectors, codomain legs fused to rows and domain
   legs to columns; permutations (fusion-tree recombination with braiding and fermion signs) and fermionic twists wrap
-  that buffer as a TensorKit `TensorMap` and call TensorKit (`arxiv-2508-10076`).
+  that buffer as a TensorKit `TensorMap` and call TensorKit (`arxiv-2508-10076`). With the 25 Dec pins `==`, `≈` and
+  `iszero` work on the S of a graded SVD (names in the same order are compared without a permute), and permuting a
+  fused matrix whose result fused storage can't hold returns a `GradedArray` instead of an error (verified).
 - **Convergence with QuantumKitHub**: GradedArrays is "built on top of, and compatible with, TensorKit.jl",
   factorizations are MatrixAlgebraKit's, and OpSum.jl emits TensorKit `TensorMap`s (with an MPSKit extension).
   FusionTensors.jl (explicit Clebsch–Gordan tensors, LRU-cached recoupling) is stuck on GradedArrays 0.5: TensorKit's

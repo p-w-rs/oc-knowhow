@@ -1,7 +1,7 @@
 # env: tinygrad
 # expect-contains: OK
 # Shows: a Tensor is a lazy UOp graph (hash-consed, shapes from movement UOps, no ShapeTracker), and what
-# Tensor.realize() does at tinygrad master 20b7190: export (storage + EXTERNs) -> schedule (create_linear: kernel ASTs)
+# Tensor.realize() does at tinygrad 0.15.0: export (storage + EXTERNs) -> schedule (create_linear: kernel ASTs)
 # -> compile -> run. Also the pitfall that export/schedule_linear rebind the Tensor to storage that is not filled yet.
 import numpy as np
 from tinygrad import Tensor, Device, UOp, dtypes

@@ -9,9 +9,10 @@ keywords: programs, official, dev-YYYY-MM, LLVM, linker, per-OS, needs, packages
 ## Ground truth first
 
 - Odin ships monthly **dev-YYYY-MM** tags (hotfix suffix `a`, `b`…), no semver, and the language and `core:` still
-  change between them (breaking-change list at the top of every release note). Validated here: **dev-2026-12**
-  (2026-12-01; `odin version` prints `dev-2026-12-nightly:709b1cf`; LLVM backend 20.1.8) on macOS arm64 and Linux
-  x86_64 on 4 Dec 2026, side by side with dev-2026-11a (13 Nov; also on a Jetson AGX Orin, not re-run).
+  change between them (breaking-change list at the top of every release note). Validated here: **dev-2026-12a**
+  (2026-12-24; LLVM backend 20.1.8) on macOS arm64 and Linux x86_64 on 25 Dec 2026, side by side with dev-2026-12
+  (1 Dec; a Jetson AGX Orin last ran dev-2026-11a). **Both print `dev-2026-12-nightly` and have `ODIN_VERSION ==
+  "dev-2026-12"`**: tell them apart by the hash (`0cb00f8` = 12a, `709b1cf` = 12; `ODIN_VERSION_HASH` in code).
   Verify; don't trust these. Check `odin version`, then read the release notes
   (https://github.com/odin-lang/Odin/releases) for every tag between the code's tag and yours.
 - **The source is the documentation.** Signatures, defaults and doc comments live in `$(odin root)/core`, `base`,
@@ -22,6 +23,24 @@ keywords: programs, official, dev-YYYY-MM, LLVM, linker, per-OS, needs, packages
 - Your memory of Odin is probably stale: e.g. `core:os/os2` became `core:os` (the old API is gone), `-lld` was replaced
   by `-linker:lld`, the attribute is `@(enable_target_feature="avx2")` (singular; the help text says plural, the
   compiler rejects it), `mem.Dynamic_Pool` is `mem.Dynamic_Arena`.
+- **dev-2026-12a broke** (each checked against dev-2026-12 unless noted):
+  - **New `odin`/`contextless` calling convention: rebuild every object and library made with an older compiler.** Mixed
+    objects link without a warning, then crash or return wrong values; `proc "c"` exports keep working.
+  - A parameter over 16 bytes keeps its value from the call, and large operands are read where they are evaluated:
+    `f(g, mutate())` passes the old `g` (dev-2026-12 passed the changed one).
+  - Errors now: `cast(int)` of a constant `bit_set` (→ `transmute(u8)`); `transmute([]u32)#load(p)` (→ `#load(p,
+    []u32)`; `string(#load(p))` still works); `[]byte` → `string16`; a type name shadowed by a local or parameter in
+    a nested signature (`f :: proc(options: options)` with an inner `proc(o: options)`).
+  - `core:flags` `.Unix`: long flags need `--`; `-out x` is an error or, with `short=o`, sets `out` to `ut`. Short
+    flags bundle (`-av`) and take attached values (`-ofile`).
+  - Pass `allocator =` by name to `png.save*`, `netpbm.load*` and Deflate's `compress_*` (a parameter was added before
+    it; checked for png). `vendor:stb` `resize*` sizes are `c.int`, `snprintf` counts `c.size_t`.
+  - `os.exit` runs `@(fini)` procs. `%x`/`%d` of a `bit_set` are no longer zero-padded.
+  - From the release note only: D3D12 getters return structs and COM methods are `proc "com"`; WebGL
+    `CompressedTexSubImage3D` gained `zoffset`; `core:odin/ast` merged `Unroll_Range_Stmt` into `Range_Stmt`.
+  - New, all run: `#unroll` loops take `&x`, `break`, `continue`, labels; `#unroll(N, tail=.Unrolled) for x, i, lane in
+    s` also over run-time ranges; signatures can name locals (`proc(a, b: type_of(xs[0])) -> bool`); `&T{}` parameter
+    defaults (were nil); a warning when a proc keeps its `..any` slice.
 - **dev-2026-12 broke** (each checked against dev-2026-11a): `Type_Info.variant` holds pointers (`case
   ^runtime.Type_Info_Struct:`; the value form still compiles with a deprecation warning); `#soa[]`/`#soa[dynamic]`
   columns are slices (`ps.x` is `[]f32`, was `[^]f32`); `slice.sort*` are stable and `sort_by` is a procedure group;
@@ -32,7 +51,8 @@ keywords: programs, official, dev-YYYY-MM, LLVM, linker, per-OS, needs, packages
   `vmem.arena_total_used`); `core:compress` one-shots are `compress_*`/`decompress_*` with `options:
   compress.Options` (read in the source). New: `#soa_split`, `#soa[dynamic; N]T`, `#no_alias`, groups that pick the
   `$` overload for a constant argument, `T(3)` defaults on polymorphic parameters (all run); `core:archive`
-  (zip/tar/7z), `core:compress/{bzip2,lzma,xz,ppmd}`, `core:crypto/tls` (TLS 1.3 client) + `cert_store` (not run).
+  (zip/tar/7z), `core:compress/{bzip2,lzma,xz,ppmd}`, `core:crypto/tls` (TLS 1.3 client) + `cert_store`
+  (only the TLS example was run, see c-crypto).
 
 ## Install (no conda-forge package; use the official release)
 
@@ -66,7 +86,10 @@ libraries), `test` (runs `@(test)` procs of the initial package; `-all-packages`
 `-doc-format` → `.odin-doc` binary for tools), `strip-semicolon`, `bundle android`, `version`, `report` (OS/CPU/LLVM
 for bug reports), `root`. Per-command help: `odin build -help` — read it for the installed version.
 
-## Flags that matter (dev-2026-12; accept/reject checked on macOS arm64 and Linux x86_64, as for dev-2026-11a)
+## Flags that matter (accept/reject checked with dev-2026-12 on macOS arm64 and Linux x86_64)
+
+Re-run with dev-2026-12a: `-o:none|minimal|size|speed`, `-debug`, `-microarch:native`, `-linker:lld`, `-lto:thin`,
+`-sanitize:*`, `-no-crt`, `-build-mode:obj|dll`, `-no-entry-point`. The others were last run with dev-2026-12.
 
 - **Optimization**: `-o:none|minimal|size|speed|aggressive` (default `minimal`; `-debug` makes it `none`).
   `-o:speed`/`size` build one LLVM module (`-use-single-module`); none/minimal build per-package modules in parallel
@@ -83,10 +106,10 @@ for bug reports), `root`. Per-command help: `odin build -help` — read it for t
   (with `-vet-packages:`), newer dataflow checks `-vet-nil-deref -vet-uninitialized -vet-atomic-access`.
   `-strict-style` (1TBS, trailing commas, no semicolons, case alignment), `-warnings-as-errors`. CI: `odin check .
   -vet -strict-style -warnings-as-errors`. The checker also errors on things like a `defer` made unreachable by
-  `os.exit` (move the work into a nested proc).
+  `os.exit` (move the work into a nested proc; dev-2026-12a accepts it if a `return` can still leave the scope).
 - **Build modes**: `-build-mode:exe|dll|lib|obj|asm|llvm-ir` (llvm-ir needs `-out:` to be an existing directory,
   one `.ll` per package). `-build-mode:obj` at the default `-o:minimal` writes one object per package and file
-  (15 `.o` files for a 20-line library, named after `-out`; both releases): add `-o:size|speed` or
+  (15 `.o` files for a 20-line library, 16 with dev-2026-12a, named after `-out`): add `-o:size|speed` or
   `-use-single-module` to get the single `out.o`. `-out:path`, `-no-entry-point`, `-reloc-mode:pic|static`,
   `-print-linker-flags` (prints the link command and builds no binary), `-show-system-calls` (prints the exact
   clang/lld/nasm/wasm-ld command: first thing to look at on link errors), `-extra-linker-flags:"…"`,
@@ -113,6 +136,10 @@ for bug reports), `root`. Per-command help: `odin build -help` — read it for t
 - New in dev-2026-12 (both accepted): `-sandbox-root:<dir>` (the main package, plain `import`/`foreign import`
   paths and `#load` must stay inside; collections may lie outside; repeatable) and `-path-prefix-map:<old>=<new>`
   (rewrites `#file`, `#directory`, source locations, debug info, `ODIN_ROOT` for reproducible builds).
+- dev-2026-12a: `-no-entry-point` executables may export their own `main` (validated: `@(export, link_name="main")`),
+  and a missing one is a checker error; missing link tools are reported by name before compiling (seen for `wasm-ld`);
+  `-debug` works for `freestanding_amd64_win64`/`_mingw`; new target `uefi_amd64` and, for Windows cross builds,
+  `-subsystem`, `-resource`, `-pdb-name` (not run).
 - Gone/never existed: `-lld` (→ `-linker:lld`), `-insert-semicolon`. `-subtarget:` (android, iphone,
   iphonesimulator, playdate) must come after `-target:`.
 
@@ -155,6 +182,8 @@ for bug reports), `root`. Per-command help: `odin build -help` — read it for t
   rbtree, avl, intrusive, topological_sort, handle_map, pool, xar}`.
 - Concurrency: `core:thread` (create/start/join, `thread.Pool`), `core:sync` (Mutex, RW_Mutex, Wait_Group, Sema,
   atomics `sync.atomic_add`…; `sync/chan`), `core:nbio` (non-blocking/async IO), `core:net`.
+  dev-2026-12a adds `core:http/server` (HTTP/1.1 on nbio; `odin run core:http/server` serves the current directory;
+  its file server answered 200/404 and stopped cleanly on SIGTERM) and an epoll backend for nbio (not run).
 - Math/SIMD: `core:math`, `core:math/linalg` (+ `glsl`/`hlsl` aliases), `core:math/rand`, `core:simd` (+ `simd/x86`,
   `simd/arm`), `core:math/big`. Data: `core:encoding/{json, cbor, csv, ini, xml, base64, hex, uuid, varint, endian}`,
   `core:compress/{deflate, zlib, gzip, lz4, bzip2, lzma, xz, ppmd, …}` (`compress.which` sniffs the format),
@@ -187,7 +216,9 @@ foreign libc { @(link_name = "printf") c_printf :: proc "c" (fmt: cstring, #c_va
   (stdcall on Win32), `"std"`, `"fastcall"`, `"naked"`. Exports: `@(export, link_name = "name") f :: proc "c" ()`.
   Build a C-callable library with `-build-mode:dll|lib|obj` (+ `-no-entry-point`).
 - Generate bindings with `odin-c-bindgen` (Karl Zylinski) or the `foreign` blocks in `vendor:` as a model.
-- Validated (dev-2026-11a and dev-2026-12, macOS arm64 and Linux x86_64): static lib + `system:c` printf varargs,
+- Never put the `"odin"` or `"contextless"` convention on a prebuilt library's interface: it changed in dev-2026-12a
+  and is not the C ABI (context sits in a fixed register: `r13` amd64, `x20` arm64, `r10` arm32, per its PR #8489).
+- Validated (dev-2026-11a, 12 and 12a, macOS arm64 and Linux x86_64): static lib + `system:c` printf varargs,
   callbacks into C (qsort), struct by value, temp cstrings, a shared library by relative path. dev-2026-12 passes a
   Linux `.so` as `-L<dir> -l:"libfoo.so"`, so the binary's `NEEDED` is the bare name (11a stored the full path); keep
   the library next to the binary (`RUNPATH $ORIGIN`) or add `-Wl,-rpath`. macOS still links the `.dylib` by path

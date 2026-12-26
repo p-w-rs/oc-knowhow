@@ -1,7 +1,7 @@
 # env: tinygrad
 # expect-contains: OK
 # Shows: multi-device tensors without a MULTI op. Tensor.shard copies to a device tuple and wraps the per-device SHRINK
-# in UNSHARD(value, DEVICE range); multi_pm (codegen/multi.py) rewrites ALU/reduce/movement ops per shard and turns a
+# in MAP(value, DEVICE range); multi_pm (codegen/multi.py) rewrites ALU/reduce/movement ops per shard and turns a
 # reduce over the sharded axis into ALLREDUCE, which handle_allreduce (codegen/allreduce.py) lowers to NAIVE, RING or
 # ALL2ALL copies + adds. Uses CPU devices ("CPU", "CPU:1", ...) so it runs anywhere; METAL:0/METAL:1 work the same way.
 import io, contextlib
@@ -16,7 +16,7 @@ n = np.arange(32, dtype=np.float32).reshape(4, 8)
 t = Tensor(n, device="CPU").shard(devs, axis=1)
 print("device:", t.device, "| shape:", t.shape, "| shard_shape:", t.uop.shard_shape, "| axis:", t.uop.axis)
 print(t.uop.render_uir())
-assert t.uop.op is Ops.UNSHARD and t.device == ("CPU", "CPU:1") and t.uop.shard_shape == (4, 4)
+assert t.uop.op is Ops.MAP and t.device == ("CPU", "CPU:1") and t.uop.shard_shape == (4, 4)
 
 # 2. elementwise ops run per shard; a reduce over an unsharded axis keeps the sharding (axis 1 -> axis 0)
 m = (t * 2 + 1).sum(axis=0)

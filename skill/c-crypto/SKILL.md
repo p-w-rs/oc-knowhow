@@ -162,8 +162,10 @@ handshake (below).
 - `core:crypto` (validated, `-vet -strict-style`): equal to Monocypher on XChaCha20-Poly1305, X25519, Ed25519,
   keyed BLAKE2b, Argon2id; Argon2id OWASP params 20 ms (Mac), 28 ms (285K) (13 Nov). Re-run 4 Dec with Odin dev-2026-12
   and dev-2026-11a on macOS and Linux: all 14 checks pass, Noise XX included (timings not comparable: loaded Mac).
-  dev-2026-12 also adds `core:crypto/tls` (blocking TLS 1.3 client; verifies the server against a `cert_store`, nil =
-  the OS trust store) and `core:crypto/cert_store` (not exercised here).
+  25 Dec, dev-2026-12a on Linux: the same 14 pass. `core:crypto/tls` (from dev-2026-12; blocking TLS 1.3 client;
+  verifies the server against a `cert_store`, nil = the OS trust store): its `tlsget` example verified a public HTTPS
+  server on macOS with both releases; rejecting a bad certificate was not tested. dev-2026-12a fixes the empty client
+  certificate and servers that send no `close_notify` (release note).
   ```odin
   aead.seal_oneshot(.XCHACHA20POLY1305, ct, tag[:], key[:], nonce[:], aad, pt)
   ok := aead.open_oneshot(.XCHACHA20POLY1305, out, key[:], nonce[:], aad, ct, tag[:])   // @(require_results); zeroes out on failure
@@ -184,8 +186,8 @@ handshake (below).
   `crypto_aead_lock :: proc(ct: [^]u8, mac: ^[16]u8, key: ^[32]u8, nonce: ^[24]u8, ad: [^]u8, ad_size: uint, pt: [^]u8, size: uint) ---`.
   Structs passed by value (Argon2 config/inputs/extras) map to Odin structs of `u32`/pointers. libsodium: same with
   `foreign import sodium "system:sodium"` (add `-extra-linker-flags:"-L$CONDA_PREFIX/lib"`).
-- Odin pitfall seen: `-vet` rejects a `defer` in a scope that ends with `os.exit` ("Unreachable defer statement"); put the
-  work in a proc and call `os.exit` from `main`.
+- Odin pitfall seen: the compiler (with or without `-vet`) rejects a `defer` in a scope that ends with `os.exit`
+  ("Unreachable defer statement"); put the work in a proc and call `os.exit` from `main`.
 
 ## Pitfalls
 

@@ -271,7 +271,8 @@ Hamilton convention. `m[row, col]` indexing, column-major memory (so the flat `[
 matched Eigen to all 9 printed digits (quaternion, composition, inverse, slerp, R[0,1]) on both machines. There are no Lie
 exp/log, SE(3) Jacobians or solvers in core: write `exp`/`log` yourself (Rodrigues; `V(ω)` for SE(3)) or call C. On aarch64 Linux
 without clang, `ODIN_CLANG_PATH=gcc odin build …` linked fine. Pitfall: `(transmute([16]f64)T)[0:4]` fails ("value is not
-addressable"); assign it to a variable first. Re-run 4 Dec with dev-2026-12 against Eigen 5.0.1: same digits. From
+addressable"); assign it to a variable first. Re-run against Eigen 5.0.1 with dev-2026-12 (4 Dec) and dev-2026-12a
+(25 Dec, macOS arm64 and Linux x86_64): same digits. From
 dev-2026-12, `linalg.normalize` of a zero vector returns 0 instead of NaN (`normalize0` is deprecated).
 
 ## 8. Checklist

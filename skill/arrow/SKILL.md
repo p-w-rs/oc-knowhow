@@ -24,8 +24,9 @@ https://arrow.apache.org/docs/, https://arrow.apache.org/nanoarrow/, https://doc
   `pa.month_interval()`/`day_time_interval()` types, ORC `iter_batches`, CSV `pad_short_rows`, Python APIs
   deprecated before 15.0 removed. Tested 27.0.0 vs 26.0.1 side by side (macOS arm64 and Linux x86_64): every
   check in §1–§7 gave the same result.
-- **arrow-rs 60.2.0** (crates `arrow`, `parquet`, `arrow-flight`; tagged 2026-11-18, on crates.io 2026-11-21; own
-  numbering, monthly). 60.2 breaking change: bloom filters on encrypted Parquet columns now error (§8).
+- **arrow-rs 60.3.0** (crates `arrow`, `parquet`, `arrow-flight`; on crates.io since 2026-12-26 UTC, Rust ≥ 1.88; own
+  numbering, monthly). 60.3 is additive for what this skill uses (§8), with many fixes that turn panics into errors.
+  60.2 breaking change: bloom filters on encrypted Parquet columns error (§8; still so in 60.3).
 - **nanoarrow 0.10.0** (tag `apache-arrow-nanoarrow-0.10.0`, 16 Dec 2026; conda-forge `libnanoarrow` (C) and
   `nanoarrow` (Python) 0.10.0, no osx-64 build). 0.10 adds an IPC **writer** with LZ4/ZSTD
   (`ArrowIpcWriterSetCompression`), dictionary batches and string/binary views in IPC, run-end encoded arrays in the
@@ -260,9 +261,11 @@ array has `n_buffers = 1` (validity, may be NULL). Build: `odin build dir -build
   `ipc.read_record_batch(buf, schema)` per message); decode with `pa.py_buffer(sample.payload.to_bytes())`. dora
   nodes already exchange Arrow arrays (`node.send_output("out", pa.array(x), metadata)`). nanoarrow_ipc decodes
   the same bytes in C/microcontroller-class code. See zenoh, zenoh-ros2.
-- **Rust**: `arrow` 60.2 (`RecordBatch`, `arrow::ffi::{FFI_ArrowArray, FFI_ArrowSchema}` and `arrow::ffi_stream`,
-  re-exports: sources in `arrow-array/src/ffi.rs`, `ffi_stream.rs`, structs in `arrow-data`/`arrow-schema` `src/ffi.rs`), `parquet` 60.2 (`ArrowWriter`,
-  `ParquetRecordBatchReaderBuilder`, `WriterProperties`), `arrow-flight`. Validated (60.1 and 60.2): `ArrowWriter`
+- **Rust**: `arrow` 60.3 (`RecordBatch`, `arrow::ffi::{FFI_ArrowArray, FFI_ArrowSchema}` and `arrow::ffi_stream`:
+  **both need the cargo feature `ffi`**, off by default, else `could not find 'ffi' in 'arrow'`; re-exports: sources in
+  `arrow-array/src/ffi.rs`, `ffi_stream.rs`, structs in `arrow-data`/`arrow-schema` `src/ffi.rs`), `parquet` 60.3
+  (`ArrowWriter`, `ParquetRecordBatchReaderBuilder`, `WriterProperties`), `arrow-flight`. Validated (60.1 to 60.3, the
+  same output with 60.2 and 60.3 on macOS and Linux): `ArrowWriter`
   with `WriterProperties::builder().set_compression(Compression::ZSTD(ZstdLevel::try_new(3)?))
   .set_max_row_group_row_count(Some(250_000))` → 4 row groups, read back with
   `ParquetRecordBatchReaderBuilder::try_new(file)?.build()?`. `set_max_row_group_size` no longer exists in 60.x
@@ -272,7 +275,12 @@ array has `n_buffers = 1` (validity, may be NULL). Build: `odin build dir -build
   filters on an encrypted column make `ArrowWriter::try_new` fail with `NYI: Encryption is not currently supported
   with bloom filters, but bloom filters are enabled for encrypted column 'x'` (60.1 wrote them in plaintext);
   uniform encryption counts every column, so enable bloom filters only on unencrypted columns (tested: written and
-  decrypted). Polars uses its own Arrow implementation (polars-arrow) but speaks the same C ABI.
+  decrypted). **60.3** (tested): `ArrowReaderOptions::with_arrow_string_type(Some(ArrowStringType::Utf8View))` and
+  `with_arrow_list_type(Some(ArrowListType::ListView))` choose the Arrow types on read (`with_arrow_binary_type` too,
+  not run; they override the schema stored in the file; ignored with `with_schema`); `StatisticsConverter` returns
+  min/max for `Duration` columns. Read, not tested: `AES_GCM_CTR_V1` and 192-bit keys, gRPC reflection in
+  `arrow-flight` (feature `reflection`; it now pins `tonic` =0.14.10). Polars uses its own Arrow
+  implementation (polars-arrow) but speaks the same C ABI.
 
 ## 9. Measured (Core Ultra 9 285K: 24-core x86_64, 125 GB RAM, NVMe; pyarrow 26.0.1; warm page cache)
 

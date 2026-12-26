@@ -10,9 +10,10 @@ keywords: programs, 0.15, TracyClient.cpp, TRACY_ENABLE, ZoneScoped, FrameMark, 
 
 - Versions as of 22 Dec 2026 (verify): **Tracy v0.15.1** (2026-12-18; bug fixes on 0.15.0 of 2026-11-05:
   GPU-zone thread mismatch, macOS getaddrinfo client deadlock, 32-bit alloc sizes, ARM64 Windows builds, simpler
-  Tracy Assist, `TRACY_HAS_CUSTOM_GETENV`; no client API change), **mimalloc v3.7.2**
-  (2026-12-01; v2 line at v2.5.5, v1 at v1.15.5), **rpmalloc 2.0.1** (2026-07), **oskarnp/odin-tracy** at 307845d
-  (written for Tracy 0.14.1; upstream 33738e0 of 1 Dec moved to Tracy 0.15). conda-forge has `mimalloc 3.7.2`, no
+  Tracy Assist, `TRACY_HAS_CUSTOM_GETENV`; no client API change), **mimalloc v3.7.3**
+  (2026-12-23, checked 25 Dec; v2 line at v2.5.6, v1 at v1.15.6), **rpmalloc 2.0.1** (2026-07),
+  **oskarnp/odin-tracy** at 307845d
+  (written for Tracy 0.14.1; upstream 33738e0 of 1 Dec moved to Tracy 0.15). conda-forge has `mimalloc 3.7.3`, no
   rpmalloc, and since Dec `tracy-profiler-gui` 0.15.1 (GUI) and `tracy-profiler` 0.15.1, but its `libTracyClient`
   is built **without `TRACY_ENABLE`** (no `___tracy_*` C API exported: linking the C test fails with undefined
   `___tracy_emit_zone_begin_callstack` …; checked on osx-arm64 and linux-64) and `tracy-profiler-capture` 0.15.1
@@ -132,21 +133,21 @@ keywords: programs, 0.15, TracyClient.cpp, TRACY_ENABLE, ZoneScoped, FrameMark, 
   system binaries ignore it). conda-forge `mimalloc` gives the shared library for preload; cmake from source:
   `cmake -S mimalloc -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DMI_BUILD_TESTS=OFF` → `libmimalloc.{a,so|dylib}`
   (`-DMI_BUILD_SHARED=OFF -DMI_OVERRIDE=OFF` for an API-only static lib, as used in the benchmarks below). Version check
-  `mi_version()` → 30702 (`MI_MALLOC_VERSION`). 3.7.2 build options: `-DMI_OVERRIDE_CXX=OFF` keeps your own
+  `mi_version()` → 30703 (`MI_MALLOC_VERSION`). 3.7.2 build options: `-DMI_OVERRIDE_CXX=OFF` keeps your own
   `new`/`delete`, `-DMI_ENV_PREFIX=MYAPP` (below); the compile definition `MI_PROCESS_INIT_HOOK=fn` (a C define, e.g.
   through `CMAKE_C_FLAGS`, not a CMake option) calls `fn()` at process init.
-- Env options (`MIMALLOC_<OPTION>`, or `mi_option_set` in code): `MIMALLOC_VERBOSE=1` (prints `v3.7.2, release` and
+- Env options (`MIMALLOC_<OPTION>`, or `mi_option_set` in code): `MIMALLOC_VERBOSE=1` (prints `v3.7.3, release` and
   every option at startup, a quick way to confirm the preload took effect), `MIMALLOC_SHOW_STATS=1` (stats at exit:
   per-size-bin table plus `process: user, system, faults, peak rss, peak commit`), `MIMALLOC_SHOW_ERRORS`,
   `MIMALLOC_PURGE_DELAY` (ms, **default 1000** in v3; 0 = return memory immediately, -1 = never), `MIMALLOC_ALLOW_LARGE_OS_PAGES`,
   `MIMALLOC_RESERVE_HUGE_OS_PAGES=N` (1 GiB pages), `MIMALLOC_ARENA_EAGER_COMMIT`. Env vars do nothing if the process
   doesn't actually load mimalloc. 3.7: a misspelled `MIMALLOC_*` prints "mimalloc: warning: … unknown environment
   option(s) are ignored: MIMALLOC_FOO" on Linux, but only together with `MIMALLOC_VERBOSE=1` or `MIMALLOC_SHOW_ERRORS=1`
-  (warnings are silent otherwise; nothing on macOS even then; same in 3.7.2). 3.7.2: a library built with
+  (warnings are silent otherwise; nothing on macOS even then; same in 3.7.3). 3.7.2: a library built with
   `-DMI_ENV_PREFIX=MYAPP` reads `MYAPP_MIMALLOC_<OPTION>` and ignores plain `MIMALLOC_*` (validated with `VERBOSE` on
   macOS and Linux), so two mimalloc copies in one process can be configured apart. Secure builds (`-DMI_SECURE=…`,
   `MI_MTE`, `MI_PAC`) accept only show_stats/verbose/show_errors/allow_thp from the env (`MI_SECURE_ENV`; show_errors
-  added in 3.7.1; options unchanged in 3.7.2), and
+  added in 3.7.1; the list is the same in 3.7.3), and
   every build ignores env options in elevated (setuid) processes (3.7.1 also detects file capabilities on Linux).
   In code: `mi_stats_print(NULL)`, `mi_collect(true)`, `mi_process_info(…)`. 3.7 also adds experimental arm64 memory
   tagging (`-DMI_MTE=PREFER|ON`) and pointer authentication (`-DMI_PAC`). `-DMI_SECURE=BASIC` (3.7.1; `MINIMAL` is now a
@@ -170,7 +171,20 @@ keywords: programs, 0.15, TracyClient.cpp, TRACY_ENABLE, ZoneScoped, FrameMark, 
   0 non-zero bytes after byte 100; 3.7.1's `mi_rezalloc(p, 5000)` left 12, the bytes up to the usable size 112). The
   exported plain symbols keep the old ABI (deprecated), so C code written for 3.7.1 must add the old size, and FFI
   bindings must name `mi_rezalloc_sized`/`mi_rezalloc_aligned_sized` to get the new behaviour (checked from Odin).
-  `mi_free_size(_aligned)` became `mi_free_sized(_aligned)` (old names kept).
+  `mi_free_size(_aligned)` became `mi_free_sized(_aligned)` (old names kept). All of this is the same in 3.7.3.
+- **3.7.3** (validated on macOS and Linux unless marked; no API removed):
+  - **Large blocks grow in place.** Two arrays grown in turn with `mi_realloc`, 1 MiB at a time to 256 MiB: 1000 → 39 ms
+    (M2 Max), 2340 → 170 ms (285K); 13 of 510 reallocs moved the block (3.7.2: 174).
+  - `mi_malloc_reserve(size, reserve)` (also `mi_zalloc_reserve`, `mi_heap_*`) reserves address space so that
+    `mi_realloc` up to `reserve` stays in place: 0 moves, 1000 B → 512 MiB kept its address. It is a hint ("if
+    possible"), so always use the returned pointer. It is for pointer stability, not speed: no faster than plain
+    `mi_realloc` at 256 MiB, and slower at 16 MiB (12.8 vs 1.9 ms on the 285K, 2.1 vs 1.3 ms on the M2 Max).
+  - New options `MIMALLOC_REMAP_THRESHOLD` (default 32 MiB; 0 = off) and `MIMALLOC_OS_EXTEND` (default 1) control this.
+  - `fork` handlers now take mimalloc's locks, but forking **while other threads allocate is still unsafe**: in 6 runs
+    of up to 2000 forks with 4 busy threads, 21 children hung or crashed on macOS and 3 on Linux (3.7.2: 20 and 6).
+    Upstream's own test pauses the other threads first (500 forks, no failure): do that, or `exec` right after `fork`.
+  - Read, not tested: delayed reuse of freed blocks moved from `MI_SECURE=BASIC` to `ON`, `-DMI_FREE_BATCH=OFF`, USDT
+    probes on Linux, an official `mimalloc` crate (version 3) on crates.io.
 
 ## rpmalloc (2.0)
 
@@ -206,7 +220,8 @@ cross-thread. Median of 3 runs, M ops/s in total (peak RSS).
 
 - macOS libmalloc doesn't scale with cross-thread frees and its RSS explodes (1.8 GiB against ~130 MiB). On macOS, swapping
   the allocator is the single biggest win for allocation-heavy multithreaded code. glibc scales but stays 2–3× behind.
-- rpmalloc was fastest in this workload; on Linux mimalloc held 2–3× the RSS of glibc (122–335 vs 46–135 MiB) and
+- rpmalloc was fastest in this workload (mimalloc 3.7.3 caught up, see below); on Linux
+  mimalloc held 2–3× the RSS of glibc (122–335 vs 46–135 MiB) and
   rpmalloc ~1.5×. Preloading
   mimalloc gets most of the gain with zero code changes. Measure your own pattern: allocator rankings flip with size
   distribution and producer/consumer frees (mimalloc-bench, rpmalloc's BENCHMARKS.md). Report medians of repeated runs
@@ -222,6 +237,11 @@ cross-thread. Median of 3 runs, M ops/s in total (peak RSS).
 - **mimalloc 3.7.2** (4 Dec 2026), 3.7.1 and 3.7.2 interleaved run by run, median of 3: same speed and RSS within
   noise (Mac 8 thr 577 vs 580, 12 thr 520 vs 521 M/s, RSS 142 vs 139 MiB; Linux 8 thr 685 vs 679, 24 thr 991 vs
   998 M/s, RSS 261 both; preload the same); ranking unchanged (Mac load average 2–4 from other sessions).
+- **mimalloc 3.7.3** (25 Dec 2026) is **clearly faster here**, 3.7.2 and 3.7.3 interleaved, median of 3, M/s: Mac
+  1/4/8/12 threads 105/276/391/469 → 122/359/476/572; Linux 1/8/16/24 threads 127/620/898/993 → 156/781/1348/1640.
+  RSS is the same (Linux 24 thr 261 MiB both), and preloading gains as much. It now about matches rpmalloc
+  in the same session (Mac 12 thr 589; Linux 8/16/24 thr 760/1331/1742), which still uses less memory
+  on Linux (200 MiB at 24 threads). The Mac was loaded (load average 4–7).
 
 ## Measured: Odin allocators
 
@@ -244,6 +264,11 @@ Best of 3, M allocs/s (alloc + free included).
   58.8/53.0 (1 thr), 95–112 → 146–174 (8/12 thr) on the M2 Max, +0–16% on the 285K; growing 1 MiB +6–30% (Mac), ±4%
   (Linux). The 13 Nov table (dev-2026-11a, mimalloc 3.6.1) was up to 36% lower on the Mac (machine load) and within
   ~16% on Linux.
+- **dev-2026-12a** (25 Dec, new calling convention, same source, run after dev-2026-12 in each pair) is faster where the
+  allocator call dominates. 285K, dev-2026-12 → 12a, M allocs/s: 1 thread mimalloc 32 → 54, its heap 38 → 60, vmem
+  64 MiB 17 → 23, `mem.Arena` 36 → 87; 8 threads 132 → 184, 162 → 225, 66 → 73, 149 → 235; the libc heap and vmem with
+  a 1 MiB first block stay within 6%. M2 Max (loaded, load average 7–15): `mem.Arena` +39–63% at 1 thread, other rows
+  mixed. The table is from dev-2026-12.
 - Why the vmem arenas still lose (from `core/mem/virtual/arena.odin`): dev-2026-11a took a mutex in every
   `arena_alloc`; dev-2026-12 bumps lock-free (the likely cause of the Mac gain), but `free_all` still **zeroes the
   used memory** (growing: first block; static: `arena_static_reset_to`). On top of that, a growing arena frees all

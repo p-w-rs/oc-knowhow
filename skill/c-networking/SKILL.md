@@ -164,7 +164,7 @@ keywords: utilities, zpl-c, fork, single, header, dual-stack, IPv6, upstream, ls
   flags are a bit_set (`enet.packet_create(ptr, len, {.RELIABLE})`), events `.CONNECT/.RECEIVE/.DISCONNECT` (no
   `DISCONNECT_TIMEOUT`). Validated echo with 50 reliable + 50 unsequenced packets, and against a zpl-fork C server
   (re-run 4 Dec with Odin dev-2026-12 and dev-2026-11a against the 2.7.3 server, macOS and Linux: 50/50 + 50/50;
-  `vendor:ENet` is unchanged in dev-2026-12).
+  25 Dec with dev-2026-12a on Linux: the same; `vendor:ENet` is unchanged in both releases).
 - librg/zpl: no bindings. Compile a C file with the implementation into a static library
   (`cc -c -O2 librg_impl.c && ar rcs liblibrg.a librg_impl.o`) and declare only the procs you need:
   `foreign import librg "liblibrg.a"` + `@(default_calling_convention="c") foreign librg { librg_world_create ::

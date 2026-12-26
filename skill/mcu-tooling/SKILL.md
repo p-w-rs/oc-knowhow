@@ -235,6 +235,7 @@ Router side: conda-forge `zenohd` has no serial transport (build with `zenoh/tra
   `readelf -A` again if you set `PICO_HARD_FLOAT_ABI=1`. Rebuilt 4 Dec with Odin dev-2026-12 (and dev-2026-11a) against
   pico-sdk 2.3.1 and ARM GNU 15.2.rel1 (compile and link only, no board): `pico2w_udp_odin.uf2` 919,552 B (918,016 with
   11a), `logic.o` text 127 KB, same attributes; a two-`f32` export takes them in `r0`/`r1` and returns in `r0`.
+  25 Dec, dev-2026-12a next to dev-2026-12: same UF2 size (917,504 B), attributes and `proc "c"` registers.
 - **Leave out `-no-crt`** when linking into pico-sdk: with it the object *defines* `memcpy/memset/memmove` and
   replaces newlib's in the whole firmware; without it they (and `__aeabi_*`, `__divdf3`, `__udivdi3`) come from
   newlib/libgcc. Exports: `@(export, link_name="odin_led_state") proc "c" (tick: u32) -> bool`; procs that use

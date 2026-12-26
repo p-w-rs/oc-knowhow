@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "f089da31f32a6ea400db9d5f7d7697e7fc04d83f"
+project_hash = "98aad04c57741e04524edabb5e963d2577c5ea51"
 
 [[deps.Accessors]]
 deps = ["CompositionsBase", "ConstructionBase", "Dates", "InverseFunctions", "MacroTools"]
@@ -203,10 +203,10 @@ version = "1.19.0"
 
 [[deps.GradedArrays]]
 deps = ["Adapt", "ArrayLayouts", "BlockArrays", "Dictionaries", "FillArrays", "HalfIntegers", "LinearAlgebra", "MappedArrays", "MatrixAlgebraKit", "Random", "ScopedValues", "StridedViews", "TensorAlgebra", "TensorKit", "TensorKitSectors", "TupleTools", "VectorInterface"]
-git-tree-sha1 = "7bc9c757d735f78dc350d10d01768cf654908eb1"
+git-tree-sha1 = "60cf67b1a3757e123814ba4b2ea5a9a3bd4c911c"
 registries = "ITensorRegistry"
 uuid = "bc96ca6e-b7c8-4bb6-888e-c93f838762c2"
-version = "0.17.46"
+version = "0.17.47"
 
     [deps.GradedArrays.extensions]
     GradedArraysGPUArraysExt = ["GPUArrays", "KernelAbstractions"]
@@ -233,10 +233,10 @@ version = "0.2.0"
 
 [[deps.ITensorBase]]
 deps = ["Accessors", "ArrayLayouts", "LinearAlgebra", "MatrixAlgebraKit", "PrecompileTools", "Random", "SimpleTraits", "TensorAlgebra", "UUIDs", "VectorInterface"]
-git-tree-sha1 = "5ef3ac8bf7d148c9f8b39e7e22804e065a32796d"
+git-tree-sha1 = "a7e825da05b51d631a8b7f7b67004353785a6db1"
 registries = "ITensorRegistry"
 uuid = "4795dd04-0d67-49bb-8f44-b89c448a1dc7"
-version = "0.16.15"
+version = "0.16.18"
 
     [deps.ITensorBase.extensions]
     ITensorBaseAdaptExt = "Adapt"
@@ -632,10 +632,10 @@ version = "0.1.3"
 
 [[deps.TensorAlgebra]]
 deps = ["LinearAlgebra", "MatrixAlgebraKit", "PrecompileTools", "Random", "Strided", "StridedViews", "TupleTools"]
-git-tree-sha1 = "6f69ce7ff4312b178e8b225fac680eb40345de74"
+git-tree-sha1 = "dfb4f1ee113d1eb3735ee3d297dc7b5153a52e36"
 registries = "ITensorRegistry"
 uuid = "68bd88dc-f39d-4e12-b2ca-f046b68fcc6a"
-version = "0.23.34"
+version = "0.23.35"
 
     [deps.TensorAlgebra.extensions]
     TensorAlgebraAdaptExt = "Adapt"

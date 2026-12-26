@@ -10,11 +10,12 @@ keywords: read, write, iteration, JSON5, flags, write_buf, XXH3_64bits, XXH3_128
 
 - Versions as of 27 Nov 2026 (verify with `git ls-remote --tags`): **yyjson 0.13.0** (2026-09-08), **xxHash v0.8.4**,
   **zstd v1.6.0** (2026-11-23, a security release: CVE-2026-124851 plus many memory-safety fixes in streaming, MT,
-  dictionary and legacy code — **update from 1.5.x**; ignore the odd `vxyz` and `zstd-0.x` tags), **lz4 v1.11.1** (1.11.0
-  fixed a data-corruption bug in ring-buffer decoding and rare streaming cases; 1.11.1 fixed an out-of-bounds write in
-  `LZ4_resetStreamHC` at levels ≥ 10 — don't stay on 1.10/1.11.0).
+  dictionary and legacy code — **update from 1.5.x**; ignore the odd `vxyz` and `zstd-0.x` tags), **lz4 v1.12.0**
+  (2026-12-25, checked that day: fixes two corruption bugs, see lz4 below; upstream announces security advisories for
+  ≤ 1.11.1. Older fixes: 1.11.0 ring-buffer decoding, 1.11.1 an out-of-bounds write in `LZ4_resetStreamHC`).
 - conda-forge (`pixi add zstd lz4-c xxhash`, `pkg-config --cflags --libs libzstd liblz4 libxxhash`): zstd 1.6.0,
-  lz4-c 1.11.1, xxhash **0.8.3** (one behind). `lz4` and `zstandard` on conda-forge are the Python bindings; there is no
+  lz4-c **1.11.1** (25 Dec; the 1.12.0 update is an open feedstock PR: until it lands, build `lib/*.c` from the tag),
+  xxhash **0.8.3** (one behind). `lz4` and `zstandard` on conda-forge are the Python bindings; there is no
   yyjson package (`r-yyjsonr` is R): vendor `src/yyjson.{c,h}` (two files). xxHash is header-only with
   `#define XXH_INLINE_ALL` before `#include "xxhash.h"` (no library to link, best speed for small inputs).
 - Library references: `yyjson-source` (`src/yyjson.h` doc comments, `doc/API.md`, `doc/DataStructure.md`,
@@ -100,7 +101,11 @@ ZSTD_decompressStream(dctx, &ob, &in);                 /* loop while in.pos < in
 | lz4hc 9 / 12 | 5.08 / 5.12 | 88 / 36 | 5998 | 116 / 7751 |
 | lz4 frame, 4 MB blocks, checksum | 3.82 | 810 | 2668 | 880 / 2824 |
 
-- **1.6.0 vs 1.5.7** (3 interleaved runs each): ratios identical; conda-forge builds ±3% on the Mac, decompression
+- **lz4 1.12.0 vs 1.11.1** (25 Dec, both built from source with `-O3`, 3 interleaved runs, newer 24.2 MB file; the
+  table is 1.11.1): same ratios; block and HC speeds within ~9% (noise). **Frames with a content checksum got faster**:
+  decompression 2557 → 3153 MB/s (Mac), 2799 → 3817 (285K); compression 782 → 861 and 885 → 997. On the sensor log
+  below, frame decompression rose 27–42% on the Mac and about 2× on the 285K.
+- **zstd 1.6.0 vs 1.5.7** (3 interleaved runs each): ratios identical; conda-forge builds ±3% on the Mac, decompression
   +2–3% on the 285K. Built from source with one compiler (clang 21 or 23, make or CMake), 1.6.0 **decompressed 10–16%
   slower on the M2 Max** (JSON level 3 ≈ 2400 → 2050 MB/s, also `zstd -b3 -T1`); disabling only its new AArch64
   `ZSTD_decodeSequence` path restored 1.5.7's speed. The "faster on AArch64" note didn't hold on M2: measure your target.
@@ -149,6 +154,21 @@ size_t o = out_cap, i = fc; LZ4F_decompress(dx, out, &o, fdst, &i, NULL);   /* l
   optional checksums, linked/independent blocks; it is what MCAP's `lz4` chunk compression uses.
 - When: lz4 decompresses 2–3× faster than zstd and compresses ~as fast as zstd at negative levels; zstd 1–3 gives a much
   better ratio for similar compress speed. lz4hc is for write-once/read-many (slow compress, fastest decompress).
+- **1.12.0 fixes** (both reproduced with 1.11.1 and gone in 1.12.0, Mac and Linux):
+  - `LZ4_DECOMPRESS_INPLACE_MARGIN` was too small since 1.11.0 (`+32`, now `+65`): 3176 of 196 945 small random blocks
+    failed to decode in place. It is a macro, so **recompile** code that decompresses in place.
+  - `LZ4F_decompress` lost history of **linked** blocks when the output buffer directly follows the context's internal
+    buffer: 1211 of 2000 frames built to hit it decoded wrong (caught only by the content checksum: keep it on).
+- **1.12.0 changes** (tested against 1.11.1):
+  - After an error a `LZ4F_dctx` needs `LZ4F_resetDecompressionContext()`; without it every call returns
+    `ERROR_decompressionState_needsReset` (1.11.1 also failed on the next good frame, with a misleading error).
+  - `LZ4F_decompressOptions_t.skipChecksums`: 0 verify, 1 skip all, 2 skip the content checksum, 3 skip block checksums;
+    other values are errors. 1.11.1 treats any non-zero value as "skip all".
+  - `LZ4F_getBlockSize()` is stable (no `LZ4F_STATIC_LINKING_ONLY`). Decompression contexts allocate lazily: decoding a
+    1 MiB frame of known size in one call took 376 B instead of 2 MB (4 MB block size).
+  - CLI: the default is now 256 KB linked blocks (`-B5 -BD`, was `-B7 -BI`): 6 353 231 → 6 347 005 B here, and both
+    versions read both files. Pass `-BI` for readers that need independent blocks. Symlink inputs are refused without
+    `-f`; `--no-frame-crc` skips only the frame checksum when decompressing (`--no-crc` skips all; read, not run).
 
 ## Choosing, and MCAP
 
@@ -170,7 +190,8 @@ size_t o = out_cap, i = fc; LZ4F_decompress(dx, out, &o, fdst, &i, NULL);   /* l
   **`vendor:compress/lz4`** (dev-2026-12 binds lz4 **1.11.1**: block + HC + the frame API `LZ4F_*` in `lz4frame.odin`;
   dev-2026-11a bound 1.10 block + HC; `system:lz4`, buffers are `[^]u8`) and `vendor:zlib`. **No zstd or yyjson
   bindings**: use `foreign import`.
-- Validated with dev-2026-12 and dev-2026-11a side by side (4 Dec 2026, Mac and Linux; same results unless noted):
+- Validated with dev-2026-12 and dev-2026-11a side by side (4 Dec 2026, Mac and Linux; same results unless noted);
+  re-run 25 Dec with dev-2026-12a (Linux: everything below, same results; Mac: only the core and vendor lz4 test):
   - `xxhash.XXH3_64(data)`, `XXH3_128(data)` (`u128` = `high64 << 64 | low64` of the C struct), seeded variants ==
     libxxhash. One pass over the 24 MB file: core 12–13 GB/s vs libxxhash 0.8.3 28–38 GB/s (M2 Max), 22 vs 16 GB/s
     (285K). **Streaming XXH3 (`XXH3_64_update`/`_digest`) is fixed in dev-2026-12**: 0 of 90 (length, chunk)

@@ -6,14 +6,15 @@ keywords: today, philosophy, built, transformed, pattern-matching, rewrites, Ops
 
 # tinygrad: philosophy and the front half
 
-Pinned and validated: tinygrad master `e2ebbc5` (22 Dec 2026). The package still says `0.14.0`, but PyPI 0.14.0 (Aug
-2026) is 1711 commits older; blog posts, tinygrad-notes, the 2024 intro slides and model memory describe the
-LazyBuffer/ShapeTracker era (see the last section before trusting a snippet). "(verified)" = run at the pin on an
+Pinned and validated: tinygrad **0.15.0** = master `c93099d` (25 Dec 2026). The tag is this commit and the PyPI wheel
+has the same Python code, plus generated AMD kernels in `llm/kernels/` that a git install lacks. PyPI 0.14.0 (Aug 2026)
+is 1761 commits older; blog posts, tinygrad-notes, the 2024 intro slides and model memory describe the
+LazyBuffer/ShapeTracker era (see the last section before trusting a snippet). "(verified)" = run on an
 Apple Silicon Mac (default device METAL; CPU and PYTHON also work); the examples also passed on Linux x86-64 with
 NVIDIA RTX Blackwell GPUs (RTX PRO and GeForce; default device NV there), on H100 and B200 cloud GPUs and on a Jetson
 AGX Orin (aarch64; the last three through DEV=CUDA), and on an AMD Instinct MI350X (default device AMD there). At
-`e2ebbc5` the Mac, an RTX PRO 2000 Blackwell laptop and the Jetson were re-run (`534569e`, 15 Dec: an RTX 5090); the
-H100, B200 and MI350X runs are from `20b7190` (29 Nov).
+`c93099d` the Mac and an RTX 5090 were re-run; the RTX PRO 2000 Blackwell laptop and Jetson runs are from `e2ebbc5`
+(22 Dec), the H100, B200 and MI350X runs from `20b7190` (29 Nov).
 Library ids: `tinygrad-source` (the code: it is the
 reference; docs incl. `env_vars.md`, `abstractions3.py`, `abstractions4.py`, `developer/`), `tinygrad-intro-slides`
 (the stated philosophy; dated internals). Related: **tinygrad-backends** (codegen, opts/BEAM, tensor cores,
@@ -38,8 +39,8 @@ renderers, HCQ), **tensor-compilers** (vs TVM and XLA), **gpu-kernels**.
   `NVJITLINK_PATH`, `COMGR_PATH`, …), then `LD_LIBRARY_PATH`, the system library folders and `/usr/local/cuda/targets/…`
   — never a Python or conda environment's own `lib/`. In a Pixi/conda env point them at `$CONDA_PREFIX/lib`
   (tinygrad-backends has the NVIDIA details).
-- Size: core ≈ 9.4k lines as `sz.py` counts them (code lines only: uop 2.7k, codegen 3.0k, mixin 1.7k, tensor.py
-  0.36k, engine 0.39k; 25.8k in total); the CI line budget is `MAX_LINE_COUNT=26500 python sz.py` over the package minus
+- Size: core ≈ 9.5k lines as `sz.py` counts them (code lines only: uop 2.7k, codegen 3.0k, mixin 1.7k,
+  engine 0.40k; 26.2k in total); the CI line budget is `MAX_LINE_COUNT=26500 python sz.py` over the package minus
   generated bindings (`sz.py` imports `tabulate`).
 - The code wins over the docs: `env_vars.md`'s DEBUG=6 row, `developer.md`'s "base and view" UOps and `speed.md`'s
   `kernel.py` are stale.
@@ -93,7 +94,7 @@ Tensor.realize(*ts)                                    tensor.py
 | memory | INDEX (pointer arithmetic), SHRINK, LOAD, STORE |
 | math | WMMA; CAST BITCAST EXP2 LOG2 SIN SQRT RECIP NEG TRUNC; ADD MUL SHL SHR TRUNCDIV MAX TRUNCMOD CMPLT CMPNE CMPEQ XOR OR AND THREEFRY SUB FDIV POW DIV MOD; WHERE MULACC |
 | control | BARRIER RANGE IF END ENDIF BACKEDGE CONST |
-| tensor graph only | CONTIGUOUS_BACKWARD DETACH; STAGE (`contiguous()`), COPY, MSELECT, MSTACK, NATIVE; movement RESHAPE PERMUTE EXPAND PAD (+SHRINK, UNSHARD); REDUCE ALLREDUCE |
+| tensor graph only | CONTIGUOUS_BACKWARD DETACH; STAGE (`contiguous()`), COPY, MSELECT, MSTACK, NATIVE; movement RESHAPE PERMUTE EXPAND PAD (+SHRINK), MAP (one value per RANGE step, for shards); REDUCE ALLREDUCE |
 
 `GroupOp` gives the sets (Unary, Binary, ALU, Elementwise, Movement, Commutative, Reduce = {ADD, MUL, MAX}, …).
 
@@ -252,12 +253,18 @@ alone, and come back unchanged from `.to(d)` and `.shard(...)`; give them storag
   METAL, 3.0 to 0.16 ms on an AMD MI350X and 3.4 to 1.1 ms on CPU; a few large matmuls gained nothing (verified).
   There are no CUDAGraph/MetalGraph classes any more: realizes on HCQ devices are batched into command buffers
   (tinygrad-backends).
+- Save a captured TinyJit (0.15.0; `from tinygrad.engine.jit import jit_save, jit_load`):
+  `jit_save(step, "f.safetensors")` writes the compiled LINEAR and its weights, `jit_load("f.safetensors")` returns the
+  callable. With `refs={"w": w}` (any state-dict structure) those weights stay out of the file, and `jit_load`
+  needs the same `refs`, else `KeyError: 'w'` (verified on METAL). A dict of jits is saved as one file; jits that read
+  from DISK are refused.
 
 ## Multi-device (`codegen/multi.py`, `codegen/allreduce.py`)
 
-- `t.shard(("CPU:0", "CPU:1"), axis=1)` → `UNSHARD(SHRINK(COPY(t, RANGE(2, DEVICE)), …), …)`; `axis=None` replicates.
-  Inspect `t.device` (a tuple), `t.uop.axis`, `t.uop.shard_shape`. `("METAL:0", "METAL:1")` also works on one Mac GPU
-  (verified). There is no MULTI op any more.
+- `t.shard(("CPU:0", "CPU:1"), axis=1)` → `MAP(SHRINK(COPY(t, RANGE(2, DEVICE)), …), …)`; `axis=None` replicates.
+  The op was `Ops.UNSHARD` before 0.15.0; the method is still `UOp.unshard()`. Inspect `t.device` (a tuple),
+  `t.uop.axis`, `t.uop.shard_shape`. `("METAL:0", "METAL:1")` also works on one Mac GPU (verified). There is no
+  MULTI op any more.
 - `multi_pm` rewrites ops per shard; a reduce over the sharded axis becomes ALLREDUCE, lowered by `handle_allreduce`:
   with a concrete shape, more than 2 devices and more than 256000 elements (`RING_ALLREDUCE_THRESHOLD`, a getenv) it
   uses ALL2ALL if `ALL2ALL=1`, else RING (unless `RING=0`); `ALL2ALL=2` / `RING=2` force them at any size; everything
@@ -270,9 +277,10 @@ alone, and come back unchanged from `.to(d)` and `.shard(...)`; give them storag
 
 - `nn`: Linear, Conv1d/2d, ConvTranspose1d/2d, BatchNorm, LayerNorm, GroupNorm, InstanceNorm, RMSNorm, Embedding,
   LSTMCell; modules are plain classes (`nn.state.get_parameters`, `get_state_dict`, `load_state_dict`).
-- `nn.state`: `safe_load`/`safe_save` (safetensors via DISK tensors), `torch_load`; GGUF in `tinygrad.llm.gguf`;
-  ONNX through `tinygrad.nn.onnx.OnnxRunner` (its own protobuf parser).
-- `python -m tinygrad.llm --model qwen3:0.6b [--serve 8000]` runs GGUF LLMs with an OpenAI-compatible server.
+- `nn.state`: `safe_load`/`safe_save` (safetensors via DISK tensors; `align=` pads), `torch_load`; GGUF in
+  `tinygrad.llm.gguf`; ONNX through `tinygrad.nn.onnx.OnnxRunner` (its own protobuf parser).
+- `python -m tinygrad.llm --model qwen3:0.6b [--serve 8000]` runs GGUF LLMs with an OpenAI-compatible server;
+  `--export FILE` saves the compiled model without its weights, `--jit FILE` loads it with the same `--model` (source).
 - `@function` (`tinygrad/function.py`) traces a Python function into a reusable, differentiable CALL.
 
 ## Environment variables
@@ -305,7 +313,8 @@ use `Context(...)` or `DEV.value = ...`.
 | ShapeTracker / View, `tinygrad/shape/` | movement UOps + rangeify index math (`apply_movement_op` in `codegen/indexing.py`; `run_rangeify`/`IndexingContext` were removed 8 Dec 2026, the scheduler is `codegen/rangeify.py`) |
 | `t.schedule()`, ScheduleItem, `engine/schedule.py`, `kernelize()`, KERNEL op | `t.schedule_linear()` → LINEAR of `CALL(SINK(KernelInfo))`; `codegen/{prepare,indexing,rangeify}.py` |
 | ExecItem, CompiledRunner, `run_schedule`, GraphRunner / CUDAGraph / MetalGraph | `compile_linear` + `run_linear`; HCQ batching |
-| CONTIGUOUS, ASSIGN, BUFFER_VIEW, DEFINE_GLOBAL/VAR/ACC, BIND, PHI, VECTORIZE, GEP, MULTI | STAGE, AFTER+STORE, SHRINK views, PARAM (+ bound value), register ALLOC+STORE/END, STACK/INDEX, UNSHARD |
+| CONTIGUOUS, ASSIGN, BUFFER_VIEW, DEFINE_GLOBAL/VAR/ACC, BIND, PHI, VECTORIZE, GEP, MULTI/UNSHARD | STAGE, AFTER+STORE, SHRINK views, PARAM (+ bound value), register ALLOC+STORE/END, STACK/INDEX, MAP |
+| `pickle.dumps` of a TinyJit or Buffer | `jit_save`/`jit_load` (`engine/jit.py`), `safe_save`; pickling raises `RuntimeError: cannot pickle a Buffer, use safe_save` (0.15.0) |
 | `function.py` Function classes | `pm_gradient` rules; `function.py` is now `@function` |
 | `Tensor.no_grad`, `Tensor.training`, `requires_grad` | `detach()`, `Context(TRAINING=1)` (`Tensor(x, requires_grad=True)` raises `TypeError`; assigning `t.requires_grad = True` is silently ignored) |
 | `Device.DEFAULT = "CPU"` | `with Context(DEV="CPU")` or `DEV.value = "CPU"` (the setter raises) |

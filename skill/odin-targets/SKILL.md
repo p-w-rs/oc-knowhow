@@ -6,7 +6,7 @@ keywords: freestanding_amd64_sysv, arm64, arm32, riscv64, wasm32, wasi_wasm32, w
 
 # Odin for embedded and WebAssembly
 
-Validated with Odin **dev-2026-12** on 4 Dec 2026, side by side with dev-2026-11a (13 Nov): Odin ran on QEMU
+Validated with Odin **dev-2026-12a** on 25 Dec 2026, side by side with dev-2026-12: Odin ran on QEMU
 11.1.4 (built with Pixi, Linux x86_64 host) `virt` aarch64 (PL011 UART), `mps2-an385` (Cortex-M3) and `mps2-an386`
 (Cortex-M4F) with SysTick interrupts, and `virt` riscv64 in machine mode with CLINT timer interrupts; as a
 freestanding object linked into C programs; as `wasi_wasm32` under wasmtime and as a `freestanding_wasm32` library
@@ -17,7 +17,7 @@ Verify; don't trust these. The reference library holds those files at the pinned
 `library_search query="freestanding default allocator" sources=["odin-source"]`; for zenoh-pico on an MCU see
 `zenoh-pico-source`.
 
-## Targets (`-target:"?"`, dev-2026-12: the same 28 as dev-2026-11a)
+## Targets (`-target:"?"`, dev-2026-12a: 29, the 28 of dev-2026-12 plus `uefi_amd64`)
 
 - Freestanding (no OS; `ODIN_OS == .Freestanding`): `freestanding_amd64_sysv` (x86_64-pc-none-gnu),
   `freestanding_amd64_win64`, `freestanding_amd64_mingw`, `freestanding_arm64` (aarch64-none-elf),
@@ -26,6 +26,8 @@ Verify; don't trust these. The reference library holds those files at the pinned
   **No riscv32** (`Unknown target 'freestanding_riscv32'`; `-microarch:generic-rv32` → "missing required target
   feature 64bit", `-target-features:32bit` → `LLVM ERROR: RV32 and RV64 can't be combined`), no AVR/Xtensa/MSP430:
   for those, Odin is not an option (LLVM-IR export won't help with the runtime).
+- `uefi_amd64` (dev-2026-12a; not run here): `.efi` boot-service applications linked with `lld-link` on every host,
+  with `core:sys/uefi` and UEFI backends for `core:os`, `time` and `mem/virtual`.
 - WASM: `js_wasm32`, `js_wasm64p32` (64-bit ints, 32-bit pointers), `wasi_wasm32`, `wasi_wasm64p32`, `orca_wasm32`.
 - OS targets useful for embedded Linux: `linux_arm64`, `linux_arm32`, `linux_riscv64`, plus `-subtarget:android`.
 - `-microarch:"?"` and `-target-features:"?"` list CPU names/features for the chosen target (arm32 lists cortex-m0 …
@@ -57,12 +59,13 @@ qemu-system-aarch64 -M virt -cpu cortex-a72 -nographic -semihosting -kernel kern
   conda-forge and MacPorts don't ship thumbv7m builtins. ARM GNU 15.2.rel1's `libgcc.a` (`thumb/v7-m/nofp`,
   `thumb/v7e-m+fp/hard`) links with `ld.lld` once you define `abort`: the Odin object references
   `__aeabi_unwind_cpp_pr0`, which pulls in libgcc's EHABI unwinder, which calls `abort` (`undefined symbol: abort`
-  otherwise; `abort: b HardFault_Handler` in `start.S` is enough; validated 4 Dec with both releases). Or compile
+  otherwise; `abort: b HardFault_Handler` in `start.S` is enough; validated 25 Dec with dev-2026-12 and 12a).
+  dev-2026-12a also needs `__adddf3`, `__addsf3` and `__subdf3` for the same code, so link the whole library. Or compile
   `compiler-rt/lib/builtins/*.c` with `clang --target=thumbv7m-none-eabi -mfloat-abi=soft` into a static lib (13 Nov:
   ~50 files). On M4F/M7 enable the FPU in the reset handler (`SCB->CPACR |= 0xF << 20` at `0xE000ED88`) — otherwise
   the first float instruction faults (validated: HardFault). The triple is hard-float EABI; M0/M3 code has no FPU
   instructions anyway.
-- **RISC-V** (validated 13 Nov on QEMU 11.1.3, re-run 4 Dec with dev-2026-12 and dev-2026-11a on QEMU 11.1.4;
+- **RISC-V** (validated 13 Nov on QEMU 11.1.3, re-run 25 Dec with dev-2026-12 and dev-2026-12a on QEMU 11.1.4;
   `-M virt`, machine mode, `-bios none`): UART, `fmt`, `mem.Arena`, map, CLINT timer interrupts, exit codes all work.
   ```sh
   odin build main.odin -file -target:freestanding_riscv64 -build-mode:obj -no-crt -no-thread-local -o:size \
@@ -89,7 +92,8 @@ qemu-system-aarch64 -M virt -cpu cortex-a72 -nographic -semihosting -kernel kern
   - Timer interrupt: asm `trap_entry` saves caller-saved int regs, calls Odin `@(export) trap_handler :: proc "c"
     (mcause, mepc: uintptr)` (interrupt bit = top bit, cause 7 = M timer; rearm `mtimecmp = mtime + N`), `mret`.
     Enable with `csrs mie, 1<<7` + `csrsi mstatus, 1<<3`; main loop `wfi`. Keep the handler integer-only or save
-    f-regs too. Size with `fmt`: text 121 KB, data 29 KB with dev-2026-12 (124 KB / 34 KB with dev-2026-11a).
+    f-regs too. Size with `fmt`: text 124 KB, data 29 KB with dev-2026-12a (121 KB / 29 KB with dev-2026-12).
+  - The interrupt path (asm `trap_entry` → `proc "c"`) is unaffected by the new Odin calling convention (validated).
   - **QEMU system emulators are not on conda-forge**; building them with Pixi takes 30–60 s on 24 cores:
     `pixi add c-compiler ninja pkg-config glib pixman python make zlib`, then in `pixi run`:
     `configure --target-list=riscv64-softmmu,riscv32-softmmu --disable-docs --without-default-features
@@ -101,7 +105,7 @@ qemu-system-aarch64 -M virt -cpu cortex-a72 -nographic -semihosting -kernel kern
 - x86_64 kernels: `freestanding_amd64_sysv` + `-disable-red-zone` (interrupts clobber the red zone) +
   `-reloc-mode:static`; boot via Multiboot2/Limine; also kernel-mode code must avoid SSE until you enable it.
 - Also link freestanding objects into ordinary C programs (plugins, kernels' userland tests): validated on Linux
-  x86_64 (clang and gcc, both releases) and aarch64 (gcc; Jetson AGX Orin, 13 Nov, not re-run). macOS `ld` rejects
+  x86_64 (clang and gcc, dev-2026-12 and 12a) and aarch64 (gcc; Jetson AGX Orin, 13 Nov, not re-run). macOS `ld` rejects
   ELF objects (`unknown file type`). Today's Linux compilers
   link PIE by default, and the default (non-PIC) `freestanding_amd64_sysv` object fails there with `relocation
   R_X86_64_32S against .rodata can not be used when making a PIE object` (conda-forge gcc, system clang 23 and gcc;
@@ -128,7 +132,7 @@ qemu-system-aarch64 -M virt -cpu cortex-a72 -nographic -semihosting -kernel kern
   startup code to copy `.data` from flash and call `runtime._startup_runtime()` (see `base/runtime/core.odin`;
   or avoid them: `-disable-init-fini`, `-disable-non-constant-globals`, `-bedrock`).
 - Size: the aarch64 demo with `core:fmt` is ~147 KB text at `-o:size` (13 Nov; the 4 Dec re-creation with unions,
-  floats, an arena and a dynamic array: 176 KB with either release); without fmt a few KB. Trim with
+  floats, an arena and a dynamic array: 175 KB with dev-2026-12, 173 KB with 12a); without fmt a few KB. Trim with
   `-source-code-locations:none|filename`, `-no-rtti` (freestanding allows it), `-disable-assert`, `-no-type-assert`,
   `-bedrock` (no maps/RTTI/i128/default collections).
 
@@ -152,7 +156,7 @@ systick_handler :: proc "c" () { intrinsics.volatile_store(&ticks, intrinsics.vo
   `foreign { semihost_call :: proc "c" (op: u32, arg: uintptr) -> u32 --- }`.
 - QEMU exits with the program's status via semihosting (`-semihosting`): aarch64 `SYS_EXIT` 0x18 (`hlt 0xf000`, x1 →
   `{0x20026, code}`); 32-bit Arm (`bkpt 0xab`) needs `SYS_EXIT_EXTENDED` 0x20 with r1 → `{0x20026, code}`. Validated
-  `-define:EXIT_CODE=3` → qemu exit 3 on aarch64, M3 and M4F (4 Dec). The A32/T32 `SYS_EXIT` (r0=0x18, r1=reason)
+  `-define:EXIT_CODE=3` → qemu exit 3 on aarch64, M3 and M4F (25 Dec). The A32/T32 `SYS_EXIT` (r0=0x18, r1=reason)
   can only report 0 (reason 0x20026) or 1 (anything else): it gave exit 1 for code 3 (QEMU
   `semihosting/arm-compat-semi.c`). Use it for CI. Boards validated: `-M virt -cpu cortex-a72` (aarch64, load at
   0x40080000), `-M mps2-an385` (M3), `-M mps2-an386` (M4F); CMSDK UART0 at 0x40004000 (enable TX in CTRL, poll
@@ -170,7 +174,7 @@ systick_handler :: proc "c" () { intrinsics.volatile_store(&ticks, intrinsics.vo
   `.wasm` and `<script src="odin.js"></script><script>odin.runWasm("app.wasm", consolePreElement)</script>`.
   `runWasm(path, consoleEl, extraForeignImports, memoryInterface, intSize=4|8)` instantiates, calls `_start` (your
   `main`), then calls your `@(export) step :: proc(dt: f64) -> (keep_going: bool)` every animation frame, and `_end`.
-  `fmt.println` appears in the console element; imports used: `odin_env` (write, rand_bytes, math), `odin_dom`
+  `fmt.println` appears in the console element; imports used: `odin_env` (write, rand_bytes), `odin_dom`
   (DOM/events), `webgl`/`webgl2`. Extra JS functions: `foreign import "my_env"` + pass `{my_env: {...}}` as
   `extraForeignImports`.
 - `core:sys/wasm/js`: `add_event_listener("canvas", .Click, data, proc(e: js.Event))`, window/document listeners,
@@ -183,8 +187,8 @@ systick_handler :: proc "c" () { intrinsics.volatile_store(&ticks, intrinsics.vo
   (validated). Strings/slices cross as pointer+length into `instance.exports.memory`; `odin.WasmMemoryInterface` has
   `loadString`, `loadBytes`, `storeU32`… helpers. Exported procs need `context = runtime.default_context()` if they use
   Odin-convention code (js targets also export `default_context_ptr`).
-- **wasi_wasm32**: `os.args`, files in preopened dirs, env, clock, `os.exit(code)` work (re-validated 4 Dec with
-  dev-2026-12 on macOS and Linux, exit code 7). Run with `wasmtime run --dir data::/data app.wasm alpha beta` or
+- **wasi_wasm32**: `os.args`, files in preopened dirs, env, clock, `os.exit(code)` work (re-validated 25 Dec with
+  dev-2026-12a on macOS and Linux, exit code 7). Run with `wasmtime run --dir data::/data app.wasm alpha beta` or
   from Python: conda-forge has only `wasmtime-py` (51.0, no CLI); validated via
   `pixi exec --spec wasmtime-py --spec python=3.13 python run.py` with `WasiConfig` (`argv`, `preopen_dir`,
   `inherit_stdout`), exit code read from `ExitTrap.code`.
@@ -198,12 +202,14 @@ systick_handler :: proc "c" () { intrinsics.volatile_store(&ticks, intrinsics.vo
   instead of corrupting globals). Temp allocator works on js/wasi: `free_all(context.temp_allocator)` at the end of
   `step`. `--import-memory` to share a host-created `WebAssembly.Memory`. Threads: not by default (needs atomics,
   shared memory and COOP/COEP headers: check current support before promising it).
-- **Size** (WebGL demo, dev-2026-12 with dev-2026-11a in brackets, 4 Dec): `-o:size` 202 KB (196);
-  `-source-code-locations:none` 190 KB (185); + `-no-bounds-check -disable-assert` 185 KB (180); `-o:speed` 232 KB
-  (229); `-extra-linker-flags:--strip-all` 190 KB (189); then `wasm-opt -Oz` (binaryen 121:
+- dev-2026-12a computes `sin`, `cos`, `exp` and `pow` in Odin on wasm and freestanding targets (release note; `js` no
+  longer imports maths from `odin_env`), and `core:os` compiles on js (validated; it was a compile-time panic).
+- **Size** (WebGL demo, dev-2026-12a, 25 Dec; dev-2026-12 is within 1%): `-o:size` 200 KB;
+  `-source-code-locations:none` 190 KB; + `-no-bounds-check -disable-assert` 185 KB; `-o:speed` 232 KB;
+  `-o:size -extra-linker-flags:--strip-all` 189 KB; then `wasm-opt -Oz` (binaryen 121:
   `pixi exec --spec binaryen wasm-opt -Oz --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext
-  --enable-mutable-globals in.wasm -o out.wasm`; without the feature flags wasm-opt rejects Odin's output) 163 KB
-  (158); gzip -9 of that 79 KB (77). `core:fmt` + RTTI dominate: avoid `fmt` in size-critical modules.
+  --enable-mutable-globals in.wasm -o out.wasm`; without the feature flags wasm-opt rejects Odin's output) 162 KB;
+  gzip -9 of that 79 KB. `core:fmt` + RTTI dominate: avoid `fmt` in size-critical modules.
 - Serve over HTTP (fetch of `.wasm`; `file://` fails): `pixi exec --spec python python -m http.server 8765`; the
   server must send `application/wasm` (Python's does). Safari/WebKit: build with `-webkit-switch-workaround` (typeid
   JIT crash, issue #6810). Debugging: Chrome DevTools with DWARF (`-debug` + the C/C++ DevTools Support extension),

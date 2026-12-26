@@ -270,16 +270,17 @@ reducer :: (acc: s32, v: s32, user: *void) -> s32 #c_call {           // callbac
   0.3.003 made a backticked `defer`/`return` in a macro an error: Jails (newest commit) stops there, as stubborn
   did until its update for 0.3.001 (18 Dec); fix with `caller := #scope_caller` and `defer,scope(caller)`
   (jai-metaprogramming).
-- On 0.3.003 (newest commits, macOS arm64, 15 and 22 Dec 2026): jaison, jai-simplehttp (`jai-simplehttp-source`,
+- On 0.3.003 (newest commits, macOS arm64, 15 to 25 Dec 2026): jaison, jai-simplehttp (`jai-simplehttp-source`,
   needs uniform), jai-xml (`jai-xml-source`; arm64 needs `(USE_SIMD_STRING_SEARCH = false)`), jai-csv
   (`jai-csv-source`), stubborn (`stubborn-source`) and uniform (146 tests pass, no warnings), jai_parser
-  (`jai-parser-source`; its `cmd/` build needs jaison in the empty `cmd/modules/jaison` submodule), focus (needs
-  0.3.001+), forbear (`forbear-source`, GUI: `jai generate.jai` builds the native libraries, then
-  `jai tests.jai -output_path .build`, its tests pass; Linux builds need the libEGL, libgbm and libxkbcommon
-  development links). Broken: hyperserve (`hyperserve-source`, unfinished; "Identifier 'address' is used before its
-  declaration."). jai-on-linux
-  (`jai-on-linux-source`, Linux bindings) was last checked on 0.2.032. Status table: reference/writing-modules.md
-  §9. Find more: `awesome-jai`,
+  (`jai-parser-source`; parses its 34 test files on macOS and Linux; its `cmd/` build needs jaison, with
+  jaison's own `unicode_utils` submodule, in the empty `cmd/modules/jaison`, and the checkout folder must be named
+  `jai_parser`), focus (needs 0.3.001+), forbear (`forbear-source`, GUI: `jai generate.jai` builds the native
+  libraries, then `jai tests.jai -output_path .build`, its 87 tests pass on macOS; Linux builds need the
+  libEGL, libgbm and libxkbcommon development links and the `wayland-protocols` files, and the tests a Wayland
+  compositor). Broken: hyperserve (`hyperserve-source`, unfinished; "Identifier 'address' is used before its
+  declaration."). jai-on-linux (`jai-on-linux-source`, Linux bindings) was last checked on 0.2.032.
+  Status table: reference/writing-modules.md §9. Find more: `awesome-jai`,
   `jai-community-wiki` (dated), `jai-encyclopedia-of-examples` (current); `the-way-to-jai` (Apache-2.0, dated
   after §8).
 

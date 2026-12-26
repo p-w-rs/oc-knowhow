@@ -69,7 +69,7 @@ LD_LIBRARY_PATH = "$CONDA_PREFIX/lib"
 CUDA_PATH = "$CONDA_PREFIX"
 LD_LIBRARY_PATH = "$CONDA_PREFIX/lib"
 
-# tinygrad from its master branch (v0.14.0 on PyPI is 1499 commits older), pinned to the commit the skills cite.
+# tinygrad from its repository, pinned to the commit the skills cite (this one is also v0.15.0 on PyPI).
 # libLLVM: the CPU:LLVM renderer, also one of the host renderers HCQ devices try (TCC, then LLVM, then Clang);
 # tinygrad looks only in Homebrew's folders on macOS, so LLVM_PATH points it at this environment's copy.
 [feature.tinygrad.dependencies]
@@ -80,7 +80,7 @@ tabulate = "*"
 clang = "21.*"
 
 [feature.tinygrad.pypi-dependencies]
-tinygrad = { git = "https://github.com/tinygrad/tinygrad.git", rev = "e2ebbc571973fa1a81614152e97f3149fd0fe2c9" }
+tinygrad = { git = "https://github.com/tinygrad/tinygrad.git", rev = "c93099d08dd844e304a6aceeaf74ef57faa5d2ed" }
 
 [feature.tinygrad.target.osx-arm64.activation.env]
 LLVM_PATH = "$CONDA_PREFIX/lib/libLLVM-21.dylib"

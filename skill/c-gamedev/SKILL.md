@@ -208,8 +208,8 @@ keywords: world, components, pipeline, phases, pairs, IsA, hierarchies, multithr
   ```
   Quantized positions then come back in integer units; the dequantization is in the node transform. Draco
   (`has_draco_mesh_compression`) needs the Draco library.
-- **Odin `vendor:cgltf`** (validated with dev-2026-11a, re-run 4 Dec with dev-2026-12 on macOS and Linux: same
-  numbers; the bundled `cgltf.h` is unchanged): only `lib/cgltf_wasm.o` ships for macOS/Linux, so first run
+- **Odin `vendor:cgltf`** (validated with dev-2026-11a, re-run 4 Dec with dev-2026-12 on macOS and Linux and 25 Dec
+  with dev-2026-12a on Linux: same numbers): only `lib/cgltf_wasm.o` ships for macOS/Linux, so first run
   `sh $(odin root)/vendor/cgltf/src/build_cgltf.sh` (macOS: fat x86_64+arm64 `lib/darwin/cgltf.a`; Linux:
   `lib/cgltf.a`). Without it, the build stops with a `#panic` that tells you so.
   ```odin

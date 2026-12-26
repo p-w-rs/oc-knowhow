@@ -7,11 +7,11 @@ keywords: they, Nov, 2026, Relax, TIRx, MetaSchedule, dlight, compiler, built, l
 # Tensor compilers: TVM, tinygrad, StableHLO/XLA, IREE
 
 This hub compares the systems and routes to the detailed skills. Pins (Dec 2026; every skill states its own):
-TVM **0.27.0.post1** with apache-tvm-ffi **0.1.14.post0**; tinygrad master **`e2ebbc5`** (PyPI 0.14.0 is 1711
-commits older, and master still reports version 0.14.0: check the commit, not the version); JAX/jaxlib **0.12.2** =
-XLA `b154f08` + StableHLO **1.27.4** + Shardy `b0fe948`; IREE **3.15.0**. Library ids (cite them; `library_search`
-with `sources=[...]`): `tvm-source`, `tvm-ffi-source`, `tinygrad-source`, `stablehlo-source`, `xla-source`,
-`jax-source`, `shardy-source`, `iree-source`, the MLIR docs `mlir-langref`, `mlir-ods`, `mlir-pass-infra`,
+TVM **0.27.0.post1** with apache-tvm-ffi **0.1.14.post0**; tinygrad **0.15.0** = master **`c93099d`** (25 Dec;
+PyPI 0.14.0 is 1761 commits older; master keeps a release's version string for months, so check the commit);
+JAX/jaxlib **0.12.2** = XLA `b154f08` + StableHLO **1.27.4** + Shardy `b0fe948`; IREE **3.15.0**. Library ids (cite
+them; `library_search` with `sources=[...]`): `tvm-source`, `tvm-ffi-source`, `tinygrad-source`, `stablehlo-source`,
+`xla-source`, `jax-source`, `shardy-source`, `iree-source`, the MLIR docs `mlir-langref`, `mlir-ods`, `mlir-pass-infra`,
 `mlir-linalg`, `mlir-bufferization`, and the papers listed at the end.
 
 ## Which skill to load
@@ -200,7 +200,8 @@ NV/AMD over HCQ; **tinygrad-backends**); TVM's wheel has no NCCL (disco needs a 
 - TVM 0.27.0.post1 needs **apache-tvm-ffi 0.1.14.post0**; newer tvm-ffi breaks serialization, tensorize and
   MetaSchedule with `kTVMFFIError (… vs. 67)`. Its `tvm.support.libinfo()` is a stub with fixed answers: check
   `tvm.runtime.enabled(...)` instead, and on Linux whether CUDA loaded at all (CUDA 13 runtime; **tvm**).
-- tinygrad from PyPI (0.14.0) is far older than master; install from git at a pinned commit.
+- tinygrad on PyPI is current only right after a release (0.15.0 = the pin; 0.14.0 fell 1761 commits behind): use
+  `tinygrad==0.15.0` or git at a pinned commit, and never an unpinned master.
 - JAX 0.12 hoists closed-over arrays over 1 KB (`jax_embedded_constants_max_bytes`, default 1024) into function
   arguments, which changes the StableHLO signature that IREE or other consumers see; raise it to keep them embedded.
 - IREE's default optimization level is O0; XLA's `jax_optimization_level` defaults below O1.

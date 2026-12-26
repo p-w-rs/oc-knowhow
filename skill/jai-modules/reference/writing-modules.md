@@ -188,7 +188,7 @@ since 0.3.003): give the macro a `caller := #scope_caller` parameter and write `
 | smari/jai-simplehttp | Small HTTP server on the bundled Socket module | compiles when placed as `modules/SimpleHTTP` with uniform available | `jai-simplehttp-source` |
 | valignatev/jai-on-linux | Generated X11/xcb/Wayland/xkb bindings, GDB pretty printers | Linux; checked on 0.2.032 | `jai-on-linux-source` |
 | focus-editor/focus | Large real program (text editor), GPL-3.0 | needs 0.3.001+ (`MIN_COMPILER_VERSION`); release build and `.dmg` work (hundreds of backtick warnings) | `focus-editor-source` |
-| gabrielmfern/forbear | GUI library (also a `+forbear` plugin in older commits) | `jai generate.jai`, then `jai tests.jai -output_path .build`: 38 tests pass | `forbear-source` |
+| gabrielmfern/forbear | GUI library (also a `+forbear` plugin in older commits) | `jai generate.jai`, then `jai tests.jai -output_path .build` and `.build/tests`: 87 tests pass on macOS (246203b, 25 Dec). On Linux `generate.jai` reads the XML files of `wayland-protocols` from `/usr/share`, and the tests need a running Wayland compositor (built there, not run) | `forbear-source` |
 | SogoCZE/Jails | Language server (LSP) for editors | source **fails** on 0.3.003 (one backticked `defer`); a build made with 0.2.032 still serves 0.3 projects (see jai skill) | `jails-source` |
 
 Finding more: `awesome-jai` (link list, many entries abandoned), the Jai Community wiki's *References* page

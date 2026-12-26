@@ -6,8 +6,8 @@ keywords: mem.Allocator, Allocator_Mode, writing, own, proc, context.allocator, 
 
 # Odin performance and memory
 
-Validated with Odin **dev-2026-12** (4 Dec 2026) on macOS arm64 (M2 Max) and Linux x86_64 (Core Ultra 9 285K),
-side by side with dev-2026-11a (13 Nov, also on a Jetson AGX Orin, not re-run): every allocator below was compiled
+Validated with Odin **dev-2026-12a** (25 Dec 2026) on macOS arm64 (M2 Max) and Linux x86_64 (Core Ultra 9 285K),
+side by side with dev-2026-12 (a Jetson AGX Orin last ran dev-2026-11a): every allocator below was compiled
 and run (`-vet -strict-style`, `-o:speed`). Names and signatures move
 between monthly releases: before writing code, check the exact proc in `$(odin root)/core/mem/allocators.odin`,
 `core/mem/virtual/arena.odin`, `base/runtime/core.odin` (or `library_search` the pinned core sources). Verify; don't
@@ -117,6 +117,8 @@ defer {
   takes a mutex per allocation in dev-2026-12: 8 threads, 1 M allocations 228–286 → 91 ms on the 285K, unchanged
   (~63 ms) on the M2 Max. Single-thread `vmem` bump allocation into a fresh arena (page faults included) 11 → 7–9.5 ns
   (M2 Max; 6 ns with `.Single_Thread`), 31 → 23 ns (285K; 19 ns), vs `mem.Arena` over a pre-touched buffer 4–5 / 9 ns.
+  dev-2026-12a (25 Dec): 285K `vmem` 22 → 20 ns, `.Single_Thread` 19 → 14 ns, `mem.Arena` 9 → 3 ns; M2 Max unchanged;
+  the shared-arena and per-thread timings overlap or are too noisy to rank.
 
 ## Avoiding hidden allocations
 
@@ -140,6 +142,9 @@ defer {
   slices and slices, `intrinsics.type_soa_field_sizes(T)`; from the source: `reflect.soa_field_count/soa_field_value`.
 - `#no_alias` on `[]T`, `string`, `[dynamic]T`, `#soa[]T` parameters (dev-2026-12) promises no overlap, like C's
   `restrict`; range loops over them skip the overlap check (`sum_into :: proc(#no_alias out: []f32, a: []f32)` ran).
+- dev-2026-12a passes parameters over 16 bytes (by-value `#soa[]` slices too) by a `noalias` pointer, so loops stop
+  reloading their columns: a two-column `#soa[]` update over 1 Mi elements 0.61 → 0.21 ms (M2 Max), 0.43 → 0.16 ms
+  (285K). The caller copies a large argument when something could change it during the call.
 - Hot/cold splitting, indices (`u32`) instead of pointers, `bit_set` flags instead of bools, `#packed`/`bit_field`
   for wire formats, `#align(64)` on per-thread structs to avoid false sharing; `@(align=N)` works on variables since
   dev-2026-11.
@@ -166,6 +171,9 @@ saxpy :: proc(a: f32, x, y: []f32) #no_bounds_check { … simd.fused_mul_add(sim
   run) 3.8 ms → 1.1 ms. Scalar float sums don't auto-vectorize (ordering), so explicit `#simd` pays off. Before
   dev-2026-12, `-microarch:native` on Apple arm64 left `HAS_HARDWARE_SIMD` false, so code that checks it took
   scalar paths.
+- `#unroll(N) for x, i, lane in xs` unrolls by N with a tail loop (`tail=.Loop`, `.Unrolled` or `.None`), `#unroll(1)`
+  stops LLVM unrolling (dev-2026-12a, release note; the forms ran, their speed was not measured).
+  `simd.NATIVE_SIMD_BIT_WIDTH` (new) is 512, 256 or 128 for the compile target.
 - `base:intrinsics` worth knowing: `prefetch_read_data(ptr, locality)`, `expect(v, expected)` (branch hints),
   `@(cold)` on error paths, `unaligned_load/store`, `non_temporal_store`, `mem_copy_non_overlapping`, `count_ones/
   count_leading_zeros/trailing`, `overflow_add` etc., `read_cycle_counter`, `cpu_relax`, `atomic_*_explicit`,
@@ -181,6 +189,11 @@ saxpy :: proc(a: f32, x, y: []f32) #no_bounds_check { … simd.fused_mul_add(sim
 - `#force_inline` / `#force_no_inline` on procs and at call sites (`#force_inline f(x)`); `@(cold)`; `proc
   "contextless"` drops the context pointer for tiny leaf procs; `-lifetime-markers` (with `-o:size+`) lets disjoint
   locals share stack.
+- **dev-2026-12a's calling convention** (context in a fixed register, more results in registers), against dev-2026-12,
+  4 interleaved rounds, best of 15 each: at `-o:speed`, 1 M calls returning `matrix[4,4]f32` 8.3 → 6.4 ms (M2 Max),
+  4.8 → 3.6 ms (285K); `json.parse`, `fmt.bprintf`, string sort and `fib` within 1–6%. At `-o:none`, `json.parse`
+  74 → 60 / 46 → 40 ms and string sort 70 → 48 / 21 → 18 ms, but the matrix calls got slower on the M2 Max (11 → 17
+  ms). The release note's 12% at `-o:speed` was measured on Windows; these programs gained less on macOS and Linux.
 - Inspect output: `-build-mode:asm` (`.S`) or `-build-mode:llvm-ir -out:dir/`, or objdump the binary.
 
 ## Profiling and benchmarking

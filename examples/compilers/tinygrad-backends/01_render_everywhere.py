@@ -51,7 +51,8 @@ for name, ren in renderers.items():
   print("\n".join("      | " + l for l in source.arg.strip().split("\n")[:9]))
   if name in markers: assert markers[name] in source.arg, (name, markers[name])
   if name == "AMD LLVM gfx1100": assert binary.arg[:4] == b"\x7fELF", "AMD kernels are ELF code objects"
-  if name == "X86-64 (no LLVM)": assert bytes.fromhex(source.arg) == binary.arg and binary.arg[-1] == 0xC3  # ends with RET
+  # an assembled PROGRAM: SOURCE is the UIR text of the instruction LINEAR, BINARY the raw machine code (ends with RET)
+  if name == "X86-64 (no LLVM)": assert "X86Ops.RET" in source.arg and binary.arg[-1] == 0xC3
   if ren.has_local: assert prg.arg.local_size != (1, 1, 1), "GPU renderers get local (workgroup) dims from the heuristic"
   else: assert prg.arg.global_size == (1, 1, 1), "CPU renderers keep every range as a loop"
 

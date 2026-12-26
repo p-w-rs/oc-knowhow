@@ -163,7 +163,8 @@ Odin language details: odin, odin-targets.
   `sdl.EnterAppMainCallbacks(0, nil, app_init, app_iterate, app_event, app_quit)` with `proc "c"` callbacks that set
   `context = runtime.default_context()`. Validated with Odin dev-2026-12 (bindings for SDL 3.4.20, image 3.4.10,
   mixer 3.2.6, ttf 3.2.2; dev-2026-11a bound 3.4.18) and dev-2026-11a against conda-forge SDL 3.4.20 and 3.4.22, on
-  macOS and Linux: same readback PNG as the C program.
+  macOS and Linux: same readback PNG as the C program. dev-2026-12a binds SDL 3.4.22 (25 Dec, against SDL 3.4.22 on
+  both: the same PNG).
 - **sokol-odin** (https://github.com/floooh/sokol-odin): copy `sokol/`, build the C libs once
   (`cd sokol && ./build_clibs_macos.sh` / `build_clibs_linux.sh`, `build_clibs_wasm.sh`), generate shaders with
   `sokol-shdc … -f sokol_odin`, then `odin run examples/triangle`. Callbacks are `proc "c"`; packages
