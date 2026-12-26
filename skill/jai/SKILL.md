@@ -1,6 +1,7 @@
 ---
 name: jai
-description: Write, build, explain, modernize and probe Jai (Jonathan Blow's language, closed beta 0.3.003) correctly — installing a beta (~/jai/current, macOS quarantine, Linux x86-64 only), the jai command line (LLVM vs -x64 backend, -o/-od/-very_debug, -quiet, -import_dir, -run, +Autorun/+Rewrite plugins, args after -, version only on a terminal), error formats, build file vs default metaprogram; the core language: declarations (::, :=, = ---), numbers and literals, casts (cast, xx, cast,no_check, cast,trunc), strings and #string, arrays ([N]T, []T, [..]T), structs, using/#as, enums/enum_flags/#complete, unions/#overlay/tagged unions, pointers (*x, p.*), procedures (multiple returns, named and default args, overloading, operators), for/it/it_index/for </remove, if == case/#through, ifx, defer, Any/Type/type_info, context and print formatting, runtime checks per build mode; false friends from C, C++, Odin and Go with real compiler errors and a Jai-vs-Odin table; recognizing and updating old Jai code (<<, #place, Context, allocator= params, table_find order, silent for < change); navigating code with Jails; teaching and probing Jai with small experiments; the language's status, release plans and history as of Nov 2026. Load before writing, reviewing, explaining, updating or debugging any Jai code.
+description: Write, build, explain and update Jai (Jonathan Blow's language, closed beta 0.3.003) — installing, the command line, the core language, error messages, false friends from C, C++, Odin and Go, updating old Jai code, Jails. Load before writing, reviewing, explaining, updating or debugging any Jai code.
+keywords: modernize, probe, correctly, current, macOS, quarantine, Linux, x86-64, LLVM, x64, backend, o/-od/-very_debug, quiet, import_dir, run, Autorun/+Rewrite, plugins, args, version, terminal, formats, file, default, metaprogram, declarations, numbers, literals, casts, cast, xx, no_check, trunc, strings, string, arrays, N]T, T, T, structs, using/#as, enums, enum_flags/#complete, unions/#overlay, tagged, unions, pointers, procedures, multiple, returns, named, overloading, operators, it_index, remove, if, case/#through, ifx, defer, Type, type_info, context, print, formatting, runtime, checks, mode, real, compiler, errors, Jai-vs-Odin, table, recognizing, place, allocator=, params, table_find, order, silent, change, navigating, teaching, probing, small, experiments, language's, status, release, plans, history, Nov, 2026
 ---
 
 # Jai (core language and toolchain)
@@ -282,7 +283,7 @@ exercise), `jai-community-wiki` (dated), `jai-blog-smari-four-years`; the user's
 ## Examples and siblings
 
 - `examples/jai/jai/`: 01–30 one idea each; 50–57 false friends; 58–59 old Jai. Run
-  `pixi run jai-examples -- --skill jai` (0.3.003: Mac 39 ok + 1 Linux-only, powerslabs 40/40;
+  `pixi run jai-examples -- --skill jai` (0.3.003: Mac 39 ok + 1 Linux-only, arch-285k 40/40;
   0.2.032 also on an Ubuntu laptop).
 - Siblings: **jai-metaprogramming** (#run, polymorphism, #insert, #modify, workspaces, plugins), **jai-systems**
   (context, allocators, temporary storage, performance, profiling, threads, debugging), **jai-modules** (Basic,

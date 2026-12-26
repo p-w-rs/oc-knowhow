@@ -1,6 +1,7 @@
 ---
 name: arrow
-description: Apache Arrow done right — the columnar format and memory model (buffers, validity bitmaps, offsets, dictionary, run-end encoding, string_view/list_view, 64-byte alignment), schemas and types, Array/ChunkedArray/RecordBatch/Table, zero-copy to NumPy, pandas, Polars and PyTorch (DLPack, PyCapsule `__arrow_c_stream__`), IPC stream and file (Feather v2) with lz4/zstd, memory-mapping, Parquet (row groups, statistics, predicate pushdown, use_dictionary, sorting_columns, page index, bloom filters), `pyarrow.dataset` (hive partitions, write_dataset, filters), `pyarrow.compute`, Arrow Flight (Python server/client), the C Data and C Stream Interfaces (ArrowSchema/ArrowArray/ArrowArrayStream) with nanoarrow in C and by hand from Odin, arrow-rs, and Arrow IPC as a Zenoh/dora payload. Load before reading, writing or exchanging columnar data or Parquet.
+description: Apache Arrow and Parquet — columnar memory format, pyarrow (tables, compute, datasets), zero-copy to NumPy, Polars and PyTorch, IPC/Feather, Parquet tuning, Arrow Flight, the C Data Interface with nanoarrow, Odin and arrow-rs. Load before reading, writing or exchanging columnar data or Parquet.
+keywords: model, buffers, validity, bitmaps, offsets, dictionary, run-end, encoding, string_view, list_view, 64-byte, alignment, schemas, types, Array, ChunkedArray, RecordBatch, Table, pandas, DLPack, PyCapsule, __arrow_c_stream__, stream, file, v2, lz4, zstd, memory-mapping, row, groups, statistics, predicate, pushdown, use_dictionary, sorting_columns, page, index, bloom, filters, pyarrow.dataset, hive, partitions, write_dataset, pyarrow.compute, Python, server, client, Interfaces, ArrowSchema, ArrowArray, ArrowArrayStream, hand, Zenoh, dora, payload
 ---
 
 # Apache Arrow

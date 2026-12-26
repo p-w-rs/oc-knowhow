@@ -1,7 +1,7 @@
 # Debugging Jai programs (deep dive)
 
 Verified on Jai beta 0.2.032 (examples rechecked on 0.3.003) with lldb 2103 (Xcode) on macOS arm64 and GNU gdb 18.1
-on Linux x86-64 (powerslabs).
+on Linux x86-64 (arch-285k).
 Examples: `examples/jai/jai-systems/15`, `17`, `35`–`39`. Sources: `modules/Runtime_Support.jai` (check failures,
 `debug_break`), `modules/Runtime_Support_Crash_Handler.jai`, `modules/Basic/module.jai` (`assert`, stack traces),
 `modules/Debug/`, `how_to/700_stack_trace.jai`, `editor_support/msvc/`. Program used below (scratch `dbg/dbg.jai`):
@@ -292,7 +292,7 @@ pointer), Overwriting_Allocator (0xcd patterns, double free), Unmapping_Allocato
 the access), `TEMP_ALLOCATOR_OVERWRITE_MEMORY` (stale temp pointers). Without any of these a heap overrun plus a
 use-after-free ran silently to exit 0 on Linux. There is no sanitizer option in `Build_Options` or on the command
 line (0.2.032). Valgrind memcheck could not
-be checked: on powerslabs (Arch) it refused to start ("A must-be-redirected function whose name matches the pattern:
+be checked: on arch-285k (Arch) it refused to start ("A must-be-redirected function whose name matches the pattern:
 memcmp ... was not found", it needs glibc debug info), ubuntu-laptop has no valgrind. Note that on x64 the default
 allocator is rpmalloc on top of mmap, so memcheck would at best see Jai heap blocks only if you route allocations to C
-malloc. Callgrind (profiling) did work on powerslabs.
+malloc. Callgrind (profiling) did work on arch-285k.

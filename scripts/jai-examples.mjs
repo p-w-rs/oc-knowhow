@@ -2,7 +2,7 @@
 // checks what each example's header says should happen. Run it whenever the compiler changes (a new beta):
 //   pixi run jai-examples                                    every example on this computer (~/jai/current)
 //   pixi run jai-examples -- --skill jai-systems --filter alloc
-//   pixi run jai-examples -- --remote powerslabs --ssh-config "$OCM_SSH_CONFIG" [--kit name]   (remote dir ~/oc-validate/jai/<kit>)
+//   pixi run jai-examples -- --remote <machine> --ssh-config "$OCM_SSH_CONFIG" [--kit name]   (remote dir ~/oc-validate/jai/<kit>)
 //     the results stay there, in <kit>/run; --work <dir> also keeps a copy of the output on this computer
 //   pixi run jai-examples -- --list
 // Header directives: the leading comment block of the example file (or, for a folder, of its entry file:

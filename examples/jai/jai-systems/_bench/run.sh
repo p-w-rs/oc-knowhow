@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds and runs all benchmarks, writing one markdown file: ./run.sh <machine-name> [quick]
 #   ./run.sh mac-m2max            -> results/mac-m2max.md
-#   ./run.sh powerslabs quick     -> a short test run (3 runs, smaller sizes)
+#   ./run.sh arch-285k quick     -> a short test run (3 runs, smaller sizes)
 # Environment (Linux):
 #   SINGLE_CPU   CPU for single-thread benchmarks (default 2)
 #   THREAD_CPUS  CPUs for threaded benchmarks, all of one core type (default 0-7)

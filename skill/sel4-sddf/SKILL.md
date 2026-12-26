@@ -1,6 +1,7 @@
 ---
 name: sel4-sddf
-description: Device drivers and systems on seL4 the au-ts way — sDDF 0.7.0 at implementation depth (drivers, virtualisers, copiers and clients as Microkit PDs, priorities rising toward the device, zero-copy regions, lock-free SPSC queues and the shared-flag signalling protocol that avoids lost wake-ups, network/serial/block/timer protocols, drivers per board), sdfgen metaprograms and config blobs patched into ELF sections, building sDDF's examples outside the tree, QEMU arguments and CI checks, what runs where (serial, timer, block with a GPT disk, echo server with slirp and host round trips), LionsOS 0.4.0 and libvmm 0.2.0 (VMs on Microkit; why it needs SDK 2.3.0), version coupling and pitfalls. Load before writing or porting a driver, building an sDDF or LionsOS system, or running Linux in a VM on seL4; sel4-microkit covers PDs and the SDF.
+description: Device drivers and systems on seL4 with sDDF 0.7.0, LionsOS and libvmm — drivers, virtualisers, zero-copy queues, network, serial, block and timer protocols, sdfgen, QEMU examples, Linux VMs. Load before writing or porting a driver, building an sDDF or LionsOS system, or running Linux in a VM on seL4.
+keywords: au-ts, way, implementation, depth, copiers, clients, Microkit, PDs, priorities, rising, toward, regions, lock-free, SPSC, shared-flag, signalling, protocol, avoids, lost, wake-ups, board, metaprograms, config, blobs, patched, ELF, sections, sDDF's, outside, tree, arguments, CI, checks, runs, where, GPT, disk, echo, server, slirp, host, round, trips, 0.4.0, 0.2.0, needs, SDK, 2.3.0, version, coupling, pitfalls, sel4-microkit, covers, SDF
 ---
 
 # sDDF, LionsOS and libvmm: drivers and systems on Microkit

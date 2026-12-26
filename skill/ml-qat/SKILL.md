@@ -1,6 +1,7 @@
 ---
 name: ml-qat
-description: Quantization-aware training (QAT) and quantization done right — when PTQ is enough and when QAT is needed, fake quantization and the straight-through estimator, learned step sizes (LSQ), per-channel/per-group/per-token granularity, INT8/INT4/FP8/NVFP4 targets, BatchNorm folding and range freezing, QAT recipes (start from a trained model, ~10% of epochs, low LR), distillation during QAT (QAD), LLM QAT (LLM-QAT, EfficientQAT, ParetoQ), tools (torchao QATConfig, NVIDIA ModelOpt for TensorRT), and validating the deployed quantized model. Load before quantizing a model for deployment or when quantized accuracy drops.
+description: Quantization and quantization-aware training (QAT) — when PTQ is enough, fake quantization, LSQ, granularity, INT8, INT4 and FP8 targets, recipes, distillation, LLM QAT, torchao and ModelOpt, validating the deployed model. Load before quantizing a model or when quantized accuracy drops.
+keywords: needed, straight-through, estimator, learned, step, sizes, per-channel, per-group, per-token, NVFP4, BatchNorm, folding, range, freezing, start, trained, 10%, epochs, low, LR, during, QAD, LLM-QAT, EfficientQAT, ParetoQ, tools, QATConfig, NVIDIA, TensorRT, deployment
 ---
 
 # Quantization-aware training

@@ -2,14 +2,14 @@
 
 Verified with Jai beta 0.2.032 (examples rechecked on 0.3.003)
 on macOS arm64 and Linux x86-64 (27 Nov 2026): every example below passes on the Mac
-(M2 Max), **powerslabs** and **ubuntu-laptop**; every probe quoted here ran on the Mac and powerslabs.
+(M2 Max), **arch-285k** and **ubuntu-laptop**; every probe quoted here ran on the Mac and arch-285k.
 Examples: `examples/jai/jai-systems/41`–`45` (this guide), `08`–`13` and `18`–`22` (the allocator API, temp).
 Sources read: `how_to/200_memory_management.jai` (lifetimes, bulk freeing), `how_to/800_allocators.jai` (the mode
 protocol), `modules/Basic/module.jai` + `Basic/Array.jai` (alloc, New, NewArray, `[..]` growth),
 `modules/Flat_Pool.jai`, `modules/Pool.jai`, `modules/Bucket_Array.jai`, `modules/Default_Allocator/module.jai`,
 `modules/rpmalloc/`, `Basic/Temporary_Storage_Paged_Alloc.jai`, `Basic/Memory_Debugger.jai`. Library:
 `library_search query="Flat_Pool reset fini" sources=["jai-modules-src"]`. Protocol and shipped allocators:
-reference/allocators.md. Timings of the effects described here (Mac M2 Max, powerslabs, ubuntu-laptop): reference/caches.md;
+reference/allocators.md. Timings of the effects described here (Mac M2 Max, arch-285k, ubuntu-laptop): reference/caches.md;
 the headline numbers are in "How the allocator makes a data structure fast or slow" below.
 
 ## Decide with two questions
@@ -109,7 +109,7 @@ reset(*flat);                             // O(1), however many allocations ther
   list (the semantics of C rpmalloc's `rpmalloc_heap_release`, documented as not freeing in the C header bundled in
   `modules/rpmalloc/c_source`); the next `create_heap` returns the same heap with the old blocks still allocated.
   Measured: 30 rounds of create, 100000 × 96 bytes, destroy: maxrss 12 → 278 MB (Mac with the rpmalloc module;
-  powerslabs with the module and with the default allocator); calling `heap_free_all` first kept it at 12–15 MB.
+  arch-285k with the module and with the default allocator); calling `heap_free_all` first kept it at 12–15 MB.
   Example 42 shows it with IS_THIS_YOURS: after 3 rounds the heap still owned all 3 blocks. The memory debugger does
   not see this leak: its `destroy_heap` hook marks every block of the heap as freed, so `report_memory_leaks()`
   printed `Total: 0 bytes in 0 allocations.` while the heap still owned its block.
@@ -217,7 +217,7 @@ The common thread: **contiguity** (neighbours in memory are processed together),
 objects per cache line), **bulk free** (cost independent of count), **stable addresses** (pointers stay valid without
 bookkeeping) and **free-list reuse** (the block handed out next was touched last, so it is likely still cached).
 
-What it is worth, measured (reference/caches.md, -o, median of 7; Mac / powerslabs unless noted):
+What it is worth, measured (reference/caches.md, -o, median of 7; Mac / arch-285k unless noted):
 - **Allocation cost** (32-byte blocks): a slot pool called directly 1.1 / 0.9 ns per allocation (2.3 / 1.5 through an
   `Allocator_Proc`); `temp` 3.1 / 2.8 and Flat_Pool 4.7 / 4.1 with a free reset; rpmalloc 4.3 / 3.3; the default heap
   12.7 / 19.4 (and 72 ns per 256-byte block in big batches on x64).
@@ -263,7 +263,7 @@ the objects' lifetime.
   Pool, Flat_Pool and temp. A custom arena is tracked like a heap, and resetting it by hand reports "Memory Debugging
   Error! We somehow got an allocation for an address that the memory debugging system thought was still live" for
   every reused address, and `report_memory_leaks()` then lists the last round's blocks as leaks (probe, Mac and
-  powerslabs). Fix: answer DESTROY_HEAP with a reset and reset through Basic's `destroy_heap(arena_allocator)`: the
+  arch-285k). Fix: answer DESTROY_HEAP with a reset and reset through Basic's `destroy_heap(arena_allocator)`: the
   debugger marks the blocks freed and stays quiet. A homemade pool also hides use-after-free from
   Overwriting_Allocator and Unmapping_Allocator unless you stamp freed slots yourself.
 

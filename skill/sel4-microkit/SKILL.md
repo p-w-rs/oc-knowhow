@@ -1,6 +1,7 @@
 ---
 name: sel4-microkit
-description: The seL4 Microkit 2.4.0 at expert level — protection domains and their event loop, what each libmicrokit call does in seL4 terms, the system description file in full (PD attributes, memory regions and maps, channels with ids, pp and setvar_id, ARM/RISC-V and x86 IOAPIC/MSI interrupts, I/O ports, cspace cap sharing, child PDs, VMs, domains), how the tool builds a capDL spec and checks it by emulating boot, the monitor's fault reports, passive servers and who pays for their time, PPC rules, restarting children, the domain scheduler, drivers in a PD, Rust PDs with rust-sel4 v6 and stable Rust, the tool's error messages, SDK boards and configurations, QEMU, version coupling and pitfalls. Load before writing, building or debugging a Microkit system; sel4 covers the kernel API, sel4-sddf drivers/LionsOS/VMs, sel4-userland builds without Microkit.
+description: The seL4 Microkit 2.4.0 — protection domains, libmicrokit calls, the system description file, channels, memory regions, interrupts, passive servers, faults and restarts, VMs, Rust PDs, SDK boards, QEMU, error messages. Load before writing, building or debugging a Microkit system.
+keywords: their, event, loop, call, does, terms, full, PD, attributes, maps, ids, pp, setvar_id, ARM, RISC-V, x86, IOAPIC, MSI, ports, cspace, cap, sharing, child, tool, builds, capDL, spec, checks, emulating, boot, monitor's, fault, reports, pays, time, PPC, rules, restarting, children, domain, scheduler, drivers, rust-sel4, v6, stable, tool's, configurations, version, coupling, pitfalls, covers, kernel, API, sel4-sddf, LionsOS, sel4-userland, without
 ---
 
 # seL4 Microkit: static systems of protection domains

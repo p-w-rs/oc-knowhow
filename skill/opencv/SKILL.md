@@ -1,11 +1,12 @@
 ---
 name: opencv
-description: Expert OpenCV (5.x, and 4.x where it differs) from Python and C++ — choosing a build (conda-forge opencv/py-opencv vs pip opencv-python(-headless)/opencv-contrib-python, never mixed; CUDA builds from source; JetPack's system OpenCV), the 4→5 changes (calib3d split into calib/geometry/stereo, features2d→features, 1-D Mat, contrib moves, DNN engines), numpy interop (BGR, dtype, contiguity, views), image/video I/O (imread/imwrite flags, VideoCapture/VideoWriter backends and fourccs, FFmpeg, GStreamer on Jetson with nvarguscamerasrc/nvv4l2decoder, hardware decode), camera calibration with ChArUco (CharucoBoard/CharucoDetector), distortion models and fisheye, stereo calibration/rectification and SGBM, undistort/remap, solvePnP methods and RANSAC/USAC, homography/essential/recoverPose/triangulation, hand-eye, ArUco/AprilTag, features (SIFT/ORB/AKAZE, learned DISK/ALIKED/XFeat/LightGlue) and matching, optical flow (LK, DIS) and trackers, cv2.dnn with ONNX (export pitfalls, CUDA, vs TensorRT), performance (threads, UMat/OpenCL, cv2.cuda), C++ with CMake via Pixi, Odin via a C wrapper, and robotics glue (JPEG over Zenoh, Foxglove CompressedImage/CameraCalibration in MCAP, Rerun). Load before writing or debugging OpenCV code.
+description: OpenCV 5.x and 4.x from Python and C++ — choosing a build, the 4 to 5 changes, image and video I/O, camera calibration (ChArUco, fisheye, stereo), solvePnP, homography, ArUco/AprilTag, features and matching, optical flow, DNN with ONNX, CUDA, Jetson. Load before writing or debugging OpenCV code.
+keywords: where, differs, conda-forge, py-opencv, pip, opencv-python, headless, opencv-contrib-python, never, mixed, builds, source, JetPack's, system, calib3d, split, calib, geometry, features2d, 1-D, Mat, contrib, moves, engines, numpy, interop, BGR, dtype, contiguity, views, imread, imwrite, flags, VideoCapture, VideoWriter, backends, fourccs, FFmpeg, GStreamer, nvarguscamerasrc, nvv4l2decoder, hardware, decode, CharucoBoard, CharucoDetector, distortion, models, rectification, SGBM, undistort, remap, methods, RANSAC, USAC, essential, recoverPose, triangulation, hand-eye, SIFT, ORB, AKAZE, learned, DISK, ALIKED, XFeat, LightGlue, LK, DIS, trackers, cv2.dnn, export, pitfalls, TensorRT, performance, threads, UMat, OpenCL, cv2.cuda, CMake, Pixi, Odin, wrapper, robotics, glue, JPEG, over, Zenoh, Foxglove, CompressedImage, CameraCalibration, MCAP, Rerun
 ---
 
 # OpenCV
 
-Validated 13 Nov 2026 on macOS arm64 (conda-forge 5.0.0), powerslabs (Linux x86_64, RTX 5090: 5.1.0 + contrib built with
+Validated 13 Nov 2026 on macOS arm64 (conda-forge 5.0.0), arch-285k (Linux x86_64, RTX 5090: 5.1.0 + contrib built with
 CUDA 13.5/cuDNN 9.28) and Jetson AGX Orin (JetPack 7.2.1 system OpenCV 4.8.0). Numbers below come from synthetic tests
 with known ground truth (scripts and outputs in the validation report). Verify versions; the API moved a lot in 4.7–5.1.
 
@@ -202,7 +203,7 @@ rms, K, D, rvecs, tvecs, stdIntr, stdExtr, perView = cv2.calibrateCameraExtended
   1.45 → 0.15 ms, cvtColor 0.37 → 0.08 ms: one op never pays for its transfers; chain several on the GPU. Big wins:
   StereoSGM 1080p/128 disp 2.5 ms vs SGBM 50 ms (same result); CUDA Farneback 5.1 ms vs 254 ms (its defaults
   underestimated a 3 px shift: tune pyramid/window).
-- CUDA build from source with Pixi (validated, powerslabs; conda-forge has none): env with `cuda-nvcc cuda-cudart-dev
+- CUDA build from source with Pixi (validated, arch-285k; conda-forge has none): env with `cuda-nvcc cuda-cudart-dev
   libcublas-dev libcufft-dev libnpp-dev cudnn cuda-version=13.* cxx-compiler cmake ninja ffmpeg python numpy`; cmake
   with `-DOPENCV_EXTRA_MODULES_PATH=<contrib>/modules -DWITH_CUDA=ON -DWITH_CUDNN=ON -DOPENCV_DNN_CUDA=ON
   -DCUDA_ARCH_BIN=12.0 -DBUILD_LIST=core,imgproc,…,cudaarithm,cudaimgproc,cudawarping,cudafilters,cudastereo,cudaoptflow,python3`.

@@ -1,6 +1,7 @@
 ---
 name: tinygrad
-description: tinygrad as it is today (master, Dec 2026), its philosophy and its front half — why it is built as one IR (UOp) transformed by pattern-matching rewrites, the Ops set, hash-consed UOps, shapes without ShapeTracker (movement ops, rangeify index math), symbolic Variables, JAX-style weak dtypes, UPat/PatternMatcher/graph_rewrite and their pitfalls, Tensor operations as mixins, autograd as rewrite rules, realize = export → compile → run, the scheduler (what fuses into one kernel and why, removable stages, split_reduceop, contiguous, assign, the schedule cache), TinyJit and its traps, multi-device sharding and allreduce, nn/state/llm, the environment variables, and how to recognise and update code from the LazyBuffer/ShapeTracker era. Load before reading, writing, debugging or explaining tinygrad code; tinygrad-backends covers codegen, BEAM, renderers and runtimes.
+description: tinygrad's front half (master, Dec 2026) — one IR (UOp) and its rewrite rules, Tensor and autograd, the scheduler and kernel fusion, TinyJit, multi-device, nn, environment variables, LazyBuffer/ShapeTracker-era code. Load before reading, writing, debugging or explaining tinygrad code.
+keywords: today, philosophy, built, transformed, pattern-matching, rewrites, Ops, set, hash-consed, UOps, shapes, without, ShapeTracker, movement, rangeify, index, math, symbolic, JAX-style, weak, dtypes, UPat, PatternMatcher, graph_rewrite, their, pitfalls, operations, mixins, realize, export, compile, run, fuses, removable, stages, split_reduceop, contiguous, assign, schedule, cache, traps, sharding, allreduce, state, llm, recognise, update, era, tinygrad-backends, covers, codegen, BEAM, renderers, runtimes
 ---
 
 # tinygrad: philosophy and the front half

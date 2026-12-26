@@ -1,6 +1,7 @@
 ---
 name: ml-deploy
-description: Deploy and optimize neural networks on NVIDIA edge and CUDA devices (Jetson Orin/Thor, discrete GPUs) with TensorRT 11 — export (torch.export/ONNX), strongly typed precision and ModelOpt quantization (INT8/FP8/FP4/INT4), custom TensorRT plugins for novel layers (IPluginV3, Python tensorrt.plugin, Torch-TensorRT converters), running independent branches in parallel, CUDA graphs, DLA, benchmarking and profiling, and a full training-to-device optimization checklist. Load before any export, TensorRT, Jetson or inference-optimization work.
+description: Deploy and optimize neural networks on NVIDIA Jetson and GPUs with TensorRT 11 — export (torch.export, ONNX), ModelOpt quantization, custom TensorRT plugins, CUDA graphs, DLA, benchmarking, a training-to-device checklist. Load before any export, TensorRT, Jetson or inference-optimization work.
+keywords: edge, devices, Orin, Thor, discrete, strongly, typed, precision, INT8, FP8, FP4, INT4, novel, layers, IPluginV3, Python, tensorrt.plugin, Torch-TensorRT, converters, running, independent, branches, parallel, profiling, full, optimization
 ---
 
 # Edge deployment with TensorRT 11

@@ -1,6 +1,7 @@
 ---
 name: gpu-kernels
-description: Write, port and tune custom GPU kernels for NVIDIA and AMD — Triton (autotune, tensor descriptors/TMA, AMD wavefronts, debugging), CUDA C++ and HIP (hipify), CUTLASS/CuTe, PyTorch custom ops (torch.library.custom_op, triton_op/wrap_triton, opcheck) that work with torch.compile and export, correctness testing (torch.testing.assert_close) and benchmarking (triton.testing.do_bench), and profiling with Nsight Systems/Compute and rocprofv3. Load before writing or optimizing any kernel.
+description: Write, port and tune custom GPU kernels for NVIDIA and AMD — Triton, CUDA C++, HIP, CUTLASS/CuTe, PyTorch custom ops with torch.compile, correctness tests, benchmarks, Nsight and rocprof profiling. Load before writing or optimizing any kernel.
+keywords: autotune, tensor, descriptors, TMA, wavefronts, debugging, hipify, torch.library.custom_op, triton_op, wrap_triton, opcheck, work, export, testing, torch.testing.assert_close, benchmarking, triton.testing.do_bench, Systems, Compute, rocprofv3
 ---
 
 # Custom GPU kernels (NVIDIA and AMD)

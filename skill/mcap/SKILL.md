@@ -1,6 +1,7 @@
 ---
 name: mcap
-description: Record, inspect, repair and read MCAP robotics log files — the format (spec v0 records, chunks with lz4/zstd, schemas and channels, message encodings cdr/ros2msg, protobuf, json, flatbuffer, ros1; summary and indexes, attachments, metadata, profiles), the mcap CLI (info, doctor, cat, list, filter, compress, merge, sort, recover, convert, du, add/get), ros2 bag record -s mcap with presets and writer options, Python mcap + mcap-ros2-support (writer, reader, decoding without ROS), the C++ header-only library and Rust crate, a tested Zenoh→MCAP recorder for rmw_zenoh traffic and existing recorders, Foxglove, performance tuning (chunk size, compression, indexes) and recovering truncated files. Load before writing or processing MCAP files.
+description: MCAP robotics log files — the format, the mcap CLI, ros2 bag recording, Python, C++ and Rust libraries, a Zenoh-to-MCAP recorder, Foxglove, chunk and compression tuning, recovering truncated files. Load before writing or processing MCAP files.
+keywords: Record, inspect, repair, read, spec, v0, records, chunks, lz4, zstd, schemas, channels, message, encodings, cdr, ros2msg, protobuf, json, flatbuffer, ros1, summary, indexes, attachments, metadata, profiles, info, doctor, cat, list, filter, compress, merge, sort, recover, convert, du, add, get, s, presets, writer, options, mcap-ros2-support, reader, decoding, without, ROS, header-only, library, crate, tested, Zenoh, rmw_zenoh, traffic, existing, recorders, performance, size
 ---
 
 # MCAP

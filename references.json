@@ -5205,7 +5205,7 @@
       ],
       "status": "current",
       "useFor": "Bindings_Generator use for system headers (X11, xcb, Wayland, xkb), function-pointer (_fp) bindings for optional libraries, GDB pretty printers for Jai strings and arrays",
-      "note": "compiles with beta 0.2.032 (Linux, jai-linux on powerslabs): examples/xcb_simple.jai yes; wayland_simple.jai has a repo bug (uses 'body' for the 'buffer' parameter); xcb_opengl.jai references a missing protocols/gl path."
+      "note": "compiles with beta 0.2.032 (Linux, jai-linux on arch-285k): examples/xcb_simple.jai yes; wayland_simple.jai has a repo bug (uses 'body' for the 'buffer' parameter); xcb_opengl.jai references a missing protocols/gl path."
     },
     {
       "id": "focus-editor-source",

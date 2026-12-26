@@ -1,6 +1,7 @@
 ---
 name: experiment-design
-description: Design and evaluate experiments that support real conclusions — ablation studies, deciding whether one model or architecture is actually better than another (fair tuning and compute budgets, seeds, paired comparisons, intervals, P(A>B), aggregate metrics across tasks with rliable IQM, Bayesian ROPE tests), LLM/benchmark evals (clustered errors, contamination), cross-validation for dependent data, leakage checks, baselines, pre-registration, reproducibility (seeds, determinism, versions, MLflow), and reporting standards (REFORMS, NeurIPS checklist, CONSORT 2025, TRIPOD+AI/TRIPOD-LLM, STARD-AI, PRISMA, JARS). Load before planning experiments, comparing methods, or writing up results.
+description: Design and evaluate experiments that support real conclusions — ablation studies, whether one model is really better than another (fair budgets, seeds, paired comparisons, rliable), LLM benchmark evals, cross-validation, leakage, reproducibility, reporting standards. Load before planning experiments, comparing methods or writing up results.
+keywords: deciding, architecture, actually, tuning, compute, intervals, A>B, aggregate, metrics, across, tasks, IQM, Bayesian, ROPE, tests, clustered, errors, contamination, dependent, data, checks, baselines, pre-registration, determinism, versions, MLflow, REFORMS, NeurIPS, checklist, CONSORT, 2025, TRIPOD+AI, TRIPOD-LLM, STARD-AI, PRISMA, JARS
 ---
 
 # Experiment design and model comparison

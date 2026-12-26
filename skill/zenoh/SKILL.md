@@ -1,6 +1,7 @@
 ---
 name: zenoh
-description: Build distributed robotics/IoT systems with Eclipse Zenoh 1.x — key expressions and wildcards (*, **, $*), selectors and parameters, sessions, publishers/subscribers, queryables/get/querier, liveliness tokens, matching listeners, attachments, encodings, QoS (priority, congestion control, express, reliability), peer/client/router modes, scouting (multicast, gossip), zenohd router JSON5 config, TLS/QUIC/mTLS, user/password and ACL, REST plugin, storage manager and storages, HLC timestamps, admin space, APIs in Python, Rust, C (zenoh-c), C++ (zenoh-cpp), zenoh-pico for microcontrollers (serial, UDP, TCP), shared memory, throughput/latency tools, calling zenoh-c from Odin, and 0.11→1.x migration. Load before writing or deploying anything that uses Zenoh.
+description: Distributed robotics and IoT systems with Eclipse Zenoh 1.x — key expressions, publish/subscribe, queryables, liveliness, QoS, peers, clients and routers, scouting, zenohd config, TLS and access control, storages, Python, Rust, C and C++ APIs, zenoh-pico, shared memory, Odin. Load before writing or deploying anything that uses Zenoh.
+keywords: Build, wildcards, selectors, parameters, sessions, publishers, subscribers, get, querier, tokens, matching, listeners, attachments, encodings, priority, congestion, express, reliability, peer, client, router, modes, multicast, gossip, JSON5, QUIC, mTLS, user, password, ACL, REST, plugin, storage, manager, HLC, timestamps, admin, space, zenoh-c, zenoh-cpp, microcontrollers, serial, UDP, TCP, throughput, latency, tools, calling, 0.11, migration
 ---
 
 # Zenoh 1.x

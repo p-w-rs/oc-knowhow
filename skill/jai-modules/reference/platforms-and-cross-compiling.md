@@ -39,7 +39,7 @@ else #if OS == .LINUX   mylib :: #library "linux/mylib";
   compiler (MojoShader, meshoptimizer in the bundle). Ship universal binaries (`BuildCpp.build_universal_macos_binary`)
   or `#if CPU ==` separate paths.
 - CPU features at run time: `#import "Machine_X64"` (x64 only): `info := get_cpu_info();`
-  `check_feature(info.feature_leaves, .AVX2)` (true on powerslabs).
+  `check_feature(info.feature_leaves, .AVX2)` (true on arch-285k).
   `System.get_number_of_processors(.PERFORMANCE_LOGICAL | .ALL_LOGICAL | ...)`. x64 `#asm` does not exist on
   ARM64 targets and cannot even run at compile time on the ARM compiler (how_to/900 fails on the Mac): guard all
   `#asm` with `#if CPU == .X64`.

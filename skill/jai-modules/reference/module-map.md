@@ -5,12 +5,12 @@ summaries written for this skill; for exact signatures read the module source (`
 sources=["jai-modules-src"]`, or `grep -n "^name ::" ~/jai/current/modules/<Module>/*.jai`).
 
 **Import check** (27 Nov 2026): every module was compiled as `#import "X"; main :: () {}` on macOS arm64 (Mac),
-powerslabs (Arch Linux x64) and ubuntu-laptop (Ubuntu 26.10 x64). Column *Import*: `all` = compiled on all three;
+arch-285k (Arch Linux x64) and ubuntu-laptop (Ubuntu 26.10 x64). Column *Import*: `all` = compiled on all three;
 otherwise the machines where it compiled, with the reason it failed elsewhere. Remember that the compiler
 **loads every `#library` while compiling** (dlopen + symbol lookup), so a module whose native library is missing,
 built for another CPU, or depends on an absent `.so` fails to compile even if you never call it.
 
-Totals: 100 import everywhere, 4 on Mac + powerslabs only (ubuntu-laptop has `libGL.so.1` but no `libGL.so`
+Totals: 100 import everywhere, 4 on Mac + arch-285k only (ubuntu-laptop has `libGL.so.1` but no `libGL.so`
 development symlink), 6 on the Mac only, 5 on Linux only, 18 on none of the three (Windows-only, Android,
 metaprogram files, special modules).
 
@@ -121,10 +121,10 @@ Maturity labels: **core** = used by most programs, maintained; **solid** = maint
 | `Gamepad` | Controllers (GameController framework, evdev, XInput) | all | ships `libevdev` for Linux. |
 | `Keymap` | Key bindings loaded from files (sections, procs, mouse buttons) | all | undocumented; read its examples. |
 | `Clipboard` | `os_clipboard_get_text/set_text/set_bitmap` | all | solid. |
-| `Simp` | Simple 2D/3D immediate-mode renderer on OpenGL (`prepare_window`, `set_render_target`, `immediate_*`, textures, fonts, shaders, `pixel_read_begin/end`) | Mac, powerslabs; ubuntu-laptop with Pixi `libgl-devel` + `xorg-libx11` on the link path (SKILL: Small graphics programs) | **core** for small graphics programs; example 41 (window, render target, read-back), headless on Linux under Pixi Xvfb + mesalib. |
-| `GetRect_LeftHanded` | Immediate-mode UI widgets (buttons, sliders, text input, dropdowns, color picker, subwindows) on Simp | Mac, powerslabs (Linux needs `libGL.so` as for Simp) | preferred over GetRect; `ui_init`, `ui_per_frame_update` each frame, widgets on `get_rect` rectangles; see its `examples/`. |
-| `GetRect` | Same, right-handed coordinates | Mac, powerslabs | to be renamed GetRect_RightHanded. |
-| `GL` | OpenGL bindings (glad) + context helpers | Mac, powerslabs | bindings. |
+| `Simp` | Simple 2D/3D immediate-mode renderer on OpenGL (`prepare_window`, `set_render_target`, `immediate_*`, textures, fonts, shaders, `pixel_read_begin/end`) | Mac, arch-285k; ubuntu-laptop with Pixi `libgl-devel` + `xorg-libx11` on the link path (SKILL: Small graphics programs) | **core** for small graphics programs; example 41 (window, render target, read-back), headless on Linux under Pixi Xvfb + mesalib. |
+| `GetRect_LeftHanded` | Immediate-mode UI widgets (buttons, sliders, text input, dropdowns, color picker, subwindows) on Simp | Mac, arch-285k (Linux needs `libGL.so` as for Simp) | preferred over GetRect; `ui_init`, `ui_per_frame_update` each frame, widgets on `get_rect` rectangles; see its `examples/`. |
+| `GetRect` | Same, right-handed coordinates | Mac, arch-285k | to be renamed GetRect_RightHanded. |
+| `GL` | OpenGL bindings (glad) + context helpers | Mac, arch-285k | bindings. |
 | `ImGui` | Dear ImGui 1.89.6 bindings + prebuilt libs | Mac only | Linux link fails: `undefined symbol: cosf` (missing libm on the link line). |
 | `SDL` | SDL **2** bindings | all | system SDL2 needed at run time. For SDL3 see the c-platform skill. |
 | `X11` | X11 bindings and globals used by Window_Creation/Input on Linux | Linux | Mac lacks libX11. |

@@ -1,6 +1,7 @@
 ---
 name: jai-systems
-description: Jai systems programming (beta 0.3.003) — the implicit context (#Context, push_context, the ,, call-site override, push_allocator, #add_context, #c_call/#no_context callbacks, context in threads), memory by lifetime × size (four situations: exact blocks, arenas, slot pools with generational handles, heaps), allocators (Allocator_Proc modes, New/NewArray, [..] remembering its allocator, Default_Allocator, Flat_Pool, Pool, rpmalloc heaps and the destroy_heap trap, Bucket_Array, writing an arena, pool or size-class heap), the memory debugger, temporary storage (temp, tprint, reset_temporary_storage, auto_release_temp, marks), build modes with measured costs (debug, -od, -o, x64 vs LLVM, checks, #no_abc, inline), caches measured on three machines (cache lines, coherence and false sharing, 128-byte padding, locality of lists and pools, AoS/SoA, alignment and #no_padding, allocator speed, vectorization limits), #asm (x64 only), profiling (Iprof, sample/xctrace, callgrind), concurrency (Thread, Thread_Group, Mutex, Semaphore, atomics) and debugging (crash messages, assert handlers, stack traces, lldb/gdb, -debugger), plus updating older memory and context code. Load before writing or reviewing Jai code that manages memory, threads or performance, before debugging or profiling a Jai program, or when porting older Jai code.
+description: Jai systems programming — the implicit context, memory by lifetime, allocators (arenas, pools, heaps), temporary storage, build modes with measured costs, caches and SoA, inline assembly, profiling, threads and atomics, debugging. Load before Jai code that manages memory, threads or performance, or before debugging or profiling a Jai program.
+keywords: beta, 0.3.003, Context, push_context, call-site, override, push_allocator, add_context, c_call/#no_context, callbacks, size, four, situations, exact, blocks, slot, generational, handles, Allocator_Proc, NewArray, remembering, allocator, Default_Allocator, Flat_Pool, Pool, rpmalloc, destroy_heap, trap, Bucket_Array, writing, arena, size-class, heap, debugger, temp, tprint, reset_temporary_storage, auto_release_temp, marks, debug, od, o, x64, LLVM, checks, no_abc, three, machines, cache, lines, coherence, false, sharing, 128-byte, padding, locality, lists, AoS, alignment, no_padding, speed, vectorization, limits, asm, Iprof, sample, xctrace, callgrind, concurrency, Thread, Thread_Group, Mutex, Semaphore, crash, messages, assert, handlers, stack, traces, lldb, gdb, debugger, plus, updating, older, reviewing, porting
 ---
 
 # Jai systems: context, memory, performance, threads, debugging
@@ -8,8 +9,8 @@ description: Jai systems programming (beta 0.3.003) — the implicit context (#C
 ## Ground truth first
 
 - Validated with **Jai beta 0.3.003** (13 Dec 2026; first written for 0.2.032) on macOS arm64 (M2 Max; LLVM
-  backend only), Linux x86-64 **powerslabs** (Core Ultra 9 285K, hardened Arch kernel) and **ubuntu-laptop**
-  (Core Ultra 7 265H, Ubuntu 26.10). Everything below was compiled and run there (0.3.003: Mac and powerslabs); the
+  backend only), Linux x86-64 **arch-285k** (Core Ultra 9 285K, hardened Arch kernel) and **ubuntu-laptop**
+  (Core Ultra 7 265H, Ubuntu 26.10). Everything below was compiled and run there (0.3.003: Mac and arch-285k); the
   49 examples in `oc-knowhow/examples/jai/jai-systems/` pass on all three (one is macOS-only by design). Jai is a closed
   beta that changes monthly: verify, don't trust.
 - Your version: `script -q /dev/null ~/jai/current/bin/jai-macos -version` (Linux:
@@ -203,7 +204,7 @@ Allocator      :: struct { proc: Allocator_Proc; data: *void; }
 - Measured (median ms of 9 runs; dot 4M f64 / sieve 10M / matmul 256³ / fib(30); full tables and commands in
   reference/performance.md):
 
-| Build | Mac M2 Max | powerslabs 285K | compile (wall) Mac / Linux |
+| Build | Mac M2 Max | arch-285k | compile (wall) Mac / Linux |
 |---|---|---|---|
 | debug | 17.8 / 112.7 / 108.0 / 11.6 | 9.6 / 65.4 / 44.7 / 7.2 | 0.19 / 0.17 s |
 | debug, checks off | 15.3 / 91.9 / 84.1 / 11.4 | 8.8 / 50.0 / 37.5 / 6.9 | |
@@ -250,7 +251,7 @@ Allocator      :: struct { proc: Allocator_Proc; data: *void; }
   operators, `horizontal_sum`): no speedup. Real SIMD: x64 `#asm`, or LLVM's vectorizers under `-o` (read-only
   reductions only in 0.2.032; see above).
 - Bit_Operations: `popcount`, `bit_scan_forward/reverse` (1-based, 0 for 0), `byte_swap`: x64 asm, loops elsewhere.
-  Measured with -o (64 MiB, 1M u32; Mac / powerslabs): `Hash.fnv1a_hash` 0.8 / 1.4 GB/s; `xxHash.native_XXH64` 13.8 /
+  Measured with -o (64 MiB, 1M u32; Mac / arch-285k): `Hash.fnv1a_hash` 0.8 / 1.4 GB/s; `xxHash.native_XXH64` 13.8 /
   12.5 GB/s; `native_XXH32` 4.7 / 7.7 GB/s; `meow_hash` 26.5 GB/s (x64 only); `Sort.quick_sort` 103 / 82 ms;
   `IntroSort.intro_sort` 84 / 70 ms; `RadixSort` ranks 9.1 / 8.7 ms.
 - Timing: `t0 := current_time_monotonic(); ...; ns := to_nanoseconds(current_time_monotonic() - t0);`

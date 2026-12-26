@@ -1,6 +1,7 @@
 ---
 name: ml-data
-description: Store, organize and load training data so the GPU never waits — choosing formats (WebDataset tar shards, MDS/LitData, Parquet/Arrow, Lance, Zarr/HDF5, raw arrays, FFCV), sharding and shuffling, exact resume (StatefulDataLoader), multi-GPU splitting, decoding on CPU vs GPU (TorchCodec, DALI, nvJPEG/NVDEC), DataLoader tuning (workers, worker seeding, pinned memory, prefetch, persistent workers, torchdata.nodes, free-threaded Python), the three setups CPU-only / GPU-heavy / CPU+GPU, local vs network vs object storage, and measuring whether data loading is the bottleneck (loader-only benchmark). Load before designing a dataset layout, a data pipeline, or when GPU utilization is low.
+description: Store and load training data so the GPU never waits — formats (WebDataset, MDS, Parquet, Lance, Zarr), sharding and shuffling, exact resume, multi-GPU splitting, CPU vs GPU decoding (DALI, TorchCodec), DataLoader tuning, finding the bottleneck. Load before designing a dataset layout or data pipeline, or when GPU utilization is low.
+keywords: organize, choosing, tar, shards, LitData, Arrow, HDF5, raw, arrays, FFCV, StatefulDataLoader, nvJPEG, NVDEC, workers, worker, seeding, pinned, memory, prefetch, persistent, torchdata.nodes, free-threaded, Python, three, setups, CPU-only, GPU-heavy, CPU+GPU, local, network, object, storage, measuring, whether, loading, loader-only, benchmark
 ---
 
 # Data that keeps the GPU busy

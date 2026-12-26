@@ -1,6 +1,7 @@
 ---
 name: stablehlo
-description: StableHLO at expert level — the opset and its spec (types incl. fp8/MX and quantized, all 121 ops, dot_general/gather/scatter/convolution dimension numbers, control flow, collectives, composite and custom_call), compatibility (VHLO, portable artifacts, version targets WEEK_4/WEEK_12, the compatibility expander, what breaks on older targets), the MLIR dialects (StableHLO, CHLO, VHLO: ODS, verifiers, type inference, passes), the reference interpreter from Python, dynamism and shape refinement, producers (JAX lowering and jax.export, PyTorch/XLA, TensorFlow) and consumers (XLA, IREE, TVM's importer), Shardy sharding, working with jaxlib's MLIR bindings, and reading or updating MHLO-era code. Load before producing, reading, serializing, transforming or debugging StableHLO.
+description: StableHLO — the opset and spec, compatibility and portable artifacts (VHLO), the MLIR dialects, the reference interpreter, dynamism, producers (JAX, PyTorch/XLA) and consumers (XLA, IREE, TVM), Shardy, MHLO-era code. Load before producing, reading, serializing, transforming or debugging StableHLO.
+keywords: types, fp8, MX, quantized, 121, ops, dot_general, gather, scatter, convolution, dimension, numbers, control, flow, collectives, composite, custom_call, version, targets, WEEK_4, WEEK_12, expander, breaks, older, CHLO, ODS, verifiers, type, inference, passes, Python, shape, refinement, lowering, jax.export, TensorFlow, TVM's, importer, sharding, working, jaxlib's, bindings, updating
 ---
 
 # StableHLO

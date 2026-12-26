@@ -1,6 +1,7 @@
 ---
 name: ml-training
-description: Train and evaluate models reproducibly on NVIDIA and AMD GPUs — Pixi environments for CUDA and ROCm PyTorch, MLflow 3 experiment tracking (runs, params, metrics, system metrics, LoggedModels, comparing runs), long runs on remote GPU machines, checkpoints and exact resume, determinism, mixed precision and TF32, torch.compile (modes, graph breaks, recompiles), gradient accumulation, activation checkpointing, OOM debugging, profiling, estimating compute, memory, time and the right parallelism before scaling (rooflines, 6·N·tokens, communication bounds), DDP/FSDP2 with DCP checkpoints and NCCL debugging, and planning for deployment from the start. Load before setting up training, running experiments or comparing results.
+description: Train and evaluate models reproducibly on NVIDIA and AMD GPUs — Pixi environments, MLflow tracking, long remote runs, checkpoints and exact resume, mixed precision, torch.compile, out-of-memory debugging, compute estimates, DDP and FSDP2. Load before setting up training, running experiments or comparing results.
+keywords: CUDA, ROCm, PyTorch, experiment, params, metrics, system, LoggedModels, GPU, machines, determinism, TF32, modes, graph, breaks, recompiles, gradient, accumulation, activation, checkpointing, OOM, profiling, estimating, memory, time, parallelism, scaling, rooflines, 6·N·tokens, communication, bounds, DCP, NCCL, planning, deployment, start
 ---
 
 # Training and experiments

@@ -1,15 +1,16 @@
 ---
 name: jai-modules
-description: Jai modules, libraries and platforms (beta 0.3.003) — #import forms (named import, #import,file/,dir/,string), module search order (-import_dir, local modules/ folder, import_path), #load vs #import, #scope_export/#scope_module/#scope_file, re-exporting, name collisions, #module_parameters and program parameters, a map of all 133 bundled modules with per-OS status, everyday modules (Basic print/FormatInt/String_Builder/arrays, String split/join/trim, File and File_Utilities, Hash_Table and the table_find order change, Command_Line, Process run_command, Random, Math, Unicode, Sort, hashing), C and C++ interop (#foreign, #library ,system ,no_dll, #elsewhere, #c_call callbacks, to_c_string, struct layout, varargs, rpath), BuildCpp, Bindings_Generator, Jai as a static or dynamic library (#program_export, generate_c_header), cross-compiling and the Linux ARM64 triple, WebAssembly, iOS/Android, Curl, vendoring third-party modules, small windowed graphics programs (Window_Creation, Input, Simp, GetRect; render targets and pixel read-back; Linux link and headless display via Pixi). Load before importing or writing Jai modules, using a bundled module, binding a C/C++ library, building Jai as a library, writing a windowed program, or targeting another platform.
+description: Jai modules, libraries and platforms — import and load, module parameters, a map of all 133 bundled modules, C and C++ interop, Bindings_Generator, Jai as a library, cross-compiling, WebAssembly, small windowed programs (Simp, GetRect). Load before importing or writing Jai modules, binding a C/C++ library or targeting another platform.
+keywords: beta, 0.3.003, import, forms, named, file/, dir/, string, search, order, import_dir, local, modules/, folder, import_path, load, scope_export/#scope_module/#scope_file, re-exporting, name, collisions, module_parameters, program, per-OS, status, everyday, Basic, print, FormatInt, String_Builder, arrays, split, join, trim, File, File_Utilities, Hash_Table, table_find, change, Command_Line, Process, run_command, Random, Math, Unicode, Sort, hashing, foreign, library, system, no_dll, elsewhere, c_call, callbacks, to_c_string, struct, layout, varargs, rpath, BuildCpp, static, dynamic, program_export, generate_c_header, Linux, ARM64, triple, iOS, Android, Curl, vendoring, third-party, graphics, Window_Creation, Input, render, targets, pixel, read-back, link, headless, display, Pixi, building
 ---
 
 # Jai modules, native libraries and platforms
 
 ## Ground truth first
 
-- Validated with **beta 0.3.003 (13 Dec 2026)** on macOS arm64 (`~/jai/current/bin/jai-macos`, Xcode `ld`), powerslabs
+- Validated with **beta 0.3.003 (13 Dec 2026)** on macOS arm64 (`~/jai/current/bin/jai-macos`, Xcode `ld`), arch-285k
   (Arch Linux x64, gcc 16 and clang) and ubuntu-laptop (Ubuntu 26.10 x64, gcc 15, **no clang**). The 41 examples
-  in `examples/jai/jai-modules/` pass on all three (on 0.3.003: Mac and powerslabs; 41 opens a window:
+  in `examples/jai/jai-modules/` pass on all three (on 0.3.003: Mac and arch-285k; 41 opens a window:
   headless Xvfb on Linux); quoted messages are real compiler output. No Windows or Linux ARM64 machine was used: those
   parts are object files only or documented from
   the bundle.
@@ -96,7 +97,7 @@ By_Two :: #import "Counter"(STEP = 2, LABEL = "by_two");
 ## The bundled modules (deep dive: reference/module-map.md)
 
 Import check of all 133 on the three machines (0.2.032; rechecked on 0.3.003 on Mac and
-powerslabs: same results, minus the removed nvtt): 100 compile everywhere; 4 need a `libGL.so` dev symlink (Simp, GL,
+arch-285k: same results, minus the removed nvtt): 100 compile everywhere; 4 need a `libGL.so` dev symlink (Simp, GL,
 GetRect, GetRect_LeftHanded failed on Ubuntu; Pixi supplies one, see Small graphics programs); 6 Mac-only (Curl, Mail,
 ImGui, Metal, Objective_C, macOS); 5 Linux-only (Linux, X11, Vulkan, MojoShader, meshoptimizer: the last two ship
 x86_64-only dylibs); 18 none (Windows family, Android, `iOS` = `iOS/Toolchain` only, Runtime_Support, metaprogram
@@ -339,7 +340,7 @@ Random/PCG · 25 Math · 26 Unicode · 27 Text_File_Handler · 28 sorting and ha
 · 35 Jai DLL plugin · 36 Bindings_Generator · 37 per-OS code and cross-compiled objects · 38 `#foreign_library`
 (error) · 39 old `table_find` order · 40 vendored module needing the `initialize` fix (error) · 41 Simp window,
 offscreen render target and pixel read-back (opens a window; headless Xvfb on Linux).
-Run: `cd oc-knowhow && pixi run jai-examples -- --skill jai-modules` (add `--remote powerslabs --ssh-config
+Run: `cd oc-knowhow && pixi run jai-examples -- --skill jai-modules` (add `--remote <machine> --ssh-config
 "$OCM_SSH_CONFIG" --kit jai-modules` for Linux).
 
 Siblings: **jai** (language, toolchain, false friends, reading old code), **jai-metaprogramming** (`#run`, workspaces

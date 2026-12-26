@@ -1,6 +1,7 @@
 ---
 name: field-methods
-description: What changes in data analysis from field to field — clinical trials and epidemiology (estimands, target trial emulation, prediction models), psychology and social science (measurement, crossed random effects, surveys), ecology and biology, physics/engineering measurement and quality, economics and policy causal inference (DiD, RD, IV, synthetic control), business A/B testing, forecasting, ML/NLP/vision evaluation, genomics/omics — each with its standard designs, methods, Python tools, pitfalls and current reporting guideline. Load when working with data from a specific discipline, together with stats-inference and experiment-design.
+description: How data analysis differs by field — clinical trials and epidemiology, psychology and social science, ecology, physics and engineering, causal inference in economics, A/B testing, forecasting, ML evaluation, genomics — with designs, methods, pitfalls and reporting guidelines. Load for data from a specific discipline, with stats-inference and experiment-design.
+keywords: changes, estimands, target, trial, emulation, prediction, models, measurement, crossed, random, effects, surveys, biology, quality, policy, DiD, RD, IV, synthetic, control, business, NLP, vision, omics, standard, Python, tools, current, guideline, working, together
 ---
 
 # Field-specific methods

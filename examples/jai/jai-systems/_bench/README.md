@@ -13,14 +13,14 @@ name starts with `_`): these programs print timings, which differ per machine an
 | `harness.jai` | Shared by all: `measure` (warm-up run, then median and min of the timed runs), table printing, a Fisher-Yates shuffle. |
 | `build.jai` | Builds everything into `bin/` with `set_optimization(.VERY_OPTIMIZED)` and `stack_trace = false`, which is what `jai -o` sets. `e_alloc_speed` gets a 64 MiB first temporary-storage page so `temp` never needs overflow pages. |
 | `run.sh` | Builds, stamps the machine (CPU, caches, OS, Jai version, build flags, pinning, load average), runs every benchmark (pinned on Linux) and writes `results/<machine>.md`. |
-| `results/` | One file per machine: `mac-m2max.md`, `powerslabs.md`, `ubuntu-laptop.md`. |
+| `results/` | One file per machine: `mac-m2max.md`, `arch-285k.md`, `ubuntu-laptop.md`. |
 
 ## Running
 
 ```sh
 cd examples/jai/jai-systems/_bench
 ./run.sh mac-m2max                                   # macOS: no pinning, run on an idle machine
-./run.sh powerslabs                                  # Linux: taskset -c 2 (one thread), -c 0-7 (threads)
+./run.sh arch-285k                                  # Linux: taskset -c 2 (one thread), -c 0-7 (threads)
 THREAD_CPUS=0-5 THREADS="2 4 6" ./run.sh ubuntu-laptop   # 6 P-cores on the Core Ultra 7 265H
 ./run.sh name quick                                  # 3 runs, smaller sizes: checks that everything works
 ```

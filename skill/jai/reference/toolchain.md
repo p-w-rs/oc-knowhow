@@ -100,7 +100,7 @@ come before or after the file.
 
 ## 5. Backends and build modes, measured
 
-powerslabs (Linux x86-64), a Collatz search up to 3·10⁶; identical output in every mode:
+arch-285k (Linux x86-64), a Collatz search up to 3·10⁶; identical output in every mode:
 
 | flags | codegen | total compile | run time | executable |
 |---|---|---|---|---|

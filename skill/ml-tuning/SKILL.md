@@ -1,6 +1,7 @@
 ---
 name: ml-tuning
-description: Set training hyper-parameters well and fast — Leslie N. Smith's disciplined approach (LR range test, cyclical learning rates, 1cycle and super-convergence, batch size, cyclical momentum, weight decay, balancing regularization), learning-rate schedules (warmup, cosine, WSD, schedule-free), batch size vs learning rate, optimizers (AdamW, SGD, Muon, SOAP/Shampoo, Lion, LAMB; what the 2025–26 benchmarks really show), normalization (BatchNorm, LayerNorm, RMSNorm, GroupNorm, pre-/post-norm, normalizer-free), regularization in and out of the model (weight decay, dropout, stochastic depth, label smoothing, mixup/CutMix, augmentation, SAM, early stopping), EMA/SWA weight averaging, self-normalizing networks (SELU) and implicit self-regularization, and µP. Load before choosing or tuning optimizer, learning rate, batch size, schedule, normalization or regularization.
+description: Set training hyper-parameters well — learning-rate range test, 1cycle and other schedules, batch size, optimizers (AdamW, SGD, Muon, SOAP), normalization, regularization, EMA/SWA weight averaging, µP. Load before choosing or tuning optimizer, learning rate, batch size, schedule, normalization or regularization.
+keywords: fast, Leslie, Smith's, disciplined, approach, LR, cyclical, rates, super-convergence, momentum, decay, balancing, warmup, cosine, WSD, schedule-free, Shampoo, Lion, LAMB, 2025, 26, benchmarks, really, show, BatchNorm, LayerNorm, RMSNorm, GroupNorm, pre-, post-norm, normalizer-free, out, model, dropout, stochastic, depth, label, smoothing, mixup, CutMix, augmentation, SAM, early, stopping, self-normalizing, networks, SELU, implicit, self-regularization
 ---
 
 # Tuning training: learning rate, batch size, optimizer, regularization

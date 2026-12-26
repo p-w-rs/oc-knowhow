@@ -1,7 +1,7 @@
 # Profiling Jai programs (deep dive)
 
 Verified on Jai beta 0.2.032 (examples rechecked on 0.3.003)
-(macOS arm64 M2 Max; Linux x86-64 powerslabs and ubuntu-laptop). Example:
+(macOS arm64 M2 Max; Linux x86-64 arch-285k and ubuntu-laptop). Example:
 `examples/jai/jai-systems/40_iprof.jai`. Sources: `modules/Iprof/` (`module.jai`, `instrument.jai`, `options.jai`,
 `runtime.jai`, `reports.jai`), `modules/Performance_Report.jai`, `modules/System.jai` (`read_cpu_counter`),
 `modules/telemetry3/`. Library: `library_search query="Iprof min_size csv" sources=["jai-modules-src"]`.
@@ -59,7 +59,7 @@ main,0.01538,42.01408,1
 frame,0.01063,41.99871,20
 ```
 
-- **Overhead** (measured on powerslabs, recursive `fib(27)` = 635621 calls): `-o` 0.8 ms → 22.7 ms with
+- **Overhead** (measured on arch-285k, recursive `fib(27)` = 635621 calls): `-o` 0.8 ms → 22.7 ms with
   `+Iprof -min_size 1` (≈ 34 ns per instrumented call); debug 1.6 → 39.5 ms. Tiny, hot procedures are distorted badly:
   keep the default `-min_size 30` (or larger) and add `@NoProfile` to small hot helpers; trust ratios between big
   procedures, not absolute numbers of small ones.
@@ -117,7 +117,7 @@ Sort by top of stack, same collapsed (when >= 5):
   kernel.perf_event_paranoid=1`). Not done here.
 - Valgrind's callgrind needs no privileges (≈ 50× slowdown; use smaller inputs):
   `valgrind --tool=callgrind --callgrind-out-file=cg.out ./hot` then `callgrind_annotate cg.out`. Real output
-  (powerslabs, debug build): the function table shows `400,001,900 (99.97%)  hot.jai:hot_inner_90000016e`, and the
+  (arch-285k, debug build): the function table shows `400,001,900 (99.97%)  hot.jai:hot_inner_90000016e`, and the
   auto-annotated source gives instruction counts per line of the `.jai` file:
 
 ```

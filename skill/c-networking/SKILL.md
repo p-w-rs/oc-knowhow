@@ -1,6 +1,7 @@
 ---
 name: c-networking
-description: Real-time game/simulation networking and utilities in C (and from Odin) with ENet (zpl-c fork, single header, dual-stack IPv6; upstream lsalzman/enet and Odin vendor:ENet), librg (world/chunk interest management and entity replication: owners, chunk radius queries, librg_world_write/read with event callbacks, over ENet) and zpl (single-header C99 toolkit: arenas/allocators, strings, arrays, hash tables, JSON5 parser, threads/jobs) — host/service loop, channels and reliability flags, timeouts and bandwidth, testing two processes and across machines, NAT and firewalls, security (ENet is unencrypted). Load before writing or debugging ENet, librg or zpl code.
+description: Real-time game and simulation networking in C and Odin with ENet, librg (entity replication, interest management) and the zpl toolkit — channels, reliability, timeouts, NAT, testing across machines. Load before writing or debugging ENet, librg or zpl code.
+keywords: utilities, zpl-c, fork, single, header, dual-stack, IPv6, upstream, lsalzman, vendor, world, chunk, owners, radius, queries, librg_world_write, read, event, callbacks, over, single-header, C99, arenas, allocators, strings, arrays, hash, tables, JSON5, parser, threads, jobs, host, service, loop, flags, bandwidth, two, processes, firewalls, security, unencrypted
 ---
 
 # C networking: ENet, librg, zpl

@@ -1,6 +1,7 @@
 ---
 name: zenoh-ros2
-description: Connect Zenoh applications to ROS 2 systems — rmw_zenoh (RMW_IMPLEMENTATION=rmw_zenoh_cpp, rmw_zenohd router, key expressions <domain>/<topic>/<type>/<RIHS01 hash>, @ros2_lv liveliness graph, attachment format, ZENOH_ROUTER_CONFIG_URI / ZENOH_SESSION_CONFIG_URI / ZENOH_CONFIG_OVERRIDE, shared memory, QoS mapping), talking to rmw_zenoh nodes from plain Python/C/Rust Zenoh (CDR with rclpy.serialization or by hand, type hashes, publishing, calling services), zenoh-bridge-ros2dds / zenoh-plugin-ros2dds for DDS-based ROS 2 (topic→key mapping, namespace, allow/deny, services and actions as queryables, CycloneDDS, discovery range), choosing between them, domain IDs, and installing ROS 2 (Lyrical/Kilted/Jazzy) with apt or Pixi/RoboStack. Load before bridging Zenoh and ROS 2.
+description: Connect Zenoh applications to ROS 2 — rmw_zenoh (router, key expressions, QoS, config), talking to ROS 2 nodes from plain Zenoh (CDR, type hashes, services), zenoh-bridge-ros2dds for DDS systems, choosing between them, installing ROS 2 with apt or Pixi. Load before bridging Zenoh and ROS 2.
+keywords: RMW_IMPLEMENTATION=rmw_zenoh_cpp, rmw_zenohd, domain>/<topic>/<type>/<RIHS01, hash>, ros2_lv, liveliness, graph, attachment, format, ZENOH_ROUTER_CONFIG_URI, ZENOH_SESSION_CONFIG_URI, ZENOH_CONFIG_OVERRIDE, shared, memory, mapping, Python, Rust, rclpy.serialization, hand, publishing, calling, zenoh-plugin-ros2dds, DDS-based, topic, namespace, allow, deny, actions, queryables, CycloneDDS, discovery, range, domain, IDs, Lyrical, Kilted, Jazzy, RoboStack
 ---
 
 # Zenoh ↔ ROS 2

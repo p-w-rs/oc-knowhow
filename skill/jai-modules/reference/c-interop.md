@@ -1,6 +1,6 @@
 # C and C++ interop (beta 0.3.003; examples rechecked)
 
-Checked on macOS arm64 (Apple clang 21, Xcode `ld`), powerslabs (Arch, gcc 16, clang) and ubuntu-laptop (Ubuntu,
+Checked on macOS arm64 (Apple clang 21, Xcode `ld`), arch-285k (Arch, gcc 16, clang) and ubuntu-laptop (Ubuntu,
 gcc 15, **no clang**). Examples 29–36 in `examples/jai/jai-modules/` pass on all three. Bundle references:
 `how_to/011_context.jai` (#c_call and push_context), `how_to/095_static_if.jai` (per-OS foreign calls),
 `how_to/400_workspaces.jai` (#program_export), `examples/dll`, `examples/output_types`, `examples/ios_library`,

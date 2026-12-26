@@ -1,7 +1,7 @@
 # Threads, synchronization and atomics (deep dive)
 
 Verified on Jai beta 0.2.032 (examples rechecked on 0.3.003)
-(macOS arm64 M2 Max; Linux x86-64 powerslabs 24 cores and ubuntu-laptop 16 cores).
+(macOS arm64 M2 Max; Linux x86-64 arch-285k 24 cores and ubuntu-laptop 16 cores).
 Examples: `examples/jai/jai-systems/21`, `23`–`27`. Sources: `modules/Thread/module.jai`, `primitives.jai`,
 `thread_group.jai`, `modules/Atomics.jai`, `modules/Preload.jai` (atomic intrinsics), `modules/System.jai`
 (`get_number_of_processors`), bundle examples `modules/Thread/examples/thread_group.jai` and `mutex_order.jai`.

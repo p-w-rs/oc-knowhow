@@ -1,4 +1,4 @@
-# Cache and layout benchmarks: powerslabs
+# Cache and layout benchmarks: arch-285k
 
 - Date: 27 Nov 2026 21:01 MST
 - CPU: Intel(R) Core(TM) Ultra 9 285K, 24 CPUs

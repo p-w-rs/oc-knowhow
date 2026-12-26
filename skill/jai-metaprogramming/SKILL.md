@@ -1,6 +1,7 @@
 ---
 name: jai-metaprogramming
-description: Jai compile-time execution and metaprogramming at expert level — #run (constants, side effects and ordering, what may cross into the executable, #no_reset, #compile_time, is_constant), #assert, #if/#ifx, polymorphism ($T, $ and $$ bakes, #bake_arguments, #procedure_of_call, $T/Base, $T/interface and type-list restrictions, #modify), type variants and tagged unions, #symmetric, #this, code as data (#code, Code nodes, #insert, #insert -> string, compiler_get_nodes/compiler_get_code, #caller_code, code_of, #placeholder), macros (#expand, first-class Scope values: #scope_caller, defer,scope, return,invoker, return,macro_constant, using a Scope, #scope_make/#scope_bind, #insert,scope, hygiene; backticks removed/deprecated in 0.3), for_expansion iterators (iterators/body_scope), ,, context changes, reflection (type_info, Type_Info structs, notes, enums, Any, serializers), build metaprograms (workspaces, Build_Options, compiler_begin_intercept message loop, TYPECHECKED inspection, compiler_report checks, add_build_string code generation, compiler_modify_procedure, module parameters, - user arguments, metaprogram plugins with +Name, custom default metaprogram), reading and updating old metaprogramming code, and when not to generate code. Load before writing compile-time code, generics, macros, reflection or a build.jai in Jai.
+description: Jai compile-time execution and metaprogramming — run directives, polymorphism, code nodes and insert, macros, for_expansion iterators, reflection and type_info, build metaprograms and the compiler message loop, plugins. Load before writing compile-time code, generics, macros, reflection or a build.jai in Jai.
+keywords: run, constants, side, effects, ordering, may, cross, executable, no_reset, compile_time, is_constant, assert, if/#ifx, $T, bakes, bake_arguments, procedure_of_call, Base, interface, type-list, restrictions, modify, type, variants, tagged, unions, symmetric, this, data, code, insert, string, compiler_get_nodes, compiler_get_code, caller_code, code_of, placeholder, expand, first-class, Scope, values, scope_caller, defer, return, invoker, macro_constant, scope_make/#scope_bind, hygiene, backticks, removed, deprecated, 0.3, body_scope, context, changes, structs, notes, enums, Any, serializers, workspaces, Build_Options, compiler_begin_intercept, TYPECHECKED, inspection, compiler_report, checks, add_build_string, generation, compiler_modify_procedure, module, parameters, user, arguments, metaprogram, Name, custom, default, reading, updating, generate
 ---
 
 # Jai metaprogramming: compile-time code, generics, macros, reflection, build metaprograms
@@ -10,7 +11,7 @@ description: Jai compile-time execution and metaprogramming at expert level — 
 - Validated with Jai **beta 0.3.003** (13 Dec 2026) on macOS arm64 and Linux x86-64 (first written for 0.2.032;
   0.3.001–0.3.003 replaced backticks with first-class scopes, see "Macros").
   Every snippet here comes from one of the 45 examples in `examples/jai/jai-metaprogramming/` (numbers in parentheses,
-  e.g. (21)); all pass on 0.3.003 on the Mac and powerslabs (and passed on 0.2.032 on all three). Jai is a closed
+  e.g. (21)); all pass on 0.3.003 on the Mac and arch-285k (and passed on 0.2.032 on all three). Jai is a closed
   beta that changes monthly, and what you remember from 2015–2022 talks or old forum code is often wrong (see "Reading
   older code").
 - Installed version: `head -1 ~/jai/current/CHANGELOG.txt`. `jai -version` only prints to a terminal

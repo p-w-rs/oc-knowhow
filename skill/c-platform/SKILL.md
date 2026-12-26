@@ -1,6 +1,7 @@
 ---
 name: c-platform
-description: Build windowed, rendering, input and audio programs in C (and from Odin) with SDL3, the sokol headers and the clay UI layout library — choosing between them, getting them through Pixi or vendored source, build flags per OS (macOS frameworks, Linux X11/GL/PulseAudio, headless Xvfb/offscreen/dummy), the SDL3 callbacks main, SDL_Renderer vs SDL_GPU, sokol_gfx pipelines with sokol-shdc shaders, clay declarations/measure-text/render commands, pixel readback for tests, WebAssembly builds with emscripten, and Odin bindings (vendor:sdl3, sokol-odin, clay-odin). Load before writing or building any SDL3, sokol or clay program.
+description: Windowed, rendering, input and audio programs in C and Odin with SDL3 (SDL_Renderer, SDL_GPU), the sokol headers and clay UI layout — builds per OS, headless tests, shaders, WebAssembly. Load before writing or building any SDL3, sokol or clay program.
+keywords: Build, library, choosing, between, them, getting, through, Pixi, vendored, source, flags, macOS, frameworks, Linux, X11, GL, PulseAudio, Xvfb, offscreen, dummy, callbacks, main, sokol_gfx, pipelines, sokol-shdc, declarations, measure-text, render, commands, pixel, readback, emscripten, bindings, vendor, sokol-odin, clay-odin
 ---
 
 # C platform layers: SDL3, sokol, clay

@@ -195,7 +195,7 @@ allocator (CREATE_HEAP asserts there).
 **`destroy_heap(h)` does not free the heap's blocks (0.2.032).** Both implementations answer DESTROY_HEAP by parking
 the heap on an orphan list (rpmalloc's `heap_release` semantics), and the next `create_heap` returns that same heap
 with every old block still allocated. Measured: 30 rounds of create, 100000 × 96 bytes, destroy: maxrss 12 → 278 MB
-(Mac with the rpmalloc module; powerslabs with the module and with the default allocator); with `heap_free_all`
+(Mac with the rpmalloc module; arch-285k with the module and with the default allocator); with `heap_free_all`
 first it stayed at 12–15 MB. The memory debugger's destroy_heap hook marks the heap's blocks freed, so
 `report_memory_leaks()` shows nothing. Free first, then destroy (examples 13 and 42):
 

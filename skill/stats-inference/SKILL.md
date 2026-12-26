@@ -1,6 +1,7 @@
 ---
 name: stats-inference
-description: Statistical analysis done the current way, for any field — estimand and design first, choosing a test or model for the data (paired, nested/clustered, repeated, counts, proportions, ordinal, survival, time series), effect sizes with confidence intervals, p-values as continuous evidence, bootstrap and permutation tests, multiple-comparison control, mixed-effects models, GLMs and robust/cluster-robust errors, missing data, equivalence testing, power by simulation, meta-analysis, Bayesian models (PyMC, Bambi, ArviZ 1.x), measurement uncertainty, and which textbook practices are outdated. Python only (scipy, statsmodels, pingouin, PyMC) through Pixi. Load before any statistical test, comparison, interval or claim of "significant".
+description: Statistical analysis done the current way in Python — choosing a test or model for the data, effect sizes and confidence intervals, bootstrap and permutation tests, multiple comparisons, mixed models, GLMs, missing data, power, meta-analysis, Bayesian models (PyMC). Load before any statistical test, comparison, interval or claim of "significant".
+keywords: field, estimand, design, first, paired, nested, clustered, repeated, counts, proportions, ordinal, survival, time, series, p-values, continuous, evidence, multiple-comparison, control, mixed-effects, robust, cluster-robust, errors, equivalence, testing, simulation, Bambi, ArviZ, 1.x, measurement, uncertainty, textbook, practices, outdated, scipy, statsmodels, pingouin, through, Pixi
 ---
 
 # Statistical inference (current practice)

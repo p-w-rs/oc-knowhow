@@ -1,6 +1,7 @@
 ---
 name: diagrams
-description: Make clear technical diagrams — architecture and system diagrams, data/ML pipelines, flowcharts and decision trees, sequence diagrams, state machines, ER/class diagrams, graphs and trees, neural-network block diagrams — with D2, Graphviz (dot), Mermaid or TikZ, choosing the right tool, controlling layout, rendering through Pixi (commands that work offline with conda-forge builds) and checking the result visually. Load before drawing any diagram (not data plots: use the gnuplot skill for those).
+description: Technical diagrams with D2, Graphviz, Mermaid or TikZ — architecture, pipelines, flowcharts, sequence, state, ER and class diagrams, trees, neural networks — rendered through Pixi and checked visually. Load before drawing any diagram (for data plots use gnuplot).
+keywords: Make, clear, system, ML, decision, machines, graphs, neural-network, block, dot, choosing, tool, controlling, layout, rendering, commands, work, offline, conda-forge, builds, checking, result, skill
 ---
 
 # Diagrams

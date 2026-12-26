@@ -1,8 +1,8 @@
 # Caches, layout and allocators, measured (deep dive)
 
-Measured with Jai beta 0.2.032 on mac-m2max, powerslabs and ubuntu-laptop, 27 Nov 2026. Every number below comes
+Measured with Jai beta 0.2.032 on mac-m2max, arch-285k and ubuntu-laptop, 27 Nov 2026. Every number below comes
 from the result files of the benchmark suite in `examples/jai/jai-systems/_bench/` (sources, `build.jai`, `run.sh`,
-README with the method), cited as **[M]** = `results/mac-m2max.md`, **[P]** = `results/powerslabs.md`,
+README with the method), cited as **[M]** = `results/mac-m2max.md`, **[P]** = `results/arch-285k.md`,
 **[L]** = `results/ubuntu-laptop.md`. Facts printed by the runner examples: 46 (where list nodes land), 47 (bytes per
 element in AoS/SoA), 48 (which line each counter is on), 49 (alignment). Build for all timings: `-o` settings
 (VERY_OPTIMIZED, checks off, no stack traces); median of 7 runs after a warm-up run.
@@ -10,8 +10,8 @@ element in AoS/SoA), 48 (which line each counter is on), 49 (alignment). Build f
 | Name in files | Machine | Notes for reading the numbers |
 |---|---|---|
 | mac-m2max | Apple M2 Max, macOS 26.6, LLVM backend | no pinning possible; load average 3.4–5.7 during the run (other processes) |
-| powerslabs | Intel Core Ultra 9 285K, Linux 7.2 | pinned to P-cores (`taskset -c 2`, threads `-c 0-7`); idle (load 0.1) |
-| ubuntu-laptop | Intel Core Ultra 7 265H, Ubuntu 26.10 | pinned (`-c 2`, threads `-c 0-5`); "balanced" power profile: its L1 load latency was 1.75 ns vs 0.73 ns on powerslabs, so compare ratios within the machine, not absolute times |
+| arch-285k | Intel Core Ultra 9 285K, Linux 7.2 | pinned to P-cores (`taskset -c 2`, threads `-c 0-7`); idle (load 0.1) |
+| ubuntu-laptop | Intel Core Ultra 7 265H, Ubuntu 26.10 | pinned (`-c 2`, threads `-c 0-5`); "balanced" power profile: its L1 load latency was 1.75 ns vs 0.73 ns on arch-285k, so compare ratios within the machine, not absolute times |
 
 ## Cache basics that matter for Jai code
 
@@ -20,7 +20,7 @@ element in AoS/SoA), 48 (which line each counter is on), 49 (alignment). Build f
   Everything below (padding, AoS vs SoA, node sizes) is about how many lines a loop touches.
 - Each level is bigger and slower. Reported sizes (Mac: `sysctl hw.*`; Linux: `/sys/devices/system/cpu/cpuN/cache`):
 
-| | mac-m2max | powerslabs (285K) | ubuntu-laptop (265H) |
+| | mac-m2max | arch-285k | ubuntu-laptop (265H) |
 |---|---|---|---|
 | line | 128 B | 64 B | 64 B |
 | L1 data | P-core 128 KiB, E-core 64 KiB | P-core 48 KiB, E-core 32 KiB | P-core 48 KiB, E-core 32 KiB |
@@ -71,7 +71,7 @@ T threads each add 1 to their own counter 20 million times; ns per increment of 
 against counters in their own 128-byte slot. Plain = load/add/store (fine without atomics: no other thread writes
 that counter); atomic = `atomic_add`. Counter block 128-byte aligned (checked at run time). All counts verified.
 
-| layout | mac-m2max 2 / 4 threads [M] | powerslabs 2 / 4 / 8 [P] | ubuntu-laptop 2 / 4 / 6 [L] |
+| layout | mac-m2max 2 / 4 threads [M] | arch-285k 2 / 4 / 8 [P] | ubuntu-laptop 2 / 4 / 6 [L] |
 |---|---|---|---|
 | plain, own 128-byte slot | 2.10 / 2.20 ns | 1.16 / 1.18 / 1.19 ns | 3.51 / 3.10 / 2.78 ns |
 | plain, padded to 64 | 1.0× / 1.0× | 1.0× / 1.0× / 1.0× | 0.9× / 1.0× / 1.0× |
@@ -107,7 +107,7 @@ What it says:
   line each counter lands on.
 - **The heap ignores `#align`**: `New(T)` asks its allocator for `size_of(T)` bytes, and `Allocator_Proc` has no
   alignment parameter. The default heap returned 16-byte-aligned blocks everywhere; on macOS, `NewArray(8,
-  Padded_128)` started 48 or 80 bytes past a 128-byte boundary (on powerslabs it happened to land aligned). Use
+  Padded_128)` started 48 or 80 bytes past a 128-byte boundary (on arch-285k it happened to land aligned). Use
   `slots, base := NewArray(n, T, alignment = 128);` and later `free(base)` (not `slots.data`).
 - `Thread_Group` pads each worker's record with the Thread module's `CACHE_LINE_SIZE` (default 64; `NewArray(...,
   alignment=CACHE_LINE_SIZE)` and an assert on the array start). On Apple silicon set it: `#import
@@ -123,7 +123,7 @@ a_locality sums one value per element. All lists have 16-byte nodes (`next`, `va
 only where the allocator put the nodes differs. ns per element at **32 KiB / 1 MiB / 8 MiB / 128 MiB** of nodes
 (n = 2048 / 65536 / 524288 / 8388608):
 
-| structure | mac-m2max [M] | powerslabs [P] | ubuntu-laptop [L] |
+| structure | mac-m2max [M] | arch-285k [P] | ubuntu-laptop [L] |
 |---|---|---|---|
 | array of s64 (8 B, vectorized sum) | 0.16 / 0.16 / 0.16 / 0.16 | 0.05 / 0.09 / 0.14 / 0.27 | 0.15 / 0.21 / 0.30 / 0.64 |
 | index list in one array (8 B nodes) | 0.40 / 0.35 / 0.38 / 0.56 | 0.91 / 0.91 / 0.91 / 1.58 | 1.01 / 2.18 / 2.19 / 3.65 |
@@ -158,7 +158,7 @@ What it means for choosing allocators and data structures:
   size-class spans; macOS malloc: same result), and other sizes in between hardly mattered. Even contiguous, a list
   walk cost 8–9× the array sum at 128 MiB on Intel (2.35 vs 0.27 ns [P], 5.07 vs 0.64 [L]) and 3.3× on the M2
   (0.53 vs 0.16 [M]): one dependent load per node and twice the bytes. Scanning the same kind of nodes in memory
-  order without following links was 3× faster than the walk on powerslabs (slot pool scan 0.72 ns).
+  order without following links was 3× faster than the walk on arch-285k (slot pool scan 0.72 ns).
 - **Churn destroys order, whatever the allocator.** A free list hands out the most recently freed block first, so after
   churn a list visits memory in a scattered, partly backwards order. At 128 MiB that walk cost 20–90× the contiguous
   one (48.4 vs 0.53 ns [M], 50.6 vs 2.35 [P], 224 vs 5.07 [L]) and approached a fully random walk. A fixed-size slot
@@ -186,7 +186,7 @@ b_aos_soa: a 64-byte `Particle` (x, y, z, vx, vy, vz, mass, age, color, id, seed
 as one array per field (SoA), and as `[] Hot` (x..vz, 24 bytes) + `[] Cold` (the rest). ns per element at
 **32 KiB / 8 MiB / 128 MiB** of AoS data; all layouts end with identical results.
 
-| loop (bytes used per element) | layout | mac-m2max [M] | powerslabs [P] | ubuntu-laptop [L] |
+| loop (bytes used per element) | layout | mac-m2max [M] | arch-285k [P] | ubuntu-laptop [L] |
 |---|---|---|---|---|
 | `x += vx*dt` (8 of 64) | AoS | 0.33 / 0.91 / 1.25 | 0.20 / 1.38 / 2.88 | 0.61 / 3.31 / 4.60 |
 | | SoA | 0.35 / 0.32 / 0.47 | 0.17 / 0.22 / 0.25 | 0.52 / 0.52 / 0.62 |
@@ -204,7 +204,7 @@ as one array per field (SoA), and as `[] Hot` (x..vz, 24 bytes) + `[] Cold` (the
 
 What it says:
 - Once data leaves L1, a loop pays for every line it touches. Reading 4 bytes of each 64-byte struct: SoA was 9× (Mac),
-  28× (powerslabs) and 14× (laptop) faster than AoS at 128 MiB. Updating 8 of 64 bytes: 2.7×, 11.5×, 7.4×. In L1 the
+  28× (arch-285k) and 14× (laptop) faster than AoS at 128 MiB. Updating 8 of 64 bytes: 2.7×, 11.5×, 7.4×. In L1 the
   layouts stayed within 2.5× of each other.
 - **Hot/cold split** gets most of that for loops over the hot fields with one extra array to manage: for the 24-byte
   update it was the fastest layout from 1 MiB up on the Mac and from 1 to 32 MiB on the Intel machines (SoA won at
@@ -254,7 +254,7 @@ Doing SoA in Jai:
 
 When misalignment costs (d_alignment):
 
-| access | mac-m2max [M] | powerslabs [P] | ubuntu-laptop [L] |
+| access | mac-m2max [M] | arch-285k [P] | ubuntu-laptop [L] |
 |---|---|---|---|
 | dependent 8-byte load, aligned | 0.95 ns | 0.73 ns | 1.75 ns |
 | misaligned within a line (offset 4) | 1.25 | 0.73 | 1.75 |
@@ -271,7 +271,7 @@ When misalignment costs (d_alignment):
 - Throughput-bound loops hid it completely: streaming sums and increments at offset 4 matched aligned ones.
 - Arrays of the 17-byte `#no_padding` struct read **faster** than the padded 24-byte ones out of cache (fewer bytes)
   and matched them in L1. Smaller is what pays; reordering the members (16 bytes, aligned) was as fast or faster on
-  the Mac and ubuntu-laptop without any misalignment (powerslabs' reordered run was noisy: median 0.97, min 0.63).
+  the Mac and ubuntu-laptop without any misalignment (arch-285k' reordered run was noisy: median 0.97, min 0.63).
   `#no_padding` still breaks atomics and C layouts and is not a wire format.
 - **Never put atomics on misaligned addresses**: on x86 a locked access across two lines is a *split lock* (it locks
   the memory bus; both Intel machines report `split_lock_detect` and run with `split_lock_mitigate = 1`, which per the
@@ -290,7 +290,7 @@ x64. A reset of 100,000 bump allocations took 0–150 ns [M][P] and 63–221 ns 
 
 32-byte blocks: allocate / free / churn step
 
-| allocator | mac-m2max [M] | powerslabs [P] | ubuntu-laptop [L] |
+| allocator | mac-m2max [M] | arch-285k [P] | ubuntu-laptop [L] |
 |---|---|---|---|
 | default heap | 12.7 / 13.0 / 39.9 | 19.4 / 9.41 / 15.6 | 30.6 / 20.3 / 37.8 |
 | `temp` + reset | 3.08 / reset | 2.78 / reset | 6.72 / reset |
@@ -302,7 +302,7 @@ x64. A reset of 100,000 bump allocations took 0–150 ns [M][P] and 63–221 ns 
 
 256-byte blocks and mixed 16..512-byte blocks: allocate / free / churn step
 
-| allocator | mac-m2max 256 B · mixed [M] | powerslabs 256 B · mixed [P] | ubuntu-laptop 256 B · mixed [L] |
+| allocator | mac-m2max 256 B · mixed [M] | arch-285k 256 B · mixed [P] | ubuntu-laptop 256 B · mixed [L] |
 |---|---|---|---|
 | default heap | 13.5 / 11.1 / 44.4 · 24.2 / 21.6 / 56.6 | **71.9** / 30.2 / 22.7 · **65.5** / 34.1 / 15.8 | **122** / 45.4 / 54.7 · **130** / 48.9 / 38.1 |
 | `temp` + reset | 3.92 · 5.05 | 4.53 · 6.05 | 11.7 · 17.3 |
@@ -315,7 +315,7 @@ x64. A reset of 100,000 bump allocations took 0–150 ns [M][P] and 63–221 ns 
 Threads: each thread allocates and frees 10,000 32-byte blocks 100 times (Flat_Pool: its own pool, reset per round);
 ns per allocate+free of the slowest thread:
 
-| allocator | mac-m2max 1 → 4 threads [M] | powerslabs [P] | ubuntu-laptop [L] |
+| allocator | mac-m2max 1 → 4 threads [M] | arch-285k [P] | ubuntu-laptop [L] |
 |---|---|---|---|
 | default heap | 25.4 → 37.9 (1.5×) | 26.2 → **904 (34.5×)** | 55.3 → **1889 (34.2×)** |
 | rpmalloc (release flags), `THREAD_START` per thread | 8.28 → 8.63 (1.0×) | 5.58 → 5.72 (1.0×) | 13.4 → 17.0 (1.3×) |
@@ -323,7 +323,7 @@ ns per allocate+free of the slowest thread:
 
 What it implies:
 - **Bump allocation + one reset** (temp, Flat_Pool, Pool) is the cheapest way to make many objects: 3–9 ns per
-  allocation on the Mac and powerslabs (7–22 on the laptop) and nothing per free. When lifetimes line up (a frame, a
+  allocation on the Mac and arch-285k (7–22 on the laptop) and nothing per free. When lifetimes line up (a frame, a
   request, a level), use it. `temp` was the fastest of the three everywhere.
 - **A fixed-size free list is the fastest allocator with individual frees**: 0.7–2.9 ns per 32-byte allocate or free
   when called directly (256-byte batches cost more: 100,000 of them no longer fit in the caches). Going through
@@ -355,7 +355,7 @@ What it implies:
   (285K: CPUs 0–7; 265H: 0–5); E-cores have smaller L1s and shared L2s. Check `uptime` first. Laptops: the power
   profile changes absolute numbers (ubuntu-laptop ran "balanced").
 - Linux counters: `perf stat -e cycles,instructions,cache-references,cache-misses,L1-dcache-load-misses,dTLB-load-misses
-  taskset -c 2 ./prog` needs `kernel.perf_event_paranoid` ≤ 2 or root (paranoid was 3 on powerslabs, without perf
+  taskset -c 2 ./prog` needs `kernel.perf_event_paranoid` ≤ 2 or root (paranoid was 3 on arch-285k, without perf
   installed, and 4 on ubuntu-laptop, where we ran it with sudo). `a_locality case=<row> size=<column>` runs one cell.
 - macOS: no thread pinning and no `perf`; nothing equivalent was used here (Instruments has CPU counters; untested).
   Run when the machine is idle and record the load average (run.sh does).

@@ -1,6 +1,7 @@
 ---
 name: datasets
-description: Build, curate, organize and document datasets — scoping and sampling, collection, consent, privacy and licenses, labeling guidelines and inter-annotator agreement (κ, Krippendorff's α, ICC), label-error detection (cleanlab), cleaning and validation, deduplication and near-duplicate detection (hashes, MinHash LSH, embeddings), leakage-safe splits, distribution shift and bias audits, documentation (datasheets, data cards, data statements, Croissant 1.1 with RAI), versioning and storage layout, and publishing on Hugging Face. Load before creating, cleaning, splitting, labeling or publishing data.
+description: Build, clean, label, split and document datasets — sampling, privacy and licenses, inter-annotator agreement, label errors, deduplication, leakage-safe splits, bias audits, data cards and Croissant, publishing on Hugging Face. Load before creating, cleaning, splitting, labeling or publishing data.
+keywords: curate, organize, scoping, collection, consent, guidelines, Krippendorff's, ICC, label-error, detection, cleanlab, validation, near-duplicate, hashes, MinHash, LSH, embeddings, distribution, shift, documentation, datasheets, statements, 1.1, RAI, versioning, storage, layout
 ---
 
 # Datasets: making, curating and using them

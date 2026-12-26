@@ -1,7 +1,7 @@
 # Performance: build modes, checks, backends, layout, measured (deep dive)
 
 Measured on Jai beta 0.2.032, 27 Nov 2026: **Mac** = MacBook Pro M2 Max (arm64, macOS 26.6, LLVM backend only),
-**powerslabs** = Intel Core Ultra 9 285K (24 cores, Arch hardened kernel), **ubuntu-laptop** = Intel Core Ultra 7 265H
+**arch-285k** = Intel Core Ultra 9 285K (24 cores, Arch hardened kernel), **ubuntu-laptop** = Intel Core Ultra 7 265H
 (16 cores, Ubuntu 26.10, a laptop: noisy). Examples: `examples/jai/jai-systems/28`–`34`. Sources:
 `modules/Default_Metaprogram.jai` (flags), `modules/Compiler/Compiler.jai` (`Build_Options`, `set_optimization`),
 `modules/Runtime_Support.jai` (check failure messages), `how_to/900_inline_assembly.jai`, `modules/Machine_X64.jai`,
@@ -73,7 +73,7 @@ argument, quick_sort the samples, take the middle one).
 
 ## Results: median ms (dot / sieve / matmul / fib30)
 
-| Variant | Mac M2 Max | powerslabs 285K | ubuntu-laptop 265H |
+| Variant | Mac M2 Max | arch-285k | ubuntu-laptop 265H |
 |---|---|---|---|
 | debug | 17.8 / 112.7 / 108.0 / 11.6 | 9.6 / 65.4 / 44.7 / 7.2 | 11.6 / 158.7* / 109.4 / 16.8 |
 | debug, bounds/cast/null checks off | 15.3 / 91.9 / 84.1 / 11.4 | 8.8 / 50.0 / 37.5 / 6.9 | 9.8 / 119.1* / 92.8 / 16.9 |
@@ -93,25 +93,25 @@ report medians with their spread.
 
 ### Compile time (wall clock, bench.jai + Basic + Sort, ~11k lines)
 
-| Variant | Mac | powerslabs | ubuntu-laptop |
+| Variant | Mac | arch-285k | ubuntu-laptop |
 |---|---|---|---|
 | debug (LLVM, split modules) | 0.19 s (LLVM 0.12 s) | 0.17 s (LLVM 0.09–0.21 s) | 0.42 s |
 | `-od` | 0.68 s (LLVM 0.52 s) | 0.73 s (LLVM 0.60 s) | 1.53 s |
 | `-o` | 0.60 s (LLVM 0.44 s) | 0.72 s (LLVM 0.57 s) | 1.49 s |
 | `-x64` | n/a | 0.13 s (x64 backend 0.002 s, front end 0.03 s) | 0.31 s |
 
-A hello-world-sized program: 0.12–0.18 s debug on Mac/powerslabs, 0.09 s with `-x64` on powerslabs.
+A hello-world-sized program: 0.12–0.18 s debug on Mac/arch-285k, 0.09 s with `-x64` on arch-285k.
 
 ### What the numbers say
 
-- `-o` is 2–9× faster than debug on loops (Mac 4.7–8.6×, powerslabs 2.8–4.4×, ubuntu-laptop 2.1–4.5×) and 3.3–3.6× on
+- `-o` is 2–9× faster than debug on loops (Mac 4.7–8.6×, arch-285k 2.8–4.4×, ubuntu-laptop 2.1–4.5×) and 3.3–3.6× on
   calls. `-od` equals `-o` on loops but is 2.3× slower on
   fib because it keeps the stack-trace bookkeeping (a node pushed and popped per call).
 - **Stack traces cost 2–2.7× on call-heavy code**, nothing measurable on loops (debug vs debug-no-stack; -o vs
   -o-with-stack). Turn them off for performance builds; keep them in debug builds where they power assert reports,
   the memory debugger and `print_stack_trace`.
 - **Checks**: in debug builds the bounds/cast/null checks add 9–31% run time on the loop kernels (none on fib).
-  Array bounds checks alone under -o add 0–38% (Mac sieve +31%, powerslabs dot +38%, ubuntu-laptop dot +24%, the rest
+  Array bounds checks alone under -o add 0–38% (Mac sieve +31%, arch-285k dot +38%, ubuntu-laptop dot +24%, the rest
   within noise). Keep them on in debug, remove per hot loop with `#no_abc` when a profile shows them.
 - The **x64 backend** builds the code ~50–100× faster than LLVM (2–3 ms instead of 90–600 ms for the backend part),
   but its code is about as fast as LLVM -O0 on loops and 2× slower on calls; `set_optimization` only turns its checks
@@ -122,7 +122,7 @@ A hello-world-sized program: 0.12–0.18 s debug on Mac/powerslabs, 0.09 s with 
 
 ### Hashes and sorts (scratch `bench/bench2.jai`, built with `-o`, median of 7)
 
-| Routine | Mac | powerslabs |
+| Routine | Mac | arch-285k |
 |---|---|---|
 | `Hash.fnv1a_hash(data, 64 MiB)` | 83.9 ms (0.8 GB/s) | 49 ms (1.4 GB/s) |
 | `xxHash.native_XXH64` (pure Jai, v0.7 port) | 4.9 ms (13.8 GB/s) | 5.4 ms (12.5 GB/s) |
@@ -228,14 +228,14 @@ Measured details and the benchmark suite: reference/caches.md (examples 46–49,
 - `[..]` growth doubles (min 8): reserve when the size is known (`array_reserve`); example 34 counts 1 allocation with
   a reserve vs 8 without for 1000 adds.
 - Bump allocators (temp, Flat_Pool, Pool, arenas) waste the old buffers of growing arrays (RESIZE copies).
-- Measured, one thread, ns per 32-byte allocation (free; churn step = free a random block + allocate), Mac / powerslabs
+- Measured, one thread, ns per 32-byte allocation (free; churn step = free a random block + allocate), Mac / arch-285k
   (256-byte, mixed sizes and the laptop: reference/caches.md "Allocator speed"): `temp` 3.1 / 2.8 and Flat_Pool
   4.7 / 4.1 (freeing = one reset, ~0); rpmalloc module with release flags 4.3 / 3.3 (free 4.3 / 2.4; churn 13.9 / 9.9);
   default heap 12.7 / 19.4 (free 13.0 / 9.4; churn 39.9 / 15.6); a fixed-size free list called directly 1.1 / 0.9
   (through an Allocator_Proc 2.3 / 1.5). The x64 default heap took 72 ns per 256-byte allocation in a batch of
   100,000 (it unmaps emptied spans) vs 6.7 for rpmalloc.
 - Threads (4 threads allocating and freeing 32-byte blocks): the x64 default heap, one heap behind a spin lock, got
-  **34× slower per call** (powerslabs and ubuntu-laptop; far worse than the module comment's ~25% estimate for this
+  **34× slower per call** (arch-285k and ubuntu-laptop; far worse than the module comment's ~25% estimate for this
   pattern); macOS malloc 1.5×; the rpmalloc module 1.0–1.3×, a Flat_Pool per thread 1.0–1.2×. With rpmalloc every POSIX
   thread must call `rpmalloc_allocator_proc(.THREAD_START, 0, 0, null, null)` itself (its heap is an `#add_context`
   field; only Windows threads send THREAD_START); import it with `ENABLE_STATISTICS`, `ENABLE_ASSERTS` and

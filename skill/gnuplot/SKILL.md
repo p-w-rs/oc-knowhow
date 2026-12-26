@@ -1,6 +1,7 @@
 ---
 name: gnuplot
-description: Make excellent figures with gnuplot 6 — 2D and 3D plots, heatmaps and contours, correlation matrices, surfaces with lighting, vector fields, distributions (violin/box/jitter), bars and dot plots with error bars/CIs, fits with residuals, small multiples, log axes, parallel axes and other ways to show more than three dimensions, voxel/isosurface volumes, colorblind-safe palettes (viridis, cividis, batlow), animations (rotating 3D, time evolution) and interactive output (zoom/rotate windows, standalone HTML), publication output (PDF, SVG, LaTeX) at the right size. Includes tested example scripts and a render-and-look loop. Load before making any plot or chart.
+description: Figures with gnuplot 6 — 2D and 3D plots, heatmaps, distributions, error bars, fits, small multiples, more than three dimensions, colorblind-safe palettes, animations, interactive HTML, publication output (PDF, SVG, LaTeX), with tested examples. Load before making any plot or chart.
+keywords: Make, excellent, contours, correlation, matrices, surfaces, lighting, vector, fields, violin, box, jitter, dot, CIs, residuals, log, axes, parallel, ways, show, voxel, isosurface, volumes, viridis, cividis, batlow, rotating, time, evolution, zoom, rotate, windows, standalone, size, Includes, example, scripts, render-and-look, loop
 ---
 
 # Figures with gnuplot
