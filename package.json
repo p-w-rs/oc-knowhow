@@ -1,6 +1,6 @@
 {
   "name": "oc-knowhow",
-  "version": "1.15.1",
+  "version": "1.15.2",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -54,7 +54,7 @@
     "unpdf": "2.1.0"
   },
   "devDependencies": {
-    "@opencode/plugin": "2.5.1",
+    "@opencode/plugin": "2.6.7",
     "@opencode/plugin-gui": "npm:@opencode/plugin@2.6.7",
     "@types/node": "24.10.0",
     "solid-js": "1.9.18",
